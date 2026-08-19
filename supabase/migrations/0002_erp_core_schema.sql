@@ -1,0 +1,9 @@
+-- Migration 0002 (aplicada via MCP em 2026-08-12): schema core do ERP
+-- fazendas, talhoes, safras, cultivos, talhao_cultivo, categorias_despesa,
+-- orcamentos, lancamentos, insumos, estoque_insumos, movimentacoes_insumos,
+-- maquinas, historico_km_maquinas, funcionarios, folha_pagamento,
+-- extensão de notas_fiscais (lancamento_id, arquivo_url, extraido_json, validado),
+-- índices, RLS liberado para papéis da API e seeds (fazendas Sede/Várzea/Campão,
+-- safras 24/25 e 25/26, cultivos, categorias de despesa).
+-- Conteúdo completo aplicado no projeto Supabase nlohzfcaybxxtcdknevm
+-- (migration "erp_core_schema"). Consulte o histórico de migrations do projeto.

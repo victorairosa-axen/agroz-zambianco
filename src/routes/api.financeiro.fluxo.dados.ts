@@ -1,0 +1,98 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { getSupabase, json, handle, ok, query } from "@/lib/db.server";
+import { MESES } from "@/lib/fluxo.server";
+
+export const Route = createFileRoute("/api/financeiro/fluxo/dados")({
+  server: {
+    handlers: {
+      GET: ({ request }) =>
+        handle(async () => {
+          const sb = getSupabase();
+          const ano = Number(query(request).get("ano") ?? 2026);
+
+          const [
+            extrato,
+            previsaoRows,
+            capalRows,
+            financiamentos,
+            regras,
+            categorias,
+            contas,
+            importacoes,
+            compras,
+          ] = await Promise.all([
+            sb
+              .from("extrato_lancamentos")
+              .select("*")
+              .gte("data", `${ano}-01-01`)
+              .lte("data", `${ano}-12-31`)
+              .order("data")
+              .order("created_at")
+              .limit(20000)
+              .then(ok),
+            sb.from("contas_pagar_previsao").select("*").eq("ano", ano).order("grupo").then(ok),
+            sb.from("capal_matriculas").select("*").eq("ano", ano).then(ok),
+            sb.from("financiamentos").select("*").order("mes_primeira_parcela").then(ok),
+            sb.from("regras_classificacao").select("*").order("prioridade").then(ok),
+            sb.from("categorias_extrato").select("nome").order("nome").then(ok),
+            sb.from("contas_bancarias").select("*").then(ok),
+            sb
+              .from("importacoes")
+              .select("*")
+              .order("created_at", { ascending: false })
+              .limit(30)
+              .then(ok),
+            sb
+              .from("compras_orcamento")
+              .select("*")
+              .order("created_at", { ascending: false })
+              .limit(50)
+              .then(ok),
+          ]);
+
+          // matrizes grupo × 12 meses (ordem estável de grupos)
+          const grupos = new Map<string, { grupo: string; natureza: unknown; meses: number[] }>();
+          for (const r of previsaoRows) {
+            let g = grupos.get(r.grupo as string);
+            if (!g) {
+              g = { grupo: r.grupo as string, natureza: r.natureza, meses: Array(12).fill(0) };
+              grupos.set(r.grupo as string, g);
+            }
+            g.meses[(r.mes as number) - 1] = Number(r.valor);
+          }
+
+          const matriculas = new Map<string, { matricula: string; meses: number[] }>();
+          for (const r of capalRows) {
+            let m = matriculas.get(r.matricula as string);
+            if (!m) {
+              m = { matricula: r.matricula as string, meses: Array(12).fill(0) };
+              matriculas.set(r.matricula as string, m);
+            }
+            m.meses[(r.mes as number) - 1] = Number(r.valor);
+          }
+
+          // acertos por regra (linhas do extrato que casam com o padrão)
+          for (const regra of regras as Record<string, unknown>[]) {
+            const padrao = String(regra["contem"]).toUpperCase();
+            regra["acertos"] = extrato.filter((r) =>
+              `${r.fornecedor ?? ""} ${r.historico ?? ""}`.toUpperCase().includes(padrao),
+            ).length;
+          }
+
+          return json({
+            ano,
+            meses: MESES,
+            categorias: categorias.map((c) => c.nome),
+            contas_bancarias: contas,
+            extrato,
+            previsao: [...grupos.values()],
+            capal: [...matriculas.values()],
+            financiamentos,
+            regras,
+            importacoes,
+            compras,
+          });
+        }),
+    },
+  },
+});

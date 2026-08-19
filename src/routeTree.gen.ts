@@ -10,33 +10,676 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DashboardRouteImport } from './routes/dashboard'
+import { Route as EstoqueRouteImport } from './routes/estoque'
+import { Route as FinanceiroRouteImport } from './routes/financeiro'
+import { Route as FuncionariosRouteImport } from './routes/funcionarios'
+import { Route as PatrimonioRouteImport } from './routes/patrimonio'
+import { Route as ApiCultivosRouteImport } from './routes/api.cultivos'
+import { Route as ApiEstoqueRouteImport } from './routes/api.estoque'
+import { Route as ApiFazendasRouteImport } from './routes/api.fazendas'
+import { Route as ApiFuncionariosRouteImport } from './routes/api.funcionarios'
+import { Route as ApiInsumosRouteImport } from './routes/api.insumos'
+import { Route as ApiOrcamentosRouteImport } from './routes/api.orcamentos'
+import { Route as ApiSafrasRouteImport } from './routes/api.safras'
+import { Route as ApiTalhoesRouteImport } from './routes/api.talhoes'
+import { Route as ApiCultivosIdRouteImport } from './routes/api.cultivos.$id'
+import { Route as ApiDashboardEvolucaoOrcamentoRouteImport } from './routes/api.dashboard.evolucao-orcamento'
+import { Route as ApiDashboardGastosPorCategoriaRouteImport } from './routes/api.dashboard.gastos-por-categoria'
+import { Route as ApiDashboardIndicadoresRouteImport } from './routes/api.dashboard.indicadores'
+import { Route as ApiDashboardInsumosCompradosRouteImport } from './routes/api.dashboard.insumos-comprados'
+import { Route as ApiEstoqueAlertasRouteImport } from './routes/api.estoque.alertas'
+import { Route as ApiEstoqueApropriarRouteImport } from './routes/api.estoque.apropriar'
+import { Route as ApiEstoqueMovimentacoesRouteImport } from './routes/api.estoque.movimentacoes'
+import { Route as ApiFazendasIdRouteImport } from './routes/api.fazendas.$id'
+import { Route as ApiFinanceiroCategoriasDespesaRouteImport } from './routes/api.financeiro.categorias-despesa'
+import { Route as ApiFinanceiroContasPagarRouteImport } from './routes/api.financeiro.contas-pagar'
+import { Route as ApiFinanceiroContasReceberRouteImport } from './routes/api.financeiro.contas-receber'
+import { Route as ApiFinanceiroLancamentosRouteImport } from './routes/api.financeiro.lancamentos'
+import { Route as ApiFuncionariosIdRouteImport } from './routes/api.funcionarios.$id'
+import { Route as ApiFuncionariosFolhaRouteImport } from './routes/api.funcionarios.folha'
+import { Route as ApiInsumosIdRouteImport } from './routes/api.insumos.$id'
+import { Route as ApiOrcamentosIdRouteImport } from './routes/api.orcamentos.$id'
+import { Route as ApiPatrimonioFazendasMapaRouteImport } from './routes/api.patrimonio.fazendas-mapa'
+import { Route as ApiPatrimonioMaquinasRouteImport } from './routes/api.patrimonio.maquinas'
+import { Route as ApiSafrasIdRouteImport } from './routes/api.safras.$id'
+import { Route as ApiTalhoesIdRouteImport } from './routes/api.talhoes.$id'
+import { Route as PatrimonioMaquinasIdRouteImport } from './routes/patrimonio_.maquinas.$id'
+import { Route as ApiFinanceiroFluxoComprasRouteImport } from './routes/api.financeiro.fluxo.compras'
+import { Route as ApiFinanceiroFluxoDadosRouteImport } from './routes/api.financeiro.fluxo.dados'
+import { Route as ApiFinanceiroFluxoExtratoRouteImport } from './routes/api.financeiro.fluxo.extrato'
+import { Route as ApiFinanceiroFluxoImportarRouteImport } from './routes/api.financeiro.fluxo.importar'
+import { Route as ApiFinanceiroFluxoPrevisaoRouteImport } from './routes/api.financeiro.fluxo.previsao'
+import { Route as ApiFinanceiroNotasFiscaisIdRouteImport } from './routes/api.financeiro.notas-fiscais.$id'
+import { Route as ApiFinanceiroNotasFiscaisUploadRouteImport } from './routes/api.financeiro.notas-fiscais.upload'
+import { Route as ApiFuncionariosFolhaGerarRouteImport } from './routes/api.funcionarios.folha.gerar'
+import { Route as ApiPatrimonioMaquinasIdRouteImport } from './routes/api.patrimonio.maquinas.$id'
+import { Route as ApiFinanceiroFluxoExtratoIdRouteImport } from './routes/api.financeiro.fluxo.extrato.$id'
+import { Route as ApiFinanceiroLancamentosIdBaixarRouteImport } from './routes/api.financeiro.lancamentos.$id.baixar'
+import { Route as ApiFinanceiroNotasFiscaisIdValidarRouteImport } from './routes/api.financeiro.notas-fiscais.$id.validar'
+import { Route as ApiPatrimonioMaquinasIdHistoricoRouteImport } from './routes/api.patrimonio.maquinas.$id.historico'
+import { Route as ApiPatrimonioMaquinasIdRegistrarKmRouteImport } from './routes/api.patrimonio.maquinas.$id.registrar-km'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DashboardRoute = DashboardRouteImport.update({
+  id: '/dashboard',
+  path: '/dashboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EstoqueRoute = EstoqueRouteImport.update({
+  id: '/estoque',
+  path: '/estoque',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FinanceiroRoute = FinanceiroRouteImport.update({
+  id: '/financeiro',
+  path: '/financeiro',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FuncionariosRoute = FuncionariosRouteImport.update({
+  id: '/funcionarios',
+  path: '/funcionarios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PatrimonioRoute = PatrimonioRouteImport.update({
+  id: '/patrimonio',
+  path: '/patrimonio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCultivosRoute = ApiCultivosRouteImport.update({
+  id: '/api/cultivos',
+  path: '/api/cultivos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiEstoqueRoute = ApiEstoqueRouteImport.update({
+  id: '/api/estoque',
+  path: '/api/estoque',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFazendasRoute = ApiFazendasRouteImport.update({
+  id: '/api/fazendas',
+  path: '/api/fazendas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFuncionariosRoute = ApiFuncionariosRouteImport.update({
+  id: '/api/funcionarios',
+  path: '/api/funcionarios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiInsumosRoute = ApiInsumosRouteImport.update({
+  id: '/api/insumos',
+  path: '/api/insumos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiOrcamentosRoute = ApiOrcamentosRouteImport.update({
+  id: '/api/orcamentos',
+  path: '/api/orcamentos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSafrasRoute = ApiSafrasRouteImport.update({
+  id: '/api/safras',
+  path: '/api/safras',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTalhoesRoute = ApiTalhoesRouteImport.update({
+  id: '/api/talhoes',
+  path: '/api/talhoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCultivosIdRoute = ApiCultivosIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiCultivosRoute,
+} as any)
+const ApiDashboardEvolucaoOrcamentoRoute =
+  ApiDashboardEvolucaoOrcamentoRouteImport.update({
+    id: '/api/dashboard/evolucao-orcamento',
+    path: '/api/dashboard/evolucao-orcamento',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiDashboardGastosPorCategoriaRoute =
+  ApiDashboardGastosPorCategoriaRouteImport.update({
+    id: '/api/dashboard/gastos-por-categoria',
+    path: '/api/dashboard/gastos-por-categoria',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiDashboardIndicadoresRoute = ApiDashboardIndicadoresRouteImport.update({
+  id: '/api/dashboard/indicadores',
+  path: '/api/dashboard/indicadores',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDashboardInsumosCompradosRoute =
+  ApiDashboardInsumosCompradosRouteImport.update({
+    id: '/api/dashboard/insumos-comprados',
+    path: '/api/dashboard/insumos-comprados',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiEstoqueAlertasRoute = ApiEstoqueAlertasRouteImport.update({
+  id: '/alertas',
+  path: '/alertas',
+  getParentRoute: () => ApiEstoqueRoute,
+} as any)
+const ApiEstoqueApropriarRoute = ApiEstoqueApropriarRouteImport.update({
+  id: '/apropriar',
+  path: '/apropriar',
+  getParentRoute: () => ApiEstoqueRoute,
+} as any)
+const ApiEstoqueMovimentacoesRoute = ApiEstoqueMovimentacoesRouteImport.update({
+  id: '/movimentacoes',
+  path: '/movimentacoes',
+  getParentRoute: () => ApiEstoqueRoute,
+} as any)
+const ApiFazendasIdRoute = ApiFazendasIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiFazendasRoute,
+} as any)
+const ApiFinanceiroCategoriasDespesaRoute =
+  ApiFinanceiroCategoriasDespesaRouteImport.update({
+    id: '/api/financeiro/categorias-despesa',
+    path: '/api/financeiro/categorias-despesa',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiFinanceiroContasPagarRoute =
+  ApiFinanceiroContasPagarRouteImport.update({
+    id: '/api/financeiro/contas-pagar',
+    path: '/api/financeiro/contas-pagar',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiFinanceiroContasReceberRoute =
+  ApiFinanceiroContasReceberRouteImport.update({
+    id: '/api/financeiro/contas-receber',
+    path: '/api/financeiro/contas-receber',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiFinanceiroLancamentosRoute =
+  ApiFinanceiroLancamentosRouteImport.update({
+    id: '/api/financeiro/lancamentos',
+    path: '/api/financeiro/lancamentos',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiFuncionariosIdRoute = ApiFuncionariosIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiFuncionariosRoute,
+} as any)
+const ApiFuncionariosFolhaRoute = ApiFuncionariosFolhaRouteImport.update({
+  id: '/folha',
+  path: '/folha',
+  getParentRoute: () => ApiFuncionariosRoute,
+} as any)
+const ApiInsumosIdRoute = ApiInsumosIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiInsumosRoute,
+} as any)
+const ApiOrcamentosIdRoute = ApiOrcamentosIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiOrcamentosRoute,
+} as any)
+const ApiPatrimonioFazendasMapaRoute =
+  ApiPatrimonioFazendasMapaRouteImport.update({
+    id: '/api/patrimonio/fazendas-mapa',
+    path: '/api/patrimonio/fazendas-mapa',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPatrimonioMaquinasRoute = ApiPatrimonioMaquinasRouteImport.update({
+  id: '/api/patrimonio/maquinas',
+  path: '/api/patrimonio/maquinas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSafrasIdRoute = ApiSafrasIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiSafrasRoute,
+} as any)
+const ApiTalhoesIdRoute = ApiTalhoesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiTalhoesRoute,
+} as any)
+const PatrimonioMaquinasIdRoute = PatrimonioMaquinasIdRouteImport.update({
+  id: '/patrimonio_/maquinas/$id',
+  path: '/patrimonio/maquinas/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFinanceiroFluxoComprasRoute =
+  ApiFinanceiroFluxoComprasRouteImport.update({
+    id: '/api/financeiro/fluxo/compras',
+    path: '/api/financeiro/fluxo/compras',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiFinanceiroFluxoDadosRoute = ApiFinanceiroFluxoDadosRouteImport.update({
+  id: '/api/financeiro/fluxo/dados',
+  path: '/api/financeiro/fluxo/dados',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFinanceiroFluxoExtratoRoute =
+  ApiFinanceiroFluxoExtratoRouteImport.update({
+    id: '/api/financeiro/fluxo/extrato',
+    path: '/api/financeiro/fluxo/extrato',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiFinanceiroFluxoImportarRoute =
+  ApiFinanceiroFluxoImportarRouteImport.update({
+    id: '/api/financeiro/fluxo/importar',
+    path: '/api/financeiro/fluxo/importar',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiFinanceiroFluxoPrevisaoRoute =
+  ApiFinanceiroFluxoPrevisaoRouteImport.update({
+    id: '/api/financeiro/fluxo/previsao',
+    path: '/api/financeiro/fluxo/previsao',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiFinanceiroNotasFiscaisIdRoute =
+  ApiFinanceiroNotasFiscaisIdRouteImport.update({
+    id: '/api/financeiro/notas-fiscais/$id',
+    path: '/api/financeiro/notas-fiscais/$id',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiFinanceiroNotasFiscaisUploadRoute =
+  ApiFinanceiroNotasFiscaisUploadRouteImport.update({
+    id: '/api/financeiro/notas-fiscais/upload',
+    path: '/api/financeiro/notas-fiscais/upload',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiFuncionariosFolhaGerarRoute =
+  ApiFuncionariosFolhaGerarRouteImport.update({
+    id: '/gerar',
+    path: '/gerar',
+    getParentRoute: () => ApiFuncionariosFolhaRoute,
+  } as any)
+const ApiPatrimonioMaquinasIdRoute = ApiPatrimonioMaquinasIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPatrimonioMaquinasRoute,
+} as any)
+const ApiFinanceiroFluxoExtratoIdRoute =
+  ApiFinanceiroFluxoExtratoIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiFinanceiroFluxoExtratoRoute,
+  } as any)
+const ApiFinanceiroLancamentosIdBaixarRoute =
+  ApiFinanceiroLancamentosIdBaixarRouteImport.update({
+    id: '/$id/baixar',
+    path: '/$id/baixar',
+    getParentRoute: () => ApiFinanceiroLancamentosRoute,
+  } as any)
+const ApiFinanceiroNotasFiscaisIdValidarRoute =
+  ApiFinanceiroNotasFiscaisIdValidarRouteImport.update({
+    id: '/validar',
+    path: '/validar',
+    getParentRoute: () => ApiFinanceiroNotasFiscaisIdRoute,
+  } as any)
+const ApiPatrimonioMaquinasIdHistoricoRoute =
+  ApiPatrimonioMaquinasIdHistoricoRouteImport.update({
+    id: '/historico',
+    path: '/historico',
+    getParentRoute: () => ApiPatrimonioMaquinasIdRoute,
+  } as any)
+const ApiPatrimonioMaquinasIdRegistrarKmRoute =
+  ApiPatrimonioMaquinasIdRegistrarKmRouteImport.update({
+    id: '/registrar-km',
+    path: '/registrar-km',
+    getParentRoute: () => ApiPatrimonioMaquinasIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/dashboard': typeof DashboardRoute
+  '/estoque': typeof EstoqueRoute
+  '/financeiro': typeof FinanceiroRoute
+  '/funcionarios': typeof FuncionariosRoute
+  '/patrimonio': typeof PatrimonioRoute
+  '/api/cultivos': typeof ApiCultivosRouteWithChildren
+  '/api/estoque': typeof ApiEstoqueRouteWithChildren
+  '/api/fazendas': typeof ApiFazendasRouteWithChildren
+  '/api/funcionarios': typeof ApiFuncionariosRouteWithChildren
+  '/api/insumos': typeof ApiInsumosRouteWithChildren
+  '/api/orcamentos': typeof ApiOrcamentosRouteWithChildren
+  '/api/safras': typeof ApiSafrasRouteWithChildren
+  '/api/talhoes': typeof ApiTalhoesRouteWithChildren
+  '/api/cultivos/$id': typeof ApiCultivosIdRoute
+  '/api/dashboard/evolucao-orcamento': typeof ApiDashboardEvolucaoOrcamentoRoute
+  '/api/dashboard/gastos-por-categoria': typeof ApiDashboardGastosPorCategoriaRoute
+  '/api/dashboard/indicadores': typeof ApiDashboardIndicadoresRoute
+  '/api/dashboard/insumos-comprados': typeof ApiDashboardInsumosCompradosRoute
+  '/api/estoque/alertas': typeof ApiEstoqueAlertasRoute
+  '/api/estoque/apropriar': typeof ApiEstoqueApropriarRoute
+  '/api/estoque/movimentacoes': typeof ApiEstoqueMovimentacoesRoute
+  '/api/fazendas/$id': typeof ApiFazendasIdRoute
+  '/api/financeiro/categorias-despesa': typeof ApiFinanceiroCategoriasDespesaRoute
+  '/api/financeiro/contas-pagar': typeof ApiFinanceiroContasPagarRoute
+  '/api/financeiro/contas-receber': typeof ApiFinanceiroContasReceberRoute
+  '/api/financeiro/lancamentos': typeof ApiFinanceiroLancamentosRouteWithChildren
+  '/api/funcionarios/$id': typeof ApiFuncionariosIdRoute
+  '/api/funcionarios/folha': typeof ApiFuncionariosFolhaRouteWithChildren
+  '/api/insumos/$id': typeof ApiInsumosIdRoute
+  '/api/orcamentos/$id': typeof ApiOrcamentosIdRoute
+  '/api/patrimonio/fazendas-mapa': typeof ApiPatrimonioFazendasMapaRoute
+  '/api/patrimonio/maquinas': typeof ApiPatrimonioMaquinasRouteWithChildren
+  '/api/safras/$id': typeof ApiSafrasIdRoute
+  '/api/talhoes/$id': typeof ApiTalhoesIdRoute
+  '/patrimonio/maquinas/$id': typeof PatrimonioMaquinasIdRoute
+  '/api/financeiro/fluxo/compras': typeof ApiFinanceiroFluxoComprasRoute
+  '/api/financeiro/fluxo/dados': typeof ApiFinanceiroFluxoDadosRoute
+  '/api/financeiro/fluxo/extrato': typeof ApiFinanceiroFluxoExtratoRouteWithChildren
+  '/api/financeiro/fluxo/importar': typeof ApiFinanceiroFluxoImportarRoute
+  '/api/financeiro/fluxo/previsao': typeof ApiFinanceiroFluxoPrevisaoRoute
+  '/api/financeiro/notas-fiscais/$id': typeof ApiFinanceiroNotasFiscaisIdRouteWithChildren
+  '/api/financeiro/notas-fiscais/upload': typeof ApiFinanceiroNotasFiscaisUploadRoute
+  '/api/funcionarios/folha/gerar': typeof ApiFuncionariosFolhaGerarRoute
+  '/api/patrimonio/maquinas/$id': typeof ApiPatrimonioMaquinasIdRouteWithChildren
+  '/api/financeiro/fluxo/extrato/$id': typeof ApiFinanceiroFluxoExtratoIdRoute
+  '/api/financeiro/lancamentos/$id/baixar': typeof ApiFinanceiroLancamentosIdBaixarRoute
+  '/api/financeiro/notas-fiscais/$id/validar': typeof ApiFinanceiroNotasFiscaisIdValidarRoute
+  '/api/patrimonio/maquinas/$id/historico': typeof ApiPatrimonioMaquinasIdHistoricoRoute
+  '/api/patrimonio/maquinas/$id/registrar-km': typeof ApiPatrimonioMaquinasIdRegistrarKmRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/dashboard': typeof DashboardRoute
+  '/estoque': typeof EstoqueRoute
+  '/financeiro': typeof FinanceiroRoute
+  '/funcionarios': typeof FuncionariosRoute
+  '/patrimonio': typeof PatrimonioRoute
+  '/api/cultivos': typeof ApiCultivosRouteWithChildren
+  '/api/estoque': typeof ApiEstoqueRouteWithChildren
+  '/api/fazendas': typeof ApiFazendasRouteWithChildren
+  '/api/funcionarios': typeof ApiFuncionariosRouteWithChildren
+  '/api/insumos': typeof ApiInsumosRouteWithChildren
+  '/api/orcamentos': typeof ApiOrcamentosRouteWithChildren
+  '/api/safras': typeof ApiSafrasRouteWithChildren
+  '/api/talhoes': typeof ApiTalhoesRouteWithChildren
+  '/api/cultivos/$id': typeof ApiCultivosIdRoute
+  '/api/dashboard/evolucao-orcamento': typeof ApiDashboardEvolucaoOrcamentoRoute
+  '/api/dashboard/gastos-por-categoria': typeof ApiDashboardGastosPorCategoriaRoute
+  '/api/dashboard/indicadores': typeof ApiDashboardIndicadoresRoute
+  '/api/dashboard/insumos-comprados': typeof ApiDashboardInsumosCompradosRoute
+  '/api/estoque/alertas': typeof ApiEstoqueAlertasRoute
+  '/api/estoque/apropriar': typeof ApiEstoqueApropriarRoute
+  '/api/estoque/movimentacoes': typeof ApiEstoqueMovimentacoesRoute
+  '/api/fazendas/$id': typeof ApiFazendasIdRoute
+  '/api/financeiro/categorias-despesa': typeof ApiFinanceiroCategoriasDespesaRoute
+  '/api/financeiro/contas-pagar': typeof ApiFinanceiroContasPagarRoute
+  '/api/financeiro/contas-receber': typeof ApiFinanceiroContasReceberRoute
+  '/api/financeiro/lancamentos': typeof ApiFinanceiroLancamentosRouteWithChildren
+  '/api/funcionarios/$id': typeof ApiFuncionariosIdRoute
+  '/api/funcionarios/folha': typeof ApiFuncionariosFolhaRouteWithChildren
+  '/api/insumos/$id': typeof ApiInsumosIdRoute
+  '/api/orcamentos/$id': typeof ApiOrcamentosIdRoute
+  '/api/patrimonio/fazendas-mapa': typeof ApiPatrimonioFazendasMapaRoute
+  '/api/patrimonio/maquinas': typeof ApiPatrimonioMaquinasRouteWithChildren
+  '/api/safras/$id': typeof ApiSafrasIdRoute
+  '/api/talhoes/$id': typeof ApiTalhoesIdRoute
+  '/patrimonio/maquinas/$id': typeof PatrimonioMaquinasIdRoute
+  '/api/financeiro/fluxo/compras': typeof ApiFinanceiroFluxoComprasRoute
+  '/api/financeiro/fluxo/dados': typeof ApiFinanceiroFluxoDadosRoute
+  '/api/financeiro/fluxo/extrato': typeof ApiFinanceiroFluxoExtratoRouteWithChildren
+  '/api/financeiro/fluxo/importar': typeof ApiFinanceiroFluxoImportarRoute
+  '/api/financeiro/fluxo/previsao': typeof ApiFinanceiroFluxoPrevisaoRoute
+  '/api/financeiro/notas-fiscais/$id': typeof ApiFinanceiroNotasFiscaisIdRouteWithChildren
+  '/api/financeiro/notas-fiscais/upload': typeof ApiFinanceiroNotasFiscaisUploadRoute
+  '/api/funcionarios/folha/gerar': typeof ApiFuncionariosFolhaGerarRoute
+  '/api/patrimonio/maquinas/$id': typeof ApiPatrimonioMaquinasIdRouteWithChildren
+  '/api/financeiro/fluxo/extrato/$id': typeof ApiFinanceiroFluxoExtratoIdRoute
+  '/api/financeiro/lancamentos/$id/baixar': typeof ApiFinanceiroLancamentosIdBaixarRoute
+  '/api/financeiro/notas-fiscais/$id/validar': typeof ApiFinanceiroNotasFiscaisIdValidarRoute
+  '/api/patrimonio/maquinas/$id/historico': typeof ApiPatrimonioMaquinasIdHistoricoRoute
+  '/api/patrimonio/maquinas/$id/registrar-km': typeof ApiPatrimonioMaquinasIdRegistrarKmRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/dashboard': typeof DashboardRoute
+  '/estoque': typeof EstoqueRoute
+  '/financeiro': typeof FinanceiroRoute
+  '/funcionarios': typeof FuncionariosRoute
+  '/patrimonio': typeof PatrimonioRoute
+  '/api/cultivos': typeof ApiCultivosRouteWithChildren
+  '/api/estoque': typeof ApiEstoqueRouteWithChildren
+  '/api/fazendas': typeof ApiFazendasRouteWithChildren
+  '/api/funcionarios': typeof ApiFuncionariosRouteWithChildren
+  '/api/insumos': typeof ApiInsumosRouteWithChildren
+  '/api/orcamentos': typeof ApiOrcamentosRouteWithChildren
+  '/api/safras': typeof ApiSafrasRouteWithChildren
+  '/api/talhoes': typeof ApiTalhoesRouteWithChildren
+  '/api/cultivos/$id': typeof ApiCultivosIdRoute
+  '/api/dashboard/evolucao-orcamento': typeof ApiDashboardEvolucaoOrcamentoRoute
+  '/api/dashboard/gastos-por-categoria': typeof ApiDashboardGastosPorCategoriaRoute
+  '/api/dashboard/indicadores': typeof ApiDashboardIndicadoresRoute
+  '/api/dashboard/insumos-comprados': typeof ApiDashboardInsumosCompradosRoute
+  '/api/estoque/alertas': typeof ApiEstoqueAlertasRoute
+  '/api/estoque/apropriar': typeof ApiEstoqueApropriarRoute
+  '/api/estoque/movimentacoes': typeof ApiEstoqueMovimentacoesRoute
+  '/api/fazendas/$id': typeof ApiFazendasIdRoute
+  '/api/financeiro/categorias-despesa': typeof ApiFinanceiroCategoriasDespesaRoute
+  '/api/financeiro/contas-pagar': typeof ApiFinanceiroContasPagarRoute
+  '/api/financeiro/contas-receber': typeof ApiFinanceiroContasReceberRoute
+  '/api/financeiro/lancamentos': typeof ApiFinanceiroLancamentosRouteWithChildren
+  '/api/funcionarios/$id': typeof ApiFuncionariosIdRoute
+  '/api/funcionarios/folha': typeof ApiFuncionariosFolhaRouteWithChildren
+  '/api/insumos/$id': typeof ApiInsumosIdRoute
+  '/api/orcamentos/$id': typeof ApiOrcamentosIdRoute
+  '/api/patrimonio/fazendas-mapa': typeof ApiPatrimonioFazendasMapaRoute
+  '/api/patrimonio/maquinas': typeof ApiPatrimonioMaquinasRouteWithChildren
+  '/api/safras/$id': typeof ApiSafrasIdRoute
+  '/api/talhoes/$id': typeof ApiTalhoesIdRoute
+  '/patrimonio_/maquinas/$id': typeof PatrimonioMaquinasIdRoute
+  '/api/financeiro/fluxo/compras': typeof ApiFinanceiroFluxoComprasRoute
+  '/api/financeiro/fluxo/dados': typeof ApiFinanceiroFluxoDadosRoute
+  '/api/financeiro/fluxo/extrato': typeof ApiFinanceiroFluxoExtratoRouteWithChildren
+  '/api/financeiro/fluxo/importar': typeof ApiFinanceiroFluxoImportarRoute
+  '/api/financeiro/fluxo/previsao': typeof ApiFinanceiroFluxoPrevisaoRoute
+  '/api/financeiro/notas-fiscais/$id': typeof ApiFinanceiroNotasFiscaisIdRouteWithChildren
+  '/api/financeiro/notas-fiscais/upload': typeof ApiFinanceiroNotasFiscaisUploadRoute
+  '/api/funcionarios/folha/gerar': typeof ApiFuncionariosFolhaGerarRoute
+  '/api/patrimonio/maquinas/$id': typeof ApiPatrimonioMaquinasIdRouteWithChildren
+  '/api/financeiro/fluxo/extrato/$id': typeof ApiFinanceiroFluxoExtratoIdRoute
+  '/api/financeiro/lancamentos/$id/baixar': typeof ApiFinanceiroLancamentosIdBaixarRoute
+  '/api/financeiro/notas-fiscais/$id/validar': typeof ApiFinanceiroNotasFiscaisIdValidarRoute
+  '/api/patrimonio/maquinas/$id/historico': typeof ApiPatrimonioMaquinasIdHistoricoRoute
+  '/api/patrimonio/maquinas/$id/registrar-km': typeof ApiPatrimonioMaquinasIdRegistrarKmRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    | '/'
+    | '/dashboard'
+    | '/estoque'
+    | '/financeiro'
+    | '/funcionarios'
+    | '/patrimonio'
+    | '/api/cultivos'
+    | '/api/estoque'
+    | '/api/fazendas'
+    | '/api/funcionarios'
+    | '/api/insumos'
+    | '/api/orcamentos'
+    | '/api/safras'
+    | '/api/talhoes'
+    | '/api/cultivos/$id'
+    | '/api/dashboard/evolucao-orcamento'
+    | '/api/dashboard/gastos-por-categoria'
+    | '/api/dashboard/indicadores'
+    | '/api/dashboard/insumos-comprados'
+    | '/api/estoque/alertas'
+    | '/api/estoque/apropriar'
+    | '/api/estoque/movimentacoes'
+    | '/api/fazendas/$id'
+    | '/api/financeiro/categorias-despesa'
+    | '/api/financeiro/contas-pagar'
+    | '/api/financeiro/contas-receber'
+    | '/api/financeiro/lancamentos'
+    | '/api/funcionarios/$id'
+    | '/api/funcionarios/folha'
+    | '/api/insumos/$id'
+    | '/api/orcamentos/$id'
+    | '/api/patrimonio/fazendas-mapa'
+    | '/api/patrimonio/maquinas'
+    | '/api/safras/$id'
+    | '/api/talhoes/$id'
+    | '/patrimonio/maquinas/$id'
+    | '/api/financeiro/fluxo/compras'
+    | '/api/financeiro/fluxo/dados'
+    | '/api/financeiro/fluxo/extrato'
+    | '/api/financeiro/fluxo/importar'
+    | '/api/financeiro/fluxo/previsao'
+    | '/api/financeiro/notas-fiscais/$id'
+    | '/api/financeiro/notas-fiscais/upload'
+    | '/api/funcionarios/folha/gerar'
+    | '/api/patrimonio/maquinas/$id'
+    | '/api/financeiro/fluxo/extrato/$id'
+    | '/api/financeiro/lancamentos/$id/baixar'
+    | '/api/financeiro/notas-fiscais/$id/validar'
+    | '/api/patrimonio/maquinas/$id/historico'
+    | '/api/patrimonio/maquinas/$id/registrar-km'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    | '/'
+    | '/dashboard'
+    | '/estoque'
+    | '/financeiro'
+    | '/funcionarios'
+    | '/patrimonio'
+    | '/api/cultivos'
+    | '/api/estoque'
+    | '/api/fazendas'
+    | '/api/funcionarios'
+    | '/api/insumos'
+    | '/api/orcamentos'
+    | '/api/safras'
+    | '/api/talhoes'
+    | '/api/cultivos/$id'
+    | '/api/dashboard/evolucao-orcamento'
+    | '/api/dashboard/gastos-por-categoria'
+    | '/api/dashboard/indicadores'
+    | '/api/dashboard/insumos-comprados'
+    | '/api/estoque/alertas'
+    | '/api/estoque/apropriar'
+    | '/api/estoque/movimentacoes'
+    | '/api/fazendas/$id'
+    | '/api/financeiro/categorias-despesa'
+    | '/api/financeiro/contas-pagar'
+    | '/api/financeiro/contas-receber'
+    | '/api/financeiro/lancamentos'
+    | '/api/funcionarios/$id'
+    | '/api/funcionarios/folha'
+    | '/api/insumos/$id'
+    | '/api/orcamentos/$id'
+    | '/api/patrimonio/fazendas-mapa'
+    | '/api/patrimonio/maquinas'
+    | '/api/safras/$id'
+    | '/api/talhoes/$id'
+    | '/patrimonio/maquinas/$id'
+    | '/api/financeiro/fluxo/compras'
+    | '/api/financeiro/fluxo/dados'
+    | '/api/financeiro/fluxo/extrato'
+    | '/api/financeiro/fluxo/importar'
+    | '/api/financeiro/fluxo/previsao'
+    | '/api/financeiro/notas-fiscais/$id'
+    | '/api/financeiro/notas-fiscais/upload'
+    | '/api/funcionarios/folha/gerar'
+    | '/api/patrimonio/maquinas/$id'
+    | '/api/financeiro/fluxo/extrato/$id'
+    | '/api/financeiro/lancamentos/$id/baixar'
+    | '/api/financeiro/notas-fiscais/$id/validar'
+    | '/api/patrimonio/maquinas/$id/historico'
+    | '/api/patrimonio/maquinas/$id/registrar-km'
+  id:
+    | '__root__'
+    | '/'
+    | '/dashboard'
+    | '/estoque'
+    | '/financeiro'
+    | '/funcionarios'
+    | '/patrimonio'
+    | '/api/cultivos'
+    | '/api/estoque'
+    | '/api/fazendas'
+    | '/api/funcionarios'
+    | '/api/insumos'
+    | '/api/orcamentos'
+    | '/api/safras'
+    | '/api/talhoes'
+    | '/api/cultivos/$id'
+    | '/api/dashboard/evolucao-orcamento'
+    | '/api/dashboard/gastos-por-categoria'
+    | '/api/dashboard/indicadores'
+    | '/api/dashboard/insumos-comprados'
+    | '/api/estoque/alertas'
+    | '/api/estoque/apropriar'
+    | '/api/estoque/movimentacoes'
+    | '/api/fazendas/$id'
+    | '/api/financeiro/categorias-despesa'
+    | '/api/financeiro/contas-pagar'
+    | '/api/financeiro/contas-receber'
+    | '/api/financeiro/lancamentos'
+    | '/api/funcionarios/$id'
+    | '/api/funcionarios/folha'
+    | '/api/insumos/$id'
+    | '/api/orcamentos/$id'
+    | '/api/patrimonio/fazendas-mapa'
+    | '/api/patrimonio/maquinas'
+    | '/api/safras/$id'
+    | '/api/talhoes/$id'
+    | '/patrimonio_/maquinas/$id'
+    | '/api/financeiro/fluxo/compras'
+    | '/api/financeiro/fluxo/dados'
+    | '/api/financeiro/fluxo/extrato'
+    | '/api/financeiro/fluxo/importar'
+    | '/api/financeiro/fluxo/previsao'
+    | '/api/financeiro/notas-fiscais/$id'
+    | '/api/financeiro/notas-fiscais/upload'
+    | '/api/funcionarios/folha/gerar'
+    | '/api/patrimonio/maquinas/$id'
+    | '/api/financeiro/fluxo/extrato/$id'
+    | '/api/financeiro/lancamentos/$id/baixar'
+    | '/api/financeiro/notas-fiscais/$id/validar'
+    | '/api/patrimonio/maquinas/$id/historico'
+    | '/api/patrimonio/maquinas/$id/registrar-km'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DashboardRoute: typeof DashboardRoute
+  EstoqueRoute: typeof EstoqueRoute
+  FinanceiroRoute: typeof FinanceiroRoute
+  FuncionariosRoute: typeof FuncionariosRoute
+  PatrimonioRoute: typeof PatrimonioRoute
+  ApiCultivosRoute: typeof ApiCultivosRouteWithChildren
+  ApiEstoqueRoute: typeof ApiEstoqueRouteWithChildren
+  ApiFazendasRoute: typeof ApiFazendasRouteWithChildren
+  ApiFuncionariosRoute: typeof ApiFuncionariosRouteWithChildren
+  ApiInsumosRoute: typeof ApiInsumosRouteWithChildren
+  ApiOrcamentosRoute: typeof ApiOrcamentosRouteWithChildren
+  ApiSafrasRoute: typeof ApiSafrasRouteWithChildren
+  ApiTalhoesRoute: typeof ApiTalhoesRouteWithChildren
+  ApiDashboardEvolucaoOrcamentoRoute: typeof ApiDashboardEvolucaoOrcamentoRoute
+  ApiDashboardGastosPorCategoriaRoute: typeof ApiDashboardGastosPorCategoriaRoute
+  ApiDashboardIndicadoresRoute: typeof ApiDashboardIndicadoresRoute
+  ApiDashboardInsumosCompradosRoute: typeof ApiDashboardInsumosCompradosRoute
+  ApiFinanceiroCategoriasDespesaRoute: typeof ApiFinanceiroCategoriasDespesaRoute
+  ApiFinanceiroContasPagarRoute: typeof ApiFinanceiroContasPagarRoute
+  ApiFinanceiroContasReceberRoute: typeof ApiFinanceiroContasReceberRoute
+  ApiFinanceiroLancamentosRoute: typeof ApiFinanceiroLancamentosRouteWithChildren
+  ApiPatrimonioFazendasMapaRoute: typeof ApiPatrimonioFazendasMapaRoute
+  ApiPatrimonioMaquinasRoute: typeof ApiPatrimonioMaquinasRouteWithChildren
+  PatrimonioMaquinasIdRoute: typeof PatrimonioMaquinasIdRoute
+  ApiFinanceiroFluxoComprasRoute: typeof ApiFinanceiroFluxoComprasRoute
+  ApiFinanceiroFluxoDadosRoute: typeof ApiFinanceiroFluxoDadosRoute
+  ApiFinanceiroFluxoExtratoRoute: typeof ApiFinanceiroFluxoExtratoRouteWithChildren
+  ApiFinanceiroFluxoImportarRoute: typeof ApiFinanceiroFluxoImportarRoute
+  ApiFinanceiroFluxoPrevisaoRoute: typeof ApiFinanceiroFluxoPrevisaoRoute
+  ApiFinanceiroNotasFiscaisIdRoute: typeof ApiFinanceiroNotasFiscaisIdRouteWithChildren
+  ApiFinanceiroNotasFiscaisUploadRoute: typeof ApiFinanceiroNotasFiscaisUploadRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +691,574 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/dashboard': {
+      id: '/dashboard'
+      path: '/dashboard'
+      fullPath: '/dashboard'
+      preLoaderRoute: typeof DashboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/estoque': {
+      id: '/estoque'
+      path: '/estoque'
+      fullPath: '/estoque'
+      preLoaderRoute: typeof EstoqueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/financeiro': {
+      id: '/financeiro'
+      path: '/financeiro'
+      fullPath: '/financeiro'
+      preLoaderRoute: typeof FinanceiroRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/funcionarios': {
+      id: '/funcionarios'
+      path: '/funcionarios'
+      fullPath: '/funcionarios'
+      preLoaderRoute: typeof FuncionariosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/patrimonio': {
+      id: '/patrimonio'
+      path: '/patrimonio'
+      fullPath: '/patrimonio'
+      preLoaderRoute: typeof PatrimonioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cultivos': {
+      id: '/api/cultivos'
+      path: '/api/cultivos'
+      fullPath: '/api/cultivos'
+      preLoaderRoute: typeof ApiCultivosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/estoque': {
+      id: '/api/estoque'
+      path: '/api/estoque'
+      fullPath: '/api/estoque'
+      preLoaderRoute: typeof ApiEstoqueRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/fazendas': {
+      id: '/api/fazendas'
+      path: '/api/fazendas'
+      fullPath: '/api/fazendas'
+      preLoaderRoute: typeof ApiFazendasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/funcionarios': {
+      id: '/api/funcionarios'
+      path: '/api/funcionarios'
+      fullPath: '/api/funcionarios'
+      preLoaderRoute: typeof ApiFuncionariosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/insumos': {
+      id: '/api/insumos'
+      path: '/api/insumos'
+      fullPath: '/api/insumos'
+      preLoaderRoute: typeof ApiInsumosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/orcamentos': {
+      id: '/api/orcamentos'
+      path: '/api/orcamentos'
+      fullPath: '/api/orcamentos'
+      preLoaderRoute: typeof ApiOrcamentosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/safras': {
+      id: '/api/safras'
+      path: '/api/safras'
+      fullPath: '/api/safras'
+      preLoaderRoute: typeof ApiSafrasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/talhoes': {
+      id: '/api/talhoes'
+      path: '/api/talhoes'
+      fullPath: '/api/talhoes'
+      preLoaderRoute: typeof ApiTalhoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cultivos/$id': {
+      id: '/api/cultivos/$id'
+      path: '/$id'
+      fullPath: '/api/cultivos/$id'
+      preLoaderRoute: typeof ApiCultivosIdRouteImport
+      parentRoute: typeof ApiCultivosRoute
+    }
+    '/api/dashboard/evolucao-orcamento': {
+      id: '/api/dashboard/evolucao-orcamento'
+      path: '/api/dashboard/evolucao-orcamento'
+      fullPath: '/api/dashboard/evolucao-orcamento'
+      preLoaderRoute: typeof ApiDashboardEvolucaoOrcamentoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/dashboard/gastos-por-categoria': {
+      id: '/api/dashboard/gastos-por-categoria'
+      path: '/api/dashboard/gastos-por-categoria'
+      fullPath: '/api/dashboard/gastos-por-categoria'
+      preLoaderRoute: typeof ApiDashboardGastosPorCategoriaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/dashboard/indicadores': {
+      id: '/api/dashboard/indicadores'
+      path: '/api/dashboard/indicadores'
+      fullPath: '/api/dashboard/indicadores'
+      preLoaderRoute: typeof ApiDashboardIndicadoresRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/dashboard/insumos-comprados': {
+      id: '/api/dashboard/insumos-comprados'
+      path: '/api/dashboard/insumos-comprados'
+      fullPath: '/api/dashboard/insumos-comprados'
+      preLoaderRoute: typeof ApiDashboardInsumosCompradosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/estoque/alertas': {
+      id: '/api/estoque/alertas'
+      path: '/alertas'
+      fullPath: '/api/estoque/alertas'
+      preLoaderRoute: typeof ApiEstoqueAlertasRouteImport
+      parentRoute: typeof ApiEstoqueRoute
+    }
+    '/api/estoque/apropriar': {
+      id: '/api/estoque/apropriar'
+      path: '/apropriar'
+      fullPath: '/api/estoque/apropriar'
+      preLoaderRoute: typeof ApiEstoqueApropriarRouteImport
+      parentRoute: typeof ApiEstoqueRoute
+    }
+    '/api/estoque/movimentacoes': {
+      id: '/api/estoque/movimentacoes'
+      path: '/movimentacoes'
+      fullPath: '/api/estoque/movimentacoes'
+      preLoaderRoute: typeof ApiEstoqueMovimentacoesRouteImport
+      parentRoute: typeof ApiEstoqueRoute
+    }
+    '/api/fazendas/$id': {
+      id: '/api/fazendas/$id'
+      path: '/$id'
+      fullPath: '/api/fazendas/$id'
+      preLoaderRoute: typeof ApiFazendasIdRouteImport
+      parentRoute: typeof ApiFazendasRoute
+    }
+    '/api/financeiro/categorias-despesa': {
+      id: '/api/financeiro/categorias-despesa'
+      path: '/api/financeiro/categorias-despesa'
+      fullPath: '/api/financeiro/categorias-despesa'
+      preLoaderRoute: typeof ApiFinanceiroCategoriasDespesaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/financeiro/contas-pagar': {
+      id: '/api/financeiro/contas-pagar'
+      path: '/api/financeiro/contas-pagar'
+      fullPath: '/api/financeiro/contas-pagar'
+      preLoaderRoute: typeof ApiFinanceiroContasPagarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/financeiro/contas-receber': {
+      id: '/api/financeiro/contas-receber'
+      path: '/api/financeiro/contas-receber'
+      fullPath: '/api/financeiro/contas-receber'
+      preLoaderRoute: typeof ApiFinanceiroContasReceberRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/financeiro/lancamentos': {
+      id: '/api/financeiro/lancamentos'
+      path: '/api/financeiro/lancamentos'
+      fullPath: '/api/financeiro/lancamentos'
+      preLoaderRoute: typeof ApiFinanceiroLancamentosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/funcionarios/$id': {
+      id: '/api/funcionarios/$id'
+      path: '/$id'
+      fullPath: '/api/funcionarios/$id'
+      preLoaderRoute: typeof ApiFuncionariosIdRouteImport
+      parentRoute: typeof ApiFuncionariosRoute
+    }
+    '/api/funcionarios/folha': {
+      id: '/api/funcionarios/folha'
+      path: '/folha'
+      fullPath: '/api/funcionarios/folha'
+      preLoaderRoute: typeof ApiFuncionariosFolhaRouteImport
+      parentRoute: typeof ApiFuncionariosRoute
+    }
+    '/api/insumos/$id': {
+      id: '/api/insumos/$id'
+      path: '/$id'
+      fullPath: '/api/insumos/$id'
+      preLoaderRoute: typeof ApiInsumosIdRouteImport
+      parentRoute: typeof ApiInsumosRoute
+    }
+    '/api/orcamentos/$id': {
+      id: '/api/orcamentos/$id'
+      path: '/$id'
+      fullPath: '/api/orcamentos/$id'
+      preLoaderRoute: typeof ApiOrcamentosIdRouteImport
+      parentRoute: typeof ApiOrcamentosRoute
+    }
+    '/api/patrimonio/fazendas-mapa': {
+      id: '/api/patrimonio/fazendas-mapa'
+      path: '/api/patrimonio/fazendas-mapa'
+      fullPath: '/api/patrimonio/fazendas-mapa'
+      preLoaderRoute: typeof ApiPatrimonioFazendasMapaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/patrimonio/maquinas': {
+      id: '/api/patrimonio/maquinas'
+      path: '/api/patrimonio/maquinas'
+      fullPath: '/api/patrimonio/maquinas'
+      preLoaderRoute: typeof ApiPatrimonioMaquinasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/safras/$id': {
+      id: '/api/safras/$id'
+      path: '/$id'
+      fullPath: '/api/safras/$id'
+      preLoaderRoute: typeof ApiSafrasIdRouteImport
+      parentRoute: typeof ApiSafrasRoute
+    }
+    '/api/talhoes/$id': {
+      id: '/api/talhoes/$id'
+      path: '/$id'
+      fullPath: '/api/talhoes/$id'
+      preLoaderRoute: typeof ApiTalhoesIdRouteImport
+      parentRoute: typeof ApiTalhoesRoute
+    }
+    '/patrimonio_/maquinas/$id': {
+      id: '/patrimonio_/maquinas/$id'
+      path: '/patrimonio/maquinas/$id'
+      fullPath: '/patrimonio/maquinas/$id'
+      preLoaderRoute: typeof PatrimonioMaquinasIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/financeiro/fluxo/compras': {
+      id: '/api/financeiro/fluxo/compras'
+      path: '/api/financeiro/fluxo/compras'
+      fullPath: '/api/financeiro/fluxo/compras'
+      preLoaderRoute: typeof ApiFinanceiroFluxoComprasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/financeiro/fluxo/dados': {
+      id: '/api/financeiro/fluxo/dados'
+      path: '/api/financeiro/fluxo/dados'
+      fullPath: '/api/financeiro/fluxo/dados'
+      preLoaderRoute: typeof ApiFinanceiroFluxoDadosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/financeiro/fluxo/extrato': {
+      id: '/api/financeiro/fluxo/extrato'
+      path: '/api/financeiro/fluxo/extrato'
+      fullPath: '/api/financeiro/fluxo/extrato'
+      preLoaderRoute: typeof ApiFinanceiroFluxoExtratoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/financeiro/fluxo/importar': {
+      id: '/api/financeiro/fluxo/importar'
+      path: '/api/financeiro/fluxo/importar'
+      fullPath: '/api/financeiro/fluxo/importar'
+      preLoaderRoute: typeof ApiFinanceiroFluxoImportarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/financeiro/fluxo/previsao': {
+      id: '/api/financeiro/fluxo/previsao'
+      path: '/api/financeiro/fluxo/previsao'
+      fullPath: '/api/financeiro/fluxo/previsao'
+      preLoaderRoute: typeof ApiFinanceiroFluxoPrevisaoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/financeiro/notas-fiscais/$id': {
+      id: '/api/financeiro/notas-fiscais/$id'
+      path: '/api/financeiro/notas-fiscais/$id'
+      fullPath: '/api/financeiro/notas-fiscais/$id'
+      preLoaderRoute: typeof ApiFinanceiroNotasFiscaisIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/financeiro/notas-fiscais/upload': {
+      id: '/api/financeiro/notas-fiscais/upload'
+      path: '/api/financeiro/notas-fiscais/upload'
+      fullPath: '/api/financeiro/notas-fiscais/upload'
+      preLoaderRoute: typeof ApiFinanceiroNotasFiscaisUploadRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/funcionarios/folha/gerar': {
+      id: '/api/funcionarios/folha/gerar'
+      path: '/gerar'
+      fullPath: '/api/funcionarios/folha/gerar'
+      preLoaderRoute: typeof ApiFuncionariosFolhaGerarRouteImport
+      parentRoute: typeof ApiFuncionariosFolhaRoute
+    }
+    '/api/patrimonio/maquinas/$id': {
+      id: '/api/patrimonio/maquinas/$id'
+      path: '/$id'
+      fullPath: '/api/patrimonio/maquinas/$id'
+      preLoaderRoute: typeof ApiPatrimonioMaquinasIdRouteImport
+      parentRoute: typeof ApiPatrimonioMaquinasRoute
+    }
+    '/api/financeiro/fluxo/extrato/$id': {
+      id: '/api/financeiro/fluxo/extrato/$id'
+      path: '/$id'
+      fullPath: '/api/financeiro/fluxo/extrato/$id'
+      preLoaderRoute: typeof ApiFinanceiroFluxoExtratoIdRouteImport
+      parentRoute: typeof ApiFinanceiroFluxoExtratoRoute
+    }
+    '/api/financeiro/lancamentos/$id/baixar': {
+      id: '/api/financeiro/lancamentos/$id/baixar'
+      path: '/$id/baixar'
+      fullPath: '/api/financeiro/lancamentos/$id/baixar'
+      preLoaderRoute: typeof ApiFinanceiroLancamentosIdBaixarRouteImport
+      parentRoute: typeof ApiFinanceiroLancamentosRoute
+    }
+    '/api/financeiro/notas-fiscais/$id/validar': {
+      id: '/api/financeiro/notas-fiscais/$id/validar'
+      path: '/validar'
+      fullPath: '/api/financeiro/notas-fiscais/$id/validar'
+      preLoaderRoute: typeof ApiFinanceiroNotasFiscaisIdValidarRouteImport
+      parentRoute: typeof ApiFinanceiroNotasFiscaisIdRoute
+    }
+    '/api/patrimonio/maquinas/$id/historico': {
+      id: '/api/patrimonio/maquinas/$id/historico'
+      path: '/historico'
+      fullPath: '/api/patrimonio/maquinas/$id/historico'
+      preLoaderRoute: typeof ApiPatrimonioMaquinasIdHistoricoRouteImport
+      parentRoute: typeof ApiPatrimonioMaquinasIdRoute
+    }
+    '/api/patrimonio/maquinas/$id/registrar-km': {
+      id: '/api/patrimonio/maquinas/$id/registrar-km'
+      path: '/registrar-km'
+      fullPath: '/api/patrimonio/maquinas/$id/registrar-km'
+      preLoaderRoute: typeof ApiPatrimonioMaquinasIdRegistrarKmRouteImport
+      parentRoute: typeof ApiPatrimonioMaquinasIdRoute
+    }
   }
 }
 
+interface ApiCultivosRouteChildren {
+  ApiCultivosIdRoute: typeof ApiCultivosIdRoute
+}
+
+const ApiCultivosRouteChildren: ApiCultivosRouteChildren = {
+  ApiCultivosIdRoute: ApiCultivosIdRoute,
+}
+
+const ApiCultivosRouteWithChildren = ApiCultivosRoute._addFileChildren(
+  ApiCultivosRouteChildren,
+)
+
+interface ApiEstoqueRouteChildren {
+  ApiEstoqueAlertasRoute: typeof ApiEstoqueAlertasRoute
+  ApiEstoqueApropriarRoute: typeof ApiEstoqueApropriarRoute
+  ApiEstoqueMovimentacoesRoute: typeof ApiEstoqueMovimentacoesRoute
+}
+
+const ApiEstoqueRouteChildren: ApiEstoqueRouteChildren = {
+  ApiEstoqueAlertasRoute: ApiEstoqueAlertasRoute,
+  ApiEstoqueApropriarRoute: ApiEstoqueApropriarRoute,
+  ApiEstoqueMovimentacoesRoute: ApiEstoqueMovimentacoesRoute,
+}
+
+const ApiEstoqueRouteWithChildren = ApiEstoqueRoute._addFileChildren(
+  ApiEstoqueRouteChildren,
+)
+
+interface ApiFazendasRouteChildren {
+  ApiFazendasIdRoute: typeof ApiFazendasIdRoute
+}
+
+const ApiFazendasRouteChildren: ApiFazendasRouteChildren = {
+  ApiFazendasIdRoute: ApiFazendasIdRoute,
+}
+
+const ApiFazendasRouteWithChildren = ApiFazendasRoute._addFileChildren(
+  ApiFazendasRouteChildren,
+)
+
+interface ApiFuncionariosFolhaRouteChildren {
+  ApiFuncionariosFolhaGerarRoute: typeof ApiFuncionariosFolhaGerarRoute
+}
+
+const ApiFuncionariosFolhaRouteChildren: ApiFuncionariosFolhaRouteChildren = {
+  ApiFuncionariosFolhaGerarRoute: ApiFuncionariosFolhaGerarRoute,
+}
+
+const ApiFuncionariosFolhaRouteWithChildren =
+  ApiFuncionariosFolhaRoute._addFileChildren(ApiFuncionariosFolhaRouteChildren)
+
+interface ApiFuncionariosRouteChildren {
+  ApiFuncionariosIdRoute: typeof ApiFuncionariosIdRoute
+  ApiFuncionariosFolhaRoute: typeof ApiFuncionariosFolhaRouteWithChildren
+}
+
+const ApiFuncionariosRouteChildren: ApiFuncionariosRouteChildren = {
+  ApiFuncionariosIdRoute: ApiFuncionariosIdRoute,
+  ApiFuncionariosFolhaRoute: ApiFuncionariosFolhaRouteWithChildren,
+}
+
+const ApiFuncionariosRouteWithChildren = ApiFuncionariosRoute._addFileChildren(
+  ApiFuncionariosRouteChildren,
+)
+
+interface ApiInsumosRouteChildren {
+  ApiInsumosIdRoute: typeof ApiInsumosIdRoute
+}
+
+const ApiInsumosRouteChildren: ApiInsumosRouteChildren = {
+  ApiInsumosIdRoute: ApiInsumosIdRoute,
+}
+
+const ApiInsumosRouteWithChildren = ApiInsumosRoute._addFileChildren(
+  ApiInsumosRouteChildren,
+)
+
+interface ApiOrcamentosRouteChildren {
+  ApiOrcamentosIdRoute: typeof ApiOrcamentosIdRoute
+}
+
+const ApiOrcamentosRouteChildren: ApiOrcamentosRouteChildren = {
+  ApiOrcamentosIdRoute: ApiOrcamentosIdRoute,
+}
+
+const ApiOrcamentosRouteWithChildren = ApiOrcamentosRoute._addFileChildren(
+  ApiOrcamentosRouteChildren,
+)
+
+interface ApiSafrasRouteChildren {
+  ApiSafrasIdRoute: typeof ApiSafrasIdRoute
+}
+
+const ApiSafrasRouteChildren: ApiSafrasRouteChildren = {
+  ApiSafrasIdRoute: ApiSafrasIdRoute,
+}
+
+const ApiSafrasRouteWithChildren = ApiSafrasRoute._addFileChildren(
+  ApiSafrasRouteChildren,
+)
+
+interface ApiTalhoesRouteChildren {
+  ApiTalhoesIdRoute: typeof ApiTalhoesIdRoute
+}
+
+const ApiTalhoesRouteChildren: ApiTalhoesRouteChildren = {
+  ApiTalhoesIdRoute: ApiTalhoesIdRoute,
+}
+
+const ApiTalhoesRouteWithChildren = ApiTalhoesRoute._addFileChildren(
+  ApiTalhoesRouteChildren,
+)
+
+interface ApiFinanceiroLancamentosRouteChildren {
+  ApiFinanceiroLancamentosIdBaixarRoute: typeof ApiFinanceiroLancamentosIdBaixarRoute
+}
+
+const ApiFinanceiroLancamentosRouteChildren: ApiFinanceiroLancamentosRouteChildren =
+  {
+    ApiFinanceiroLancamentosIdBaixarRoute:
+      ApiFinanceiroLancamentosIdBaixarRoute,
+  }
+
+const ApiFinanceiroLancamentosRouteWithChildren =
+  ApiFinanceiroLancamentosRoute._addFileChildren(
+    ApiFinanceiroLancamentosRouteChildren,
+  )
+
+interface ApiPatrimonioMaquinasIdRouteChildren {
+  ApiPatrimonioMaquinasIdHistoricoRoute: typeof ApiPatrimonioMaquinasIdHistoricoRoute
+  ApiPatrimonioMaquinasIdRegistrarKmRoute: typeof ApiPatrimonioMaquinasIdRegistrarKmRoute
+}
+
+const ApiPatrimonioMaquinasIdRouteChildren: ApiPatrimonioMaquinasIdRouteChildren =
+  {
+    ApiPatrimonioMaquinasIdHistoricoRoute:
+      ApiPatrimonioMaquinasIdHistoricoRoute,
+    ApiPatrimonioMaquinasIdRegistrarKmRoute:
+      ApiPatrimonioMaquinasIdRegistrarKmRoute,
+  }
+
+const ApiPatrimonioMaquinasIdRouteWithChildren =
+  ApiPatrimonioMaquinasIdRoute._addFileChildren(
+    ApiPatrimonioMaquinasIdRouteChildren,
+  )
+
+interface ApiPatrimonioMaquinasRouteChildren {
+  ApiPatrimonioMaquinasIdRoute: typeof ApiPatrimonioMaquinasIdRouteWithChildren
+}
+
+const ApiPatrimonioMaquinasRouteChildren: ApiPatrimonioMaquinasRouteChildren = {
+  ApiPatrimonioMaquinasIdRoute: ApiPatrimonioMaquinasIdRouteWithChildren,
+}
+
+const ApiPatrimonioMaquinasRouteWithChildren =
+  ApiPatrimonioMaquinasRoute._addFileChildren(
+    ApiPatrimonioMaquinasRouteChildren,
+  )
+
+interface ApiFinanceiroFluxoExtratoRouteChildren {
+  ApiFinanceiroFluxoExtratoIdRoute: typeof ApiFinanceiroFluxoExtratoIdRoute
+}
+
+const ApiFinanceiroFluxoExtratoRouteChildren: ApiFinanceiroFluxoExtratoRouteChildren =
+  {
+    ApiFinanceiroFluxoExtratoIdRoute: ApiFinanceiroFluxoExtratoIdRoute,
+  }
+
+const ApiFinanceiroFluxoExtratoRouteWithChildren =
+  ApiFinanceiroFluxoExtratoRoute._addFileChildren(
+    ApiFinanceiroFluxoExtratoRouteChildren,
+  )
+
+interface ApiFinanceiroNotasFiscaisIdRouteChildren {
+  ApiFinanceiroNotasFiscaisIdValidarRoute: typeof ApiFinanceiroNotasFiscaisIdValidarRoute
+}
+
+const ApiFinanceiroNotasFiscaisIdRouteChildren: ApiFinanceiroNotasFiscaisIdRouteChildren =
+  {
+    ApiFinanceiroNotasFiscaisIdValidarRoute:
+      ApiFinanceiroNotasFiscaisIdValidarRoute,
+  }
+
+const ApiFinanceiroNotasFiscaisIdRouteWithChildren =
+  ApiFinanceiroNotasFiscaisIdRoute._addFileChildren(
+    ApiFinanceiroNotasFiscaisIdRouteChildren,
+  )
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DashboardRoute: DashboardRoute,
+  EstoqueRoute: EstoqueRoute,
+  FinanceiroRoute: FinanceiroRoute,
+  FuncionariosRoute: FuncionariosRoute,
+  PatrimonioRoute: PatrimonioRoute,
+  ApiCultivosRoute: ApiCultivosRouteWithChildren,
+  ApiEstoqueRoute: ApiEstoqueRouteWithChildren,
+  ApiFazendasRoute: ApiFazendasRouteWithChildren,
+  ApiFuncionariosRoute: ApiFuncionariosRouteWithChildren,
+  ApiInsumosRoute: ApiInsumosRouteWithChildren,
+  ApiOrcamentosRoute: ApiOrcamentosRouteWithChildren,
+  ApiSafrasRoute: ApiSafrasRouteWithChildren,
+  ApiTalhoesRoute: ApiTalhoesRouteWithChildren,
+  ApiDashboardEvolucaoOrcamentoRoute: ApiDashboardEvolucaoOrcamentoRoute,
+  ApiDashboardGastosPorCategoriaRoute: ApiDashboardGastosPorCategoriaRoute,
+  ApiDashboardIndicadoresRoute: ApiDashboardIndicadoresRoute,
+  ApiDashboardInsumosCompradosRoute: ApiDashboardInsumosCompradosRoute,
+  ApiFinanceiroCategoriasDespesaRoute: ApiFinanceiroCategoriasDespesaRoute,
+  ApiFinanceiroContasPagarRoute: ApiFinanceiroContasPagarRoute,
+  ApiFinanceiroContasReceberRoute: ApiFinanceiroContasReceberRoute,
+  ApiFinanceiroLancamentosRoute: ApiFinanceiroLancamentosRouteWithChildren,
+  ApiPatrimonioFazendasMapaRoute: ApiPatrimonioFazendasMapaRoute,
+  ApiPatrimonioMaquinasRoute: ApiPatrimonioMaquinasRouteWithChildren,
+  PatrimonioMaquinasIdRoute: PatrimonioMaquinasIdRoute,
+  ApiFinanceiroFluxoComprasRoute: ApiFinanceiroFluxoComprasRoute,
+  ApiFinanceiroFluxoDadosRoute: ApiFinanceiroFluxoDadosRoute,
+  ApiFinanceiroFluxoExtratoRoute: ApiFinanceiroFluxoExtratoRouteWithChildren,
+  ApiFinanceiroFluxoImportarRoute: ApiFinanceiroFluxoImportarRoute,
+  ApiFinanceiroFluxoPrevisaoRoute: ApiFinanceiroFluxoPrevisaoRoute,
+  ApiFinanceiroNotasFiscaisIdRoute:
+    ApiFinanceiroNotasFiscaisIdRouteWithChildren,
+  ApiFinanceiroNotasFiscaisUploadRoute: ApiFinanceiroNotasFiscaisUploadRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

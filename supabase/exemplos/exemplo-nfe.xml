@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc versao="4.00" xmlns="http://www.portalfiscal.inf.br/nfe">
+  <NFe>
+    <infNFe Id="NFe35260812345678000190550010000012341000012349" versao="4.00">
+      <ide>
+        <cUF>35</cUF>
+        <mod>55</mod>
+        <serie>1</serie>
+        <nNF>1234</nNF>
+        <dhEmi>2026-08-06T10:30:00-03:00</dhEmi>
+        <tpNF>1</tpNF>
+        <natOp>VENDA DE INSUMOS AGRICOLAS</natOp>
+      </ide>
+      <emit>
+        <CNPJ>12345678000190</CNPJ>
+        <xNome>FERTILIZANTES BRASIL LTDA</xNome>
+      </emit>
+      <dest>
+        <CNPJ>98765432000109</CNPJ>
+        <xNome>ZAMBIANCO AGRO</xNome>
+      </dest>
+      <total>
+        <ICMSTot>
+          <vProd>42500.50</vProd>
+          <vNF>42500.50</vNF>
+        </ICMSTot>
+      </total>
+    </infNFe>
+  </NFe>
+</nfeProc>

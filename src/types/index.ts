@@ -1,0 +1,146 @@
+// types/index.ts
+// Do not rename these, they mirror backend Pydantic models
+
+export interface Fazenda {
+  id: string;
+  nome: string;
+  localizacao: string;
+  area_total_hectares: number;
+  created_at: string;
+}
+
+export interface Talhao {
+  id: string;
+  fazenda_id: string;
+  nome: string;
+  area_hectares: number;
+  coordenadas: { type: string; coordinates: number[][][] }; // GeoJSON.Polygon
+  created_at: string;
+}
+
+export interface Safra {
+  id: string;
+  nome: string;
+  ano_inicio: number;
+  ano_fim: number;
+  created_at: string;
+}
+
+export interface Cultivo {
+  id: string;
+  nome: string;
+  created_at: string;
+}
+
+export interface TalhaoCultivo {
+  id: string;
+  talhao_id: string;
+  safra_id: string;
+  cultivo_id: string;
+  area_plantada_hectares: number;
+  status: string;
+}
+
+export interface CategoriaDespesa {
+  id: string;
+  nome: string;
+}
+
+export interface Orcamento {
+  id: string;
+  fazenda_id: string;
+  talhao_id?: string;
+  safra_id?: string;
+  cultivo_id?: string;
+  categoria_id?: string;
+  insumo_id?: string;
+  valor_orcado: number;
+  ano: number;
+  mes?: number;
+}
+
+export interface Lancamento {
+  id: string;
+  fazenda_id: string;
+  talhao_id?: string;
+  safra_id?: string;
+  cultivo_id?: string;
+  categoria_id: string;
+  tipo: "pagar" | "receber";
+  descricao: string;
+  valor: number;
+  data_vencimento: string;
+  data_baixa?: string;
+  status: "programado" | "baixado";
+  nota_fiscal_url?: string;
+  created_at: string;
+}
+
+export interface Insumo {
+  id: string;
+  nome: string;
+  unidade_medida: string;
+  categoria_id: string;
+  preco_unitario: number;
+}
+
+export interface EstoqueInsumo {
+  id: string;
+  insumo_id: string;
+  fazenda_id: string;
+  talhao_id?: string;
+  safra_id?: string;
+  cultivo_id?: string;
+  quantidade_estoque: number;
+  quantidade_orcada: number;
+  quantidade_consumida: number;
+}
+
+export interface MovimentacaoInsumo {
+  id: string;
+  estoque_insumo_id: string;
+  tipo: "entrada" | "saida" | "apropriacao";
+  quantidade: number;
+  valor_unitario: number;
+  valor_total: number;
+  lancamento_id?: string;
+  data_movimentacao: string;
+  obs?: string;
+}
+
+export interface Maquina {
+  id: string;
+  fazenda_id: string;
+  nome: string;
+  tipo: string;
+  valor_inicial: number;
+  valor_atual: number;
+  km_atual: number;
+  depreciacao_percentual: number;
+  depreciacao_intervalo_km: number;
+}
+
+export interface Funcionario {
+  id: string;
+  fazenda_id: string;
+  nome: string;
+  cpf: string;
+  cargo: string;
+  salario_base: number;
+  data_admissao: string;
+  data_demissao?: string;
+  ativo: boolean;
+}
+
+export interface FolhaPagamento {
+  id: string;
+  funcionario_id: string;
+  fazenda_id: string;
+  mes: number;
+  ano: number;
+  salario_bruto: number;
+  descontos: number;
+  salario_liquido: number;
+  status: "pendente" | "pago";
+  data_pagamento?: string;
+}

@@ -1,0 +1,7 @@
+-- Migration 0003 (aplicada via MCP em 2026-08-12): tabelas da tela Financeiro
+-- categorias_extrato, contas_bancarias, extrato_lancamentos (classificável),
+-- contas_pagar_previsao (grupo × mês), capal_matriculas, financiamentos
+-- (parcelas por ano em jsonb), regras_classificacao, compras_orcamento,
+-- trigger de updated_at e RLS liberado para papéis da API.
+-- Conteúdo completo aplicado no projeto Supabase nlohzfcaybxxtcdknevm
+-- (migration "financeiro_fluxo_design"). Consulte o histórico de migrations.

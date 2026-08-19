@@ -1,0 +1,530 @@
+# API Contract — Zambianco Agro ERP
+
+Contrato da API do ERP. Os endpoints agora são servidos pelo próprio app
+(rotas de servidor do TanStack Start em `src/routes/api.*`), não mais por um
+backend FastAPI separado.
+
+**Base URL:** `/api` (same-origin — ex.: `GET /api/fazendas`)
+
+---
+
+## Health Check
+
+### `GET /health`
+- **Auth:** Não
+- **Response:** `{ status: string }`
+
+---
+
+## Fazendas
+
+### `GET /fazendas`
+- **Auth:** Sim
+- **Response:** `FazendaResponse[]`
+
+### `GET /fazendas/:id`
+- **Auth:** Sim
+- **Response:** `FazendaResponse`
+
+### `POST /fazendas`
+- **Auth:** Sim
+- **Body:** `FazendaCreate`
+- **Response:** `FazendaResponse` (201)
+
+### `PATCH /fazendas/:id`
+- **Auth:** Sim
+- **Body:** `FazendaUpdate`
+- **Response:** `FazendaResponse`
+
+### `DELETE /fazendas/:id`
+- **Auth:** Sim
+- **Response:** 204
+
+```typescript
+interface FazendaCreate {
+  nome: string;
+  localizacao?: string;
+  area_total_hectares?: number;
+}
+
+interface FazendaUpdate {
+  nome?: string;
+  localizacao?: string;
+  area_total_hectares?: number;
+}
+
+interface FazendaResponse {
+  id: string;
+  nome: string;
+  localizacao: string | null;
+  area_total_hectares: number | null;
+  created_at: string;
+  updated_at: string;
+}
+```
+
+---
+
+## Talhões
+
+### `GET /talhoes?fazenda_id=`
+- **Auth:** Sim
+- **Query:** `fazenda_id?: string`
+- **Response:** `TalhaoResponse[]`
+
+### `GET /talhoes/:id`
+### `POST /talhoes`
+### `PATCH /talhoes/:id`
+### `DELETE /talhoes/:id`
+
+```typescript
+interface TalhaoCreate {
+  fazenda_id: string;
+  nome: string;
+  area_hectares?: number;
+  coordenadas?: GeoJSON.Polygon;
+}
+
+interface TalhaoUpdate {
+  nome?: string;
+  area_hectares?: number;
+  coordenadas?: GeoJSON.Polygon;
+}
+
+interface TalhaoResponse {
+  id: string;
+  fazenda_id: string;
+  nome: string;
+  area_hectares: number | null;
+  coordenadas: GeoJSON.Polygon | null;
+  created_at: string;
+}
+```
+
+---
+
+## Safras
+
+### `GET /safras`
+### `GET /safras/:id`
+### `POST /safras`
+### `PATCH /safras/:id`
+### `DELETE /safras/:id`
+
+```typescript
+interface SafraCreate {
+  nome: string;
+  ano_inicio: number;
+  ano_fim: number;
+}
+
+interface SafraUpdate {
+  nome?: string;
+  ano_inicio?: number;
+  ano_fim?: number;
+}
+
+interface SafraResponse {
+  id: string;
+  nome: string;
+  ano_inicio: number;
+  ano_fim: number;
+  created_at: string;
+}
+```
+
+---
+
+## Cultivos
+
+### `GET /cultivos`
+### `GET /cultivos/:id`
+### `POST /cultivos`
+### `PATCH /cultivos/:id`
+### `DELETE /cultivos/:id`
+
+```typescript
+interface CultivoCreate { nome: string; }
+interface CultivoUpdate { nome?: string; }
+interface CultivoResponse {
+  id: string;
+  nome: string;
+  created_at: string;
+}
+```
+
+---
+
+## Orçamentos
+
+### `GET /orcamentos?fazenda_id=&talhao_id=&safra_id=&ano=&mes=`
+### `GET /orcamentos/:id`
+### `POST /orcamentos`
+### `PATCH /orcamentos/:id`
+### `DELETE /orcamentos/:id`
+
+```typescript
+interface OrcamentoCreate {
+  fazenda_id: string;
+  talhao_id?: string;
+  safra_id: string;
+  cultivo_id?: string;
+  categoria_id?: string;
+  insumo_id?: string;
+  valor_orcado: number;
+  ano: number;
+  mes?: number;
+}
+
+interface OrcamentoUpdate {
+  talhao_id?: string;
+  cultivo_id?: string;
+  categoria_id?: string;
+  insumo_id?: string;
+  valor_orcado?: number;
+  ano?: number;
+  mes?: number;
+}
+
+interface OrcamentoResponse {
+  id: string;
+  fazenda_id: string;
+  talhao_id: string | null;
+  safra_id: string;
+  cultivo_id: string | null;
+  categoria_id: string | null;
+  insumo_id: string | null;
+  valor_orcado: number;
+  ano: number;
+  mes: number | null;
+  created_at: string;
+}
+```
+
+---
+
+## Dashboard
+
+### `GET /dashboard/indicadores`
+- **Query:** `fazenda_id?, talhao_id?, safra_id?, cultivo_id?, ano?, mes[]?`
+- **Response:** `IndicadoresResponse`
+
+### `GET /dashboard/evolucao-orcamento`
+- **Query:** `fazenda_id?, safra_id?, ano?`
+- **Response:** `EvolucaoOrcamentoItem[]`
+
+### `GET /dashboard/gastos-por-categoria`
+- **Query:** `fazenda_id?, safra_id?`
+- **Response:** `GastoPorCategoria[]`
+
+### `GET /dashboard/insumos-comprados`
+- **Query:** `fazenda_id?, safra_id?`
+- **Response:** `InsumoComprado[]`
+
+```typescript
+interface IndicadoresResponse {
+  orcamento_inicial: number;
+  valor_gasto: number;
+  orcamento_livre: number;
+  caixa_por_cultivo: CaixaPorCultivo[];
+}
+
+interface CaixaPorCultivo {
+  cultivo_id: string;
+  cultivo_nome: string;
+  orcado: number;
+  gasto: number;
+  livre: number;
+}
+
+interface EvolucaoOrcamentoItem {
+  mes: number;
+  orcado: number;
+  gasto: number;
+}
+
+interface GastoPorCategoria {
+  categoria: string;
+  valor: number;
+}
+
+interface InsumoComprado {
+  insumo_nome: string;
+  unidade: string;
+  quantidade_total: number;
+  valor_total: number;
+}
+```
+
+---
+
+## Financeiro
+
+### `GET /financeiro/contas-pagar`
+- **Query:** `fazenda_id?, status?, data_inicio?, data_fim?`
+- **Response:** `LancamentoResponse[]`
+
+### `GET /financeiro/contas-receber`
+- **Query:** `fazenda_id?, status?, data_inicio?, data_fim?`
+- **Response:** `LancamentoResponse[]`
+
+### `POST /financeiro/lancamentos`
+- **Body:** `LancamentoCreate`
+- **Response:** `LancamentoResponse` (201)
+
+### `PATCH /financeiro/lancamentos/:id/baixar`
+- **Body:** `{ data_baixa: string }`
+- **Response:** `LancamentoResponse`
+
+### `POST /financeiro/notas-fiscais/upload`
+- **Body:** `multipart/form-data` (file: PDF)
+- **Response:** `NotaFiscalResponse` (201)
+
+### `POST /financeiro/notas-fiscais/:id/validar`
+- **Body:** `{ extraido_json: object }`
+- **Response:** `NotaFiscalResponse`
+
+```typescript
+interface LancamentoCreate {
+  fazenda_id: string;
+  talhao_id?: string;
+  safra_id?: string;
+  cultivo_id?: string;
+  categoria_id: string;
+  tipo: 'pagar' | 'receber';
+  descricao: string;
+  valor: number;
+  data_vencimento: string; // YYYY-MM-DD
+  nota_fiscal_url?: string;
+}
+
+interface LancamentoUpdate {
+  talhao_id?: string;
+  safra_id?: string;
+  cultivo_id?: string;
+  categoria_id?: string;
+  descricao?: string;
+  valor?: number;
+  data_vencimento?: string;
+  nota_fiscal_url?: string;
+}
+
+interface LancamentoResponse {
+  id: string;
+  fazenda_id: string;
+  talhao_id: string | null;
+  safra_id: string | null;
+  cultivo_id: string | null;
+  categoria_id: string;
+  tipo: 'pagar' | 'receber';
+  descricao: string;
+  valor: number;
+  data_vencimento: string;
+  data_baixa: string | null;
+  status: 'programado' | 'baixado';
+  nota_fiscal_url: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+interface NotaFiscalResponse {
+  id: string;
+  lancamento_id: string | null;
+  arquivo_url: string;
+  extraido_json: object | null;
+  validado: boolean;
+  created_at: string;
+}
+```
+
+---
+
+## Estoque
+
+### `GET /estoque`
+- **Query:** `fazenda_id?, talhao_id?, safra_id?, cultivo_id?, insumo_id?`
+- **Response:** `EstoqueInsumoResponse[]`
+
+### `POST /estoque/apropriar`
+- **Body:** `EstoqueApropriar`
+- **Response:** `{ movimentacao: object, alerta_estouro: boolean, quantidade_estoque_atual: number, quantidade_consumida_atual: number }`
+
+### `GET /estoque/alertas`
+- **Response:** `EstoqueAlertaResponse[]`
+
+```typescript
+interface EstoqueInsumoResponse {
+  id: string;
+  insumo_id: string;
+  fazenda_id: string;
+  talhao_id: string | null;
+  safra_id: string | null;
+  cultivo_id: string | null;
+  quantidade_estoque: number;
+  quantidade_orcada: number;
+  quantidade_consumida: number;
+  created_at: string;
+  updated_at: string;
+}
+
+interface EstoqueApropriar {
+  estoque_insumo_id: string;
+  quantidade: number;
+  obs?: string;
+}
+
+interface EstoqueAlertaResponse {
+  id: string;
+  insumo_id: string;
+  fazenda_id: string;
+  talhao_id: string | null;
+  quantidade_orcada: number;
+  quantidade_consumida: number;
+}
+```
+
+---
+
+## Patrimônio
+
+### `GET /patrimonio/fazendas-mapa`
+- **Response:** `(FazendaResponse & { talhoes: TalhaoResponse[] })[]`
+
+### `GET /patrimonio/maquinas?fazenda_id=`
+### `GET /patrimonio/maquinas/:id`
+### `POST /patrimonio/maquinas`
+### `PATCH /patrimonio/maquinas/:id`
+### `DELETE /patrimonio/maquinas/:id`
+
+### `POST /patrimonio/maquinas/:id/registrar-km`
+- **Body:** `{ km_registrado: number, data_registro?: string, obs?: string }`
+- **Response:** `{ km_atual: number, valor_atual: number }`
+
+### `GET /patrimonio/maquinas/:id/historico`
+- **Response:** `HistoricoKmResponse[]`
+
+```typescript
+interface MaquinaCreate {
+  fazenda_id: string;
+  nome: string;
+  tipo?: string;
+  valor_inicial?: number;
+  valor_atual?: number;
+  km_atual?: number;
+  depreciacao_percentual?: number;
+  depreciacao_intervalo_km?: number;
+}
+
+interface MaquinaResponse {
+  id: string;
+  fazenda_id: string;
+  nome: string;
+  tipo: string | null;
+  valor_inicial: number;
+  valor_atual: number;
+  km_atual: number;
+  depreciacao_percentual: number;
+  depreciacao_intervalo_km: number;
+  created_at: string;
+  updated_at: string;
+}
+
+interface HistoricoKmResponse {
+  id: string;
+  maquina_id: string;
+  km_registrado: number;
+  data_registro: string;
+  obs: string | null;
+  created_at: string;
+}
+```
+
+---
+
+## Funcionários
+
+### `GET /funcionarios?fazenda_id=`
+### `GET /funcionarios/:id`
+### `POST /funcionarios`
+### `PATCH /funcionarios/:id`
+### `DELETE /funcionarios/:id`
+
+### `GET /funcionarios/folha?fazenda_id=&mes=&ano=`
+- **Response:** `FolhaResponse[]`
+
+### `POST /funcionarios/folha/gerar`
+- **Body:** `{ fazenda_id: string, mes: number, ano: number }`
+- **Response:** `FolhaResponse[]` (201)
+
+```typescript
+interface FuncionarioCreate {
+  fazenda_id: string;
+  nome: string;
+  cpf: string;
+  cargo?: string;
+  salario_base?: number;
+  data_admissao: string; // YYYY-MM-DD
+  ativo?: boolean;
+}
+
+interface FuncionarioUpdate {
+  nome?: string;
+  cargo?: string;
+  salario_base?: number;
+  data_demissao?: string;
+  ativo?: boolean;
+}
+
+interface FuncionarioResponse {
+  id: string;
+  fazenda_id: string;
+  nome: string;
+  cpf: string;
+  cargo: string | null;
+  salario_base: number;
+  data_admissao: string;
+  data_demissao: string | null;
+  ativo: boolean;
+  created_at: string;
+}
+
+interface FolhaResponse {
+  id: string;
+  funcionario_id: string;
+  fazenda_id: string;
+  mes: number;
+  ano: number;
+  salario_bruto: number;
+  descontos: number;
+  salario_liquido: number;
+  status: 'pendente' | 'pago';
+  data_pagamento: string | null;
+  created_at: string;
+}
+```
+
+---
+
+## Nota Extração (Serviço Interno)
+
+### `POST /nota-extracao/extrair`
+> Chamado internamente pelo endpoint de upload de notas fiscais.
+> Usa Claude claude-sonnet-4-6 para extrair dados de PDFs de notas fiscais brasileiras.
+
+```typescript
+// Shape retornado em extraido_json:
+interface NotaExtraidaJSON {
+  fornecedor: string;
+  cnpj_fornecedor: string;
+  data_emissao: string;
+  numero_nota: string;
+  valor_total: number;
+  itens: {
+    descricao: string;
+    quantidade: number;
+    unidade: string;
+    valor_unitario: number;
+    valor_total: number;
+  }[];
+}
+```
