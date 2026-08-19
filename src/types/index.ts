@@ -1,6 +1,19 @@
 // types/index.ts
 // Do not rename these, they mirror backend Pydantic models
 
+export type PapelUsuario = "admin" | "gestor" | "operador";
+
+export interface Perfil {
+  id: string;
+  nome: string;
+  email: string;
+  papel: PapelUsuario;
+  ativo: boolean;
+  avatar_url?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Fazenda {
   id: string;
   nome: string;
@@ -135,6 +148,7 @@ export interface Funcionario {
 export interface FolhaPagamento {
   id: string;
   funcionario_id: string;
+  funcionario_nome?: string | null;
   fazenda_id: string;
   mes: number;
   ano: number;

@@ -505,6 +505,61 @@ interface FolhaResponse {
 
 ---
 
+## Usuários
+
+Gestão de usuários e perfis (tabela `public.perfis`, criada pelo trigger
+`on_auth_user_created` a cada registro no Supabase Auth). Listagem/consulta
+funcionam com a chave anon; criar, alterar e desativar exigem
+`SUPABASE_SERVICE_ROLE_KEY` no servidor (retornam 503 sem ela).
+
+### `GET /usuarios`
+- **Response:** `PerfilResponse[]`
+
+### `GET /usuarios/:id`
+- **Response:** `PerfilResponse`
+
+### `POST /usuarios`
+- **Body:** `UsuarioCreate`
+- **Response:** `PerfilResponse` (201) — cria o usuário no Auth (e-mail já confirmado); o trigger cria o perfil.
+
+### `PATCH /usuarios/:id`
+- **Body:** `UsuarioUpdate` — `senha` troca a senha no Auth; demais campos atualizam o perfil.
+- **Response:** `PerfilResponse`
+
+### `DELETE /usuarios/:id`
+- **Response:** 204 — desativa o perfil (`ativo=false`) e faz soft delete no Auth (histórico preservado).
+
+```typescript
+type PapelUsuario = 'admin' | 'gestor' | 'operador';
+
+interface UsuarioCreate {
+  nome: string;
+  email: string;
+  senha: string;
+  papel?: PapelUsuario; // default 'operador'
+}
+
+interface UsuarioUpdate {
+  nome?: string;
+  papel?: PapelUsuario;
+  ativo?: boolean;
+  senha?: string;
+}
+
+interface PerfilResponse {
+  id: string; // = auth.users.id
+  nome: string;
+  email: string;
+  papel: PapelUsuario;
+  ativo: boolean;
+  avatar_url: string | null;
+  created_at: string;
+  updated_at: string;
+}
+```
+
+---
+
 ## Nota Extração (Serviço Interno)
 
 ### `POST /nota-extracao/extrair`

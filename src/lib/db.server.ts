@@ -25,6 +25,27 @@ export function getSupabase(): SupabaseClient {
   return _client;
 }
 
+let _admin: SupabaseClient | null = null;
+
+/** Cliente com a service role — necessário para gestão de usuários (auth.admin).
+ *  Lança 503 com instrução clara quando a chave não está configurada. */
+export function getSupabaseAdmin(): SupabaseClient {
+  if (!_admin) {
+    const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
+      ?.env;
+    const key = env?.["SUPABASE_SERVICE_ROLE_KEY"];
+    if (!key) {
+      throw new ApiError(
+        503,
+        "Gestão de usuários requer a variável SUPABASE_SERVICE_ROLE_KEY no servidor",
+      );
+    }
+    const url = env?.["SUPABASE_URL"] || SUPABASE_URL_PADRAO;
+    _admin = createClient(url, key, { auth: { persistSession: false } });
+  }
+  return _admin;
+}
+
 /** URL pública do Supabase em uso (para montar links de storage). */
 export function supabaseUrl(): string {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process

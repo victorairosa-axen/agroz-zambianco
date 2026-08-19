@@ -23,6 +23,7 @@ import { Route as ApiInsumosRouteImport } from './routes/api.insumos'
 import { Route as ApiOrcamentosRouteImport } from './routes/api.orcamentos'
 import { Route as ApiSafrasRouteImport } from './routes/api.safras'
 import { Route as ApiTalhoesRouteImport } from './routes/api.talhoes'
+import { Route as ApiUsuariosRouteImport } from './routes/api.usuarios'
 import { Route as ApiCultivosIdRouteImport } from './routes/api.cultivos.$id'
 import { Route as ApiDashboardEvolucaoOrcamentoRouteImport } from './routes/api.dashboard.evolucao-orcamento'
 import { Route as ApiDashboardGastosPorCategoriaRouteImport } from './routes/api.dashboard.gastos-por-categoria'
@@ -44,6 +45,7 @@ import { Route as ApiPatrimonioFazendasMapaRouteImport } from './routes/api.patr
 import { Route as ApiPatrimonioMaquinasRouteImport } from './routes/api.patrimonio.maquinas'
 import { Route as ApiSafrasIdRouteImport } from './routes/api.safras.$id'
 import { Route as ApiTalhoesIdRouteImport } from './routes/api.talhoes.$id'
+import { Route as ApiUsuariosIdRouteImport } from './routes/api.usuarios.$id'
 import { Route as PatrimonioMaquinasIdRouteImport } from './routes/patrimonio_.maquinas.$id'
 import { Route as ApiFinanceiroFluxoComprasRouteImport } from './routes/api.financeiro.fluxo.compras'
 import { Route as ApiFinanceiroFluxoDadosRouteImport } from './routes/api.financeiro.fluxo.dados'
@@ -128,6 +130,11 @@ const ApiSafrasRoute = ApiSafrasRouteImport.update({
 const ApiTalhoesRoute = ApiTalhoesRouteImport.update({
   id: '/api/talhoes',
   path: '/api/talhoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiUsuariosRoute = ApiUsuariosRouteImport.update({
+  id: '/api/usuarios',
+  path: '/api/usuarios',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCultivosIdRoute = ApiCultivosIdRouteImport.update({
@@ -243,6 +250,11 @@ const ApiTalhoesIdRoute = ApiTalhoesIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => ApiTalhoesRoute,
 } as any)
+const ApiUsuariosIdRoute = ApiUsuariosIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiUsuariosRoute,
+} as any)
 const PatrimonioMaquinasIdRoute = PatrimonioMaquinasIdRouteImport.update({
   id: '/patrimonio_/maquinas/$id',
   path: '/patrimonio/maquinas/$id',
@@ -346,6 +358,7 @@ export interface FileRoutesByFullPath {
   '/api/orcamentos': typeof ApiOrcamentosRouteWithChildren
   '/api/safras': typeof ApiSafrasRouteWithChildren
   '/api/talhoes': typeof ApiTalhoesRouteWithChildren
+  '/api/usuarios': typeof ApiUsuariosRouteWithChildren
   '/api/cultivos/$id': typeof ApiCultivosIdRoute
   '/api/dashboard/evolucao-orcamento': typeof ApiDashboardEvolucaoOrcamentoRoute
   '/api/dashboard/gastos-por-categoria': typeof ApiDashboardGastosPorCategoriaRoute
@@ -367,6 +380,7 @@ export interface FileRoutesByFullPath {
   '/api/patrimonio/maquinas': typeof ApiPatrimonioMaquinasRouteWithChildren
   '/api/safras/$id': typeof ApiSafrasIdRoute
   '/api/talhoes/$id': typeof ApiTalhoesIdRoute
+  '/api/usuarios/$id': typeof ApiUsuariosIdRoute
   '/patrimonio/maquinas/$id': typeof PatrimonioMaquinasIdRoute
   '/api/financeiro/fluxo/compras': typeof ApiFinanceiroFluxoComprasRoute
   '/api/financeiro/fluxo/dados': typeof ApiFinanceiroFluxoDadosRoute
@@ -398,6 +412,7 @@ export interface FileRoutesByTo {
   '/api/orcamentos': typeof ApiOrcamentosRouteWithChildren
   '/api/safras': typeof ApiSafrasRouteWithChildren
   '/api/talhoes': typeof ApiTalhoesRouteWithChildren
+  '/api/usuarios': typeof ApiUsuariosRouteWithChildren
   '/api/cultivos/$id': typeof ApiCultivosIdRoute
   '/api/dashboard/evolucao-orcamento': typeof ApiDashboardEvolucaoOrcamentoRoute
   '/api/dashboard/gastos-por-categoria': typeof ApiDashboardGastosPorCategoriaRoute
@@ -419,6 +434,7 @@ export interface FileRoutesByTo {
   '/api/patrimonio/maquinas': typeof ApiPatrimonioMaquinasRouteWithChildren
   '/api/safras/$id': typeof ApiSafrasIdRoute
   '/api/talhoes/$id': typeof ApiTalhoesIdRoute
+  '/api/usuarios/$id': typeof ApiUsuariosIdRoute
   '/patrimonio/maquinas/$id': typeof PatrimonioMaquinasIdRoute
   '/api/financeiro/fluxo/compras': typeof ApiFinanceiroFluxoComprasRoute
   '/api/financeiro/fluxo/dados': typeof ApiFinanceiroFluxoDadosRoute
@@ -451,6 +467,7 @@ export interface FileRoutesById {
   '/api/orcamentos': typeof ApiOrcamentosRouteWithChildren
   '/api/safras': typeof ApiSafrasRouteWithChildren
   '/api/talhoes': typeof ApiTalhoesRouteWithChildren
+  '/api/usuarios': typeof ApiUsuariosRouteWithChildren
   '/api/cultivos/$id': typeof ApiCultivosIdRoute
   '/api/dashboard/evolucao-orcamento': typeof ApiDashboardEvolucaoOrcamentoRoute
   '/api/dashboard/gastos-por-categoria': typeof ApiDashboardGastosPorCategoriaRoute
@@ -472,6 +489,7 @@ export interface FileRoutesById {
   '/api/patrimonio/maquinas': typeof ApiPatrimonioMaquinasRouteWithChildren
   '/api/safras/$id': typeof ApiSafrasIdRoute
   '/api/talhoes/$id': typeof ApiTalhoesIdRoute
+  '/api/usuarios/$id': typeof ApiUsuariosIdRoute
   '/patrimonio_/maquinas/$id': typeof PatrimonioMaquinasIdRoute
   '/api/financeiro/fluxo/compras': typeof ApiFinanceiroFluxoComprasRoute
   '/api/financeiro/fluxo/dados': typeof ApiFinanceiroFluxoDadosRoute
@@ -505,6 +523,7 @@ export interface FileRouteTypes {
     | '/api/orcamentos'
     | '/api/safras'
     | '/api/talhoes'
+    | '/api/usuarios'
     | '/api/cultivos/$id'
     | '/api/dashboard/evolucao-orcamento'
     | '/api/dashboard/gastos-por-categoria'
@@ -526,6 +545,7 @@ export interface FileRouteTypes {
     | '/api/patrimonio/maquinas'
     | '/api/safras/$id'
     | '/api/talhoes/$id'
+    | '/api/usuarios/$id'
     | '/patrimonio/maquinas/$id'
     | '/api/financeiro/fluxo/compras'
     | '/api/financeiro/fluxo/dados'
@@ -557,6 +577,7 @@ export interface FileRouteTypes {
     | '/api/orcamentos'
     | '/api/safras'
     | '/api/talhoes'
+    | '/api/usuarios'
     | '/api/cultivos/$id'
     | '/api/dashboard/evolucao-orcamento'
     | '/api/dashboard/gastos-por-categoria'
@@ -578,6 +599,7 @@ export interface FileRouteTypes {
     | '/api/patrimonio/maquinas'
     | '/api/safras/$id'
     | '/api/talhoes/$id'
+    | '/api/usuarios/$id'
     | '/patrimonio/maquinas/$id'
     | '/api/financeiro/fluxo/compras'
     | '/api/financeiro/fluxo/dados'
@@ -609,6 +631,7 @@ export interface FileRouteTypes {
     | '/api/orcamentos'
     | '/api/safras'
     | '/api/talhoes'
+    | '/api/usuarios'
     | '/api/cultivos/$id'
     | '/api/dashboard/evolucao-orcamento'
     | '/api/dashboard/gastos-por-categoria'
@@ -630,6 +653,7 @@ export interface FileRouteTypes {
     | '/api/patrimonio/maquinas'
     | '/api/safras/$id'
     | '/api/talhoes/$id'
+    | '/api/usuarios/$id'
     | '/patrimonio_/maquinas/$id'
     | '/api/financeiro/fluxo/compras'
     | '/api/financeiro/fluxo/dados'
@@ -662,6 +686,7 @@ export interface RootRouteChildren {
   ApiOrcamentosRoute: typeof ApiOrcamentosRouteWithChildren
   ApiSafrasRoute: typeof ApiSafrasRouteWithChildren
   ApiTalhoesRoute: typeof ApiTalhoesRouteWithChildren
+  ApiUsuariosRoute: typeof ApiUsuariosRouteWithChildren
   ApiDashboardEvolucaoOrcamentoRoute: typeof ApiDashboardEvolucaoOrcamentoRoute
   ApiDashboardGastosPorCategoriaRoute: typeof ApiDashboardGastosPorCategoriaRoute
   ApiDashboardIndicadoresRoute: typeof ApiDashboardIndicadoresRoute
@@ -780,6 +805,13 @@ declare module '@tanstack/react-router' {
       path: '/api/talhoes'
       fullPath: '/api/talhoes'
       preLoaderRoute: typeof ApiTalhoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/usuarios': {
+      id: '/api/usuarios'
+      path: '/api/usuarios'
+      fullPath: '/api/usuarios'
+      preLoaderRoute: typeof ApiUsuariosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/cultivos/$id': {
@@ -928,6 +960,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/talhoes/$id'
       preLoaderRoute: typeof ApiTalhoesIdRouteImport
       parentRoute: typeof ApiTalhoesRoute
+    }
+    '/api/usuarios/$id': {
+      id: '/api/usuarios/$id'
+      path: '/$id'
+      fullPath: '/api/usuarios/$id'
+      preLoaderRoute: typeof ApiUsuariosIdRouteImport
+      parentRoute: typeof ApiUsuariosRoute
     }
     '/patrimonio_/maquinas/$id': {
       id: '/patrimonio_/maquinas/$id'
@@ -1150,6 +1189,18 @@ const ApiTalhoesRouteWithChildren = ApiTalhoesRoute._addFileChildren(
   ApiTalhoesRouteChildren,
 )
 
+interface ApiUsuariosRouteChildren {
+  ApiUsuariosIdRoute: typeof ApiUsuariosIdRoute
+}
+
+const ApiUsuariosRouteChildren: ApiUsuariosRouteChildren = {
+  ApiUsuariosIdRoute: ApiUsuariosIdRoute,
+}
+
+const ApiUsuariosRouteWithChildren = ApiUsuariosRoute._addFileChildren(
+  ApiUsuariosRouteChildren,
+)
+
 interface ApiFinanceiroLancamentosRouteChildren {
   ApiFinanceiroLancamentosIdBaixarRoute: typeof ApiFinanceiroLancamentosIdBaixarRoute
 }
@@ -1240,6 +1291,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiOrcamentosRoute: ApiOrcamentosRouteWithChildren,
   ApiSafrasRoute: ApiSafrasRouteWithChildren,
   ApiTalhoesRoute: ApiTalhoesRouteWithChildren,
+  ApiUsuariosRoute: ApiUsuariosRouteWithChildren,
   ApiDashboardEvolucaoOrcamentoRoute: ApiDashboardEvolucaoOrcamentoRoute,
   ApiDashboardGastosPorCategoriaRoute: ApiDashboardGastosPorCategoriaRoute,
   ApiDashboardIndicadoresRoute: ApiDashboardIndicadoresRoute,

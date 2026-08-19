@@ -123,7 +123,7 @@ export function FuncionariosFolha() {
                   className="border-b border-border hover:bg-muted/30 transition-colors"
                 >
                   <td className="py-3 px-4 font-medium text-foreground">
-                    {item.funcionario_id.substring(0, 8)}...
+                    {item.funcionario_nome ?? `${item.funcionario_id.substring(0, 8)}...`}
                   </td>
                   <td className="py-3 px-4 text-right font-mono text-muted-foreground">
                     {formatCurrency(item.salario_bruto)}

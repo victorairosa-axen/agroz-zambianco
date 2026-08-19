@@ -75,6 +75,9 @@ interface DadosFluxo {
 
 // ---------- helpers ----------
 
+// Ano de referência do fluxo de caixa (dados, matrizes e rótulos).
+const ANO_REF = new Date().getFullYear();
+
 const C = {
   fundo: "#F7F6F2",
   tinta: "#1C1917",
@@ -194,9 +197,9 @@ function FinanceiroFluxo() {
     data: D,
     mutate,
     error,
-  } = useSWR<DadosFluxo>("/financeiro/fluxo/dados?ano=2026", apiFetch);
+  } = useSWR<DadosFluxo>(`/financeiro/fluxo/dados?ano=${ANO_REF}`, apiFetch);
 
-  const [mesRef, setMesRef] = useState(3);
+  const [mesRef, setMesRef] = useState(() => new Date().getMonth() + 1);
   const [conta, setConta] = useState("TODAS");
   const [q, setQ] = useState("");
   const [filtroCat, setFiltroCat] = useState("TODAS");
@@ -207,7 +210,7 @@ function FinanceiroFluxo() {
     tipo: "saida",
     forn: "",
     valor: "",
-    data: "2026-03-31",
+    data: new Date().toISOString().slice(0, 10),
     cat: "",
     obs: "",
   });
@@ -230,7 +233,7 @@ function FinanceiroFluxo() {
     "NOV",
     "DEZ",
   ];
-  const periodoLabel = `${MESES[mesRef - 1]}/2026`;
+  const periodoLabel = `${MESES[mesRef - 1]}/${D?.ano ?? ANO_REF}`;
 
   // ---------- cálculos (mesma lógica do design) ----------
 
@@ -243,7 +246,7 @@ function FinanceiroFluxo() {
     const financMesArr = new Array(12).fill(0);
     (D?.financiamentos ?? []).forEach((f) => {
       if (f.mes_primeira_parcela)
-        financMesArr[f.mes_primeira_parcela - 1] += f.parcelas?.["2026"] ?? 0;
+        financMesArr[f.mes_primeira_parcela - 1] += f.parcelas?.[String(ANO_REF)] ?? 0;
     });
 
     const previsao = D?.previsao ?? [];
@@ -313,7 +316,7 @@ function FinanceiroFluxo() {
     try {
       await apiFetch(`/financeiro/fluxo/previsao`, {
         method: "PATCH",
-        body: JSON.stringify({ ano: 2026, grupo, mes, valor }),
+        body: JSON.stringify({ ano: ANO_REF, grupo, mes, valor }),
       });
       mutate();
       toast.success("Previsão do mês atualizada");
@@ -560,9 +563,9 @@ function FinanceiroFluxo() {
     0,
   );
 
-  const anos = [2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034];
-  const compromisso2026 = (D.financiamentos ?? []).reduce(
-    (s, f) => s + (f.parcelas?.["2026"] ?? 0),
+  const anos = Array.from({ length: 9 }, (_, i) => ANO_REF + i);
+  const compromissoAno = (D.financiamentos ?? []).reduce(
+    (s, f) => s + (f.parcelas?.[String(ANO_REF)] ?? 0),
     0,
   );
   const pagoFinanc = calc.extrato
@@ -599,7 +602,7 @@ function FinanceiroFluxo() {
       k: "mes",
       label: "Mês",
       value: String(mesRef),
-      opcoes: MESES.map((m, i) => ({ v: String(i + 1), label: `${m} / 2026` })),
+      opcoes: MESES.map((m, i) => ({ v: String(i + 1), label: `${m} / ${D?.ano ?? ANO_REF}` })),
       onChange: (v: string) => {
         setMesRef(Number(v));
         setLimit(50);
@@ -864,7 +867,7 @@ function FinanceiroFluxo() {
                   }}
                 >
                   <div>
-                    <h2 style={h2Style}>Previsto × realizado 2026</h2>
+                    <h2 style={h2Style}>Previsto × realizado {D?.ano ?? ANO_REF}</h2>
                     <p style={subStyle}>
                       Contas a pagar + financiamentos contra o extrato conciliado
                     </p>
@@ -1016,7 +1019,9 @@ function FinanceiroFluxo() {
                 <h2 style={{ ...h2Style, margin: 0 }}>
                   Orçado × realizado por grupo — {periodoLabel}
                 </h2>
-                <span style={{ fontSize: 11, color: C.cinza }}>Base: planilha CONTAS 2026</span>
+                <span style={{ fontSize: 11, color: C.cinza }}>
+                  Base: planilha CONTAS {D?.ano ?? ANO_REF}
+                </span>
               </div>
               <div style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", fontSize: 12.5, borderCollapse: "collapse" }}>
@@ -1312,7 +1317,7 @@ function FinanceiroFluxo() {
                 }}
               >
                 <div>
-                  <h2 style={h2Style}>Contas a pagar e gastos fixos · 2026</h2>
+                  <h2 style={h2Style}>Contas a pagar e gastos fixos · {D?.ano ?? ANO_REF}</h2>
                   <p style={subStyle}>
                     Edite uma célula e pressione Enter para salvar o valor previsto do mês
                   </p>
@@ -1782,7 +1787,7 @@ function FinanceiroFluxo() {
                 }}
               >
                 <div>
-                  <h2 style={h2Style}>Orçamento 2026 por grupo</h2>
+                  <h2 style={h2Style}>Orçamento {D?.ano ?? ANO_REF} por grupo</h2>
                   <p style={subStyle}>
                     Compras lançadas consomem o orçado; ao ultrapassar, o financeiro é notificado
                   </p>
@@ -2018,20 +2023,20 @@ function FinanceiroFluxo() {
             >
               {[
                 {
-                  label: "Compromisso 2026",
-                  valor: `R$ ${fmt(compromisso2026)}`,
+                  label: `Compromisso ${ANO_REF}`,
+                  valor: `R$ ${fmt(compromissoAno)}`,
                   sub: `${(D.financiamentos ?? []).length} operações ativas`,
                   cor: C.azul,
                 },
                 {
-                  label: "Já pago em 2026",
+                  label: `Já pago em ${ANO_REF}`,
                   valor: `R$ ${fmt(pagoFinanc)}`,
                   sub: "Baixas conciliadas no extrato",
                   cor: C.verde,
                 },
                 {
                   label: "Saldo a pagar",
-                  valor: `R$ ${fmt(compromisso2026 - pagoFinanc)}`,
+                  valor: `R$ ${fmt(compromissoAno - pagoFinanc)}`,
                   sub: "Restante do exercício",
                   cor: C.ambar,
                 },
