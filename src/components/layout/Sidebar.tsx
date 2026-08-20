@@ -1,5 +1,5 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { BarChart3, Calculator, Map, Package, Tractor } from "lucide-react";
+import { BarChart3, Calculator, Map, Package, ShieldCheck, Tractor } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ABAS_FINANCEIRO = [
@@ -18,6 +18,7 @@ const NAV_ITEMS = [
   { name: "Financeiro", href: "/financeiro", icon: Calculator },
   { name: "Patrimônio", href: "/patrimonio", icon: Map },
   { name: "Estoque", href: "/estoque", icon: Package },
+  { name: "Usuários", href: "/usuarios", icon: ShieldCheck },
 ] as const;
 
 export function Sidebar() {

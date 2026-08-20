@@ -26,6 +26,7 @@ const TITULOS: Record<string, string> = {
   patrimonio: "Patrimônio",
   estoque: "Estoque",
   funcionarios: "Funcionários",
+  usuarios: "Usuários",
 };
 
 export function TopBar() {

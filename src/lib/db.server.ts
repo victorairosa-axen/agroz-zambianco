@@ -33,11 +33,14 @@ export function getSupabaseAdmin(): SupabaseClient {
   if (!_admin) {
     const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
       ?.env;
-    const key = env?.["SUPABASE_SERVICE_ROLE_KEY"];
+    // SUPABASE_SERVICE_ROLE_KEY é injetada pela integração nativa do Lovable;
+    // SERVICE_ROLE_KEY é o nome alternativo para secrets manuais (o prefixo
+    // SUPABASE_ é reservado no Lovable).
+    const key = env?.["SUPABASE_SERVICE_ROLE_KEY"] || env?.["SERVICE_ROLE_KEY"];
     if (!key) {
       throw new ApiError(
         503,
-        "Gestão de usuários requer a variável SUPABASE_SERVICE_ROLE_KEY no servidor",
+        "Gestão de usuários requer a service role do Supabase no servidor: configure o secret SERVICE_ROLE_KEY",
       );
     }
     const url = env?.["SUPABASE_URL"] || SUPABASE_URL_PADRAO;

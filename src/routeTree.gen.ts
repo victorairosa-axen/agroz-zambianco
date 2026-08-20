@@ -15,6 +15,7 @@ import { Route as EstoqueRouteImport } from './routes/estoque'
 import { Route as FinanceiroRouteImport } from './routes/financeiro'
 import { Route as FuncionariosRouteImport } from './routes/funcionarios'
 import { Route as PatrimonioRouteImport } from './routes/patrimonio'
+import { Route as UsuariosRouteImport } from './routes/usuarios'
 import { Route as ApiCultivosRouteImport } from './routes/api.cultivos'
 import { Route as ApiEstoqueRouteImport } from './routes/api.estoque'
 import { Route as ApiFazendasRouteImport } from './routes/api.fazendas'
@@ -90,6 +91,11 @@ const FuncionariosRoute = FuncionariosRouteImport.update({
 const PatrimonioRoute = PatrimonioRouteImport.update({
   id: '/patrimonio',
   path: '/patrimonio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const UsuariosRoute = UsuariosRouteImport.update({
+  id: '/usuarios',
+  path: '/usuarios',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCultivosRoute = ApiCultivosRouteImport.update({
@@ -350,6 +356,7 @@ export interface FileRoutesByFullPath {
   '/financeiro': typeof FinanceiroRoute
   '/funcionarios': typeof FuncionariosRoute
   '/patrimonio': typeof PatrimonioRoute
+  '/usuarios': typeof UsuariosRoute
   '/api/cultivos': typeof ApiCultivosRouteWithChildren
   '/api/estoque': typeof ApiEstoqueRouteWithChildren
   '/api/fazendas': typeof ApiFazendasRouteWithChildren
@@ -404,6 +411,7 @@ export interface FileRoutesByTo {
   '/financeiro': typeof FinanceiroRoute
   '/funcionarios': typeof FuncionariosRoute
   '/patrimonio': typeof PatrimonioRoute
+  '/usuarios': typeof UsuariosRoute
   '/api/cultivos': typeof ApiCultivosRouteWithChildren
   '/api/estoque': typeof ApiEstoqueRouteWithChildren
   '/api/fazendas': typeof ApiFazendasRouteWithChildren
@@ -459,6 +467,7 @@ export interface FileRoutesById {
   '/financeiro': typeof FinanceiroRoute
   '/funcionarios': typeof FuncionariosRoute
   '/patrimonio': typeof PatrimonioRoute
+  '/usuarios': typeof UsuariosRoute
   '/api/cultivos': typeof ApiCultivosRouteWithChildren
   '/api/estoque': typeof ApiEstoqueRouteWithChildren
   '/api/fazendas': typeof ApiFazendasRouteWithChildren
@@ -515,6 +524,7 @@ export interface FileRouteTypes {
     | '/financeiro'
     | '/funcionarios'
     | '/patrimonio'
+    | '/usuarios'
     | '/api/cultivos'
     | '/api/estoque'
     | '/api/fazendas'
@@ -569,6 +579,7 @@ export interface FileRouteTypes {
     | '/financeiro'
     | '/funcionarios'
     | '/patrimonio'
+    | '/usuarios'
     | '/api/cultivos'
     | '/api/estoque'
     | '/api/fazendas'
@@ -623,6 +634,7 @@ export interface FileRouteTypes {
     | '/financeiro'
     | '/funcionarios'
     | '/patrimonio'
+    | '/usuarios'
     | '/api/cultivos'
     | '/api/estoque'
     | '/api/fazendas'
@@ -678,6 +690,7 @@ export interface RootRouteChildren {
   FinanceiroRoute: typeof FinanceiroRoute
   FuncionariosRoute: typeof FuncionariosRoute
   PatrimonioRoute: typeof PatrimonioRoute
+  UsuariosRoute: typeof UsuariosRoute
   ApiCultivosRoute: typeof ApiCultivosRouteWithChildren
   ApiEstoqueRoute: typeof ApiEstoqueRouteWithChildren
   ApiFazendasRoute: typeof ApiFazendasRouteWithChildren
@@ -749,6 +762,13 @@ declare module '@tanstack/react-router' {
       path: '/patrimonio'
       fullPath: '/patrimonio'
       preLoaderRoute: typeof PatrimonioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/usuarios': {
+      id: '/usuarios'
+      path: '/usuarios'
+      fullPath: '/usuarios'
+      preLoaderRoute: typeof UsuariosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/cultivos': {
@@ -1283,6 +1303,7 @@ const rootRouteChildren: RootRouteChildren = {
   FinanceiroRoute: FinanceiroRoute,
   FuncionariosRoute: FuncionariosRoute,
   PatrimonioRoute: PatrimonioRoute,
+  UsuariosRoute: UsuariosRoute,
   ApiCultivosRoute: ApiCultivosRouteWithChildren,
   ApiEstoqueRoute: ApiEstoqueRouteWithChildren,
   ApiFazendasRoute: ApiFazendasRouteWithChildren,

@@ -509,8 +509,10 @@ interface FolhaResponse {
 
 Gestão de usuários e perfis (tabela `public.perfis`, criada pelo trigger
 `on_auth_user_created` a cada registro no Supabase Auth). Listagem/consulta
-funcionam com a chave anon; criar, alterar e desativar exigem
-`SUPABASE_SERVICE_ROLE_KEY` no servidor (retornam 503 sem ela).
+funcionam com a chave anon; criar, alterar e desativar exigem a service role
+no servidor — `SUPABASE_SERVICE_ROLE_KEY` (injetada pela integração nativa do
+Lovable) ou o secret manual `SERVICE_ROLE_KEY` (o prefixo `SUPABASE_` é
+reservado no Lovable). Sem ela, retornam 503. Tela: `/usuarios`.
 
 ### `GET /usuarios`
 - **Response:** `PerfilResponse[]`
