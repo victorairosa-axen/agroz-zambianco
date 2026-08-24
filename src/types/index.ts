@@ -1,6 +1,33 @@
 // types/index.ts
 // Do not rename these, they mirror backend Pydantic models
 
+export interface NfeNota {
+  chave: string;
+  nsu: string;
+  certificado: string;
+  emitente_cnpj: string | null;
+  emitente_nome: string | null;
+  valor: number | null;
+  dh_emissao: string | null;
+  situacao: string; // cSitNFe: 1 autorizada, 2 denegada, 3 cancelada
+  ciencia_protocolo: string | null;
+  ciencia_data: string | null;
+  confirmacao_protocolo: string | null;
+  confirmacao_data: string | null;
+  criado_em: string;
+}
+
+export interface NfeCertificado {
+  arquivo: string;
+  nome: string;
+  cnpj: string | null;
+  cpf: string | null;
+  uf: string | null;
+  ativo: boolean;
+  ult_nsu: string | null;
+  nsu_atualizado_em: string | null;
+}
+
 export type PapelUsuario = "admin" | "gestor" | "operador";
 
 export interface Perfil {

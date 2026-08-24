@@ -25,6 +25,7 @@ const TITULOS: Record<string, string> = {
   financeiro: "Financeiro",
   patrimonio: "Patrimônio",
   estoque: "Estoque",
+  nfe: "NF-e Recebidas",
   funcionarios: "Funcionários",
   usuarios: "Usuários",
 };

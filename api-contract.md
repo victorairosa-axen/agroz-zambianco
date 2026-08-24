@@ -505,6 +505,51 @@ interface FolhaResponse {
 
 ---
 
+## NF-e Recebidas
+
+Notas fiscais eletrônicas destinadas aos produtores, capturadas na SEFAZ
+(distribuição DFe) pelo coletor local com os certificados digitais. As tabelas
+`nfe_notas`, `nfe_certificados` e `nfe_controle_nsu` guardam as notas, os
+metadados dos certificados (sem senhas) e o último NSU consultado.
+
+### `GET /nfe`
+- **Query:** `certificado?, situacao?, q?, data_inicio?, data_fim?`
+- **Response:** `NfeNotaResponse[]` (sem `xml_resumo`; ordenado por emissão desc)
+
+### `GET /nfe/certificados`
+- **Response:** `NfeCertificadoResponse[]`
+
+```typescript
+interface NfeNotaResponse {
+  chave: string;            // chave de acesso (44 dígitos)
+  nsu: string;
+  certificado: string;      // nome do .pfx (sem extensão)
+  emitente_cnpj: string | null;
+  emitente_nome: string | null;
+  valor: number | null;
+  dh_emissao: string | null;
+  situacao: string;         // cSitNFe: 1 autorizada, 2 denegada, 3 cancelada
+  ciencia_protocolo: string | null;
+  ciencia_data: string | null;
+  confirmacao_protocolo: string | null;
+  confirmacao_data: string | null;
+  criado_em: string;
+}
+
+interface NfeCertificadoResponse {
+  arquivo: string;
+  nome: string;
+  cnpj: string | null;
+  cpf: string | null;
+  uf: string | null;
+  ativo: boolean;
+  ult_nsu: string | null;
+  nsu_atualizado_em: string | null;
+}
+```
+
+---
+
 ## Usuários
 
 Gestão de usuários e perfis (tabela `public.perfis`, criada pelo trigger

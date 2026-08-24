@@ -14,6 +14,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as EstoqueRouteImport } from './routes/estoque'
 import { Route as FinanceiroRouteImport } from './routes/financeiro'
 import { Route as FuncionariosRouteImport } from './routes/funcionarios'
+import { Route as NfeRouteImport } from './routes/nfe'
 import { Route as PatrimonioRouteImport } from './routes/patrimonio'
 import { Route as UsuariosRouteImport } from './routes/usuarios'
 import { Route as ApiCultivosRouteImport } from './routes/api.cultivos'
@@ -21,6 +22,7 @@ import { Route as ApiEstoqueRouteImport } from './routes/api.estoque'
 import { Route as ApiFazendasRouteImport } from './routes/api.fazendas'
 import { Route as ApiFuncionariosRouteImport } from './routes/api.funcionarios'
 import { Route as ApiInsumosRouteImport } from './routes/api.insumos'
+import { Route as ApiNfeRouteImport } from './routes/api.nfe'
 import { Route as ApiOrcamentosRouteImport } from './routes/api.orcamentos'
 import { Route as ApiSafrasRouteImport } from './routes/api.safras'
 import { Route as ApiTalhoesRouteImport } from './routes/api.talhoes'
@@ -41,6 +43,7 @@ import { Route as ApiFinanceiroLancamentosRouteImport } from './routes/api.finan
 import { Route as ApiFuncionariosIdRouteImport } from './routes/api.funcionarios.$id'
 import { Route as ApiFuncionariosFolhaRouteImport } from './routes/api.funcionarios.folha'
 import { Route as ApiInsumosIdRouteImport } from './routes/api.insumos.$id'
+import { Route as ApiNfeCertificadosRouteImport } from './routes/api.nfe.certificados'
 import { Route as ApiOrcamentosIdRouteImport } from './routes/api.orcamentos.$id'
 import { Route as ApiPatrimonioFazendasMapaRouteImport } from './routes/api.patrimonio.fazendas-mapa'
 import { Route as ApiPatrimonioMaquinasRouteImport } from './routes/api.patrimonio.maquinas'
@@ -88,6 +91,11 @@ const FuncionariosRoute = FuncionariosRouteImport.update({
   path: '/funcionarios',
   getParentRoute: () => rootRouteImport,
 } as any)
+const NfeRoute = NfeRouteImport.update({
+  id: '/nfe',
+  path: '/nfe',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PatrimonioRoute = PatrimonioRouteImport.update({
   id: '/patrimonio',
   path: '/patrimonio',
@@ -121,6 +129,11 @@ const ApiFuncionariosRoute = ApiFuncionariosRouteImport.update({
 const ApiInsumosRoute = ApiInsumosRouteImport.update({
   id: '/api/insumos',
   path: '/api/insumos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiNfeRoute = ApiNfeRouteImport.update({
+  id: '/api/nfe',
+  path: '/api/nfe',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiOrcamentosRoute = ApiOrcamentosRouteImport.update({
@@ -229,6 +242,11 @@ const ApiInsumosIdRoute = ApiInsumosIdRouteImport.update({
   id: '/$id',
   path: '/$id',
   getParentRoute: () => ApiInsumosRoute,
+} as any)
+const ApiNfeCertificadosRoute = ApiNfeCertificadosRouteImport.update({
+  id: '/certificados',
+  path: '/certificados',
+  getParentRoute: () => ApiNfeRoute,
 } as any)
 const ApiOrcamentosIdRoute = ApiOrcamentosIdRouteImport.update({
   id: '/$id',
@@ -355,6 +373,7 @@ export interface FileRoutesByFullPath {
   '/estoque': typeof EstoqueRoute
   '/financeiro': typeof FinanceiroRoute
   '/funcionarios': typeof FuncionariosRoute
+  '/nfe': typeof NfeRoute
   '/patrimonio': typeof PatrimonioRoute
   '/usuarios': typeof UsuariosRoute
   '/api/cultivos': typeof ApiCultivosRouteWithChildren
@@ -362,6 +381,7 @@ export interface FileRoutesByFullPath {
   '/api/fazendas': typeof ApiFazendasRouteWithChildren
   '/api/funcionarios': typeof ApiFuncionariosRouteWithChildren
   '/api/insumos': typeof ApiInsumosRouteWithChildren
+  '/api/nfe': typeof ApiNfeRouteWithChildren
   '/api/orcamentos': typeof ApiOrcamentosRouteWithChildren
   '/api/safras': typeof ApiSafrasRouteWithChildren
   '/api/talhoes': typeof ApiTalhoesRouteWithChildren
@@ -382,6 +402,7 @@ export interface FileRoutesByFullPath {
   '/api/funcionarios/$id': typeof ApiFuncionariosIdRoute
   '/api/funcionarios/folha': typeof ApiFuncionariosFolhaRouteWithChildren
   '/api/insumos/$id': typeof ApiInsumosIdRoute
+  '/api/nfe/certificados': typeof ApiNfeCertificadosRoute
   '/api/orcamentos/$id': typeof ApiOrcamentosIdRoute
   '/api/patrimonio/fazendas-mapa': typeof ApiPatrimonioFazendasMapaRoute
   '/api/patrimonio/maquinas': typeof ApiPatrimonioMaquinasRouteWithChildren
@@ -410,6 +431,7 @@ export interface FileRoutesByTo {
   '/estoque': typeof EstoqueRoute
   '/financeiro': typeof FinanceiroRoute
   '/funcionarios': typeof FuncionariosRoute
+  '/nfe': typeof NfeRoute
   '/patrimonio': typeof PatrimonioRoute
   '/usuarios': typeof UsuariosRoute
   '/api/cultivos': typeof ApiCultivosRouteWithChildren
@@ -417,6 +439,7 @@ export interface FileRoutesByTo {
   '/api/fazendas': typeof ApiFazendasRouteWithChildren
   '/api/funcionarios': typeof ApiFuncionariosRouteWithChildren
   '/api/insumos': typeof ApiInsumosRouteWithChildren
+  '/api/nfe': typeof ApiNfeRouteWithChildren
   '/api/orcamentos': typeof ApiOrcamentosRouteWithChildren
   '/api/safras': typeof ApiSafrasRouteWithChildren
   '/api/talhoes': typeof ApiTalhoesRouteWithChildren
@@ -437,6 +460,7 @@ export interface FileRoutesByTo {
   '/api/funcionarios/$id': typeof ApiFuncionariosIdRoute
   '/api/funcionarios/folha': typeof ApiFuncionariosFolhaRouteWithChildren
   '/api/insumos/$id': typeof ApiInsumosIdRoute
+  '/api/nfe/certificados': typeof ApiNfeCertificadosRoute
   '/api/orcamentos/$id': typeof ApiOrcamentosIdRoute
   '/api/patrimonio/fazendas-mapa': typeof ApiPatrimonioFazendasMapaRoute
   '/api/patrimonio/maquinas': typeof ApiPatrimonioMaquinasRouteWithChildren
@@ -466,6 +490,7 @@ export interface FileRoutesById {
   '/estoque': typeof EstoqueRoute
   '/financeiro': typeof FinanceiroRoute
   '/funcionarios': typeof FuncionariosRoute
+  '/nfe': typeof NfeRoute
   '/patrimonio': typeof PatrimonioRoute
   '/usuarios': typeof UsuariosRoute
   '/api/cultivos': typeof ApiCultivosRouteWithChildren
@@ -473,6 +498,7 @@ export interface FileRoutesById {
   '/api/fazendas': typeof ApiFazendasRouteWithChildren
   '/api/funcionarios': typeof ApiFuncionariosRouteWithChildren
   '/api/insumos': typeof ApiInsumosRouteWithChildren
+  '/api/nfe': typeof ApiNfeRouteWithChildren
   '/api/orcamentos': typeof ApiOrcamentosRouteWithChildren
   '/api/safras': typeof ApiSafrasRouteWithChildren
   '/api/talhoes': typeof ApiTalhoesRouteWithChildren
@@ -493,6 +519,7 @@ export interface FileRoutesById {
   '/api/funcionarios/$id': typeof ApiFuncionariosIdRoute
   '/api/funcionarios/folha': typeof ApiFuncionariosFolhaRouteWithChildren
   '/api/insumos/$id': typeof ApiInsumosIdRoute
+  '/api/nfe/certificados': typeof ApiNfeCertificadosRoute
   '/api/orcamentos/$id': typeof ApiOrcamentosIdRoute
   '/api/patrimonio/fazendas-mapa': typeof ApiPatrimonioFazendasMapaRoute
   '/api/patrimonio/maquinas': typeof ApiPatrimonioMaquinasRouteWithChildren
@@ -523,6 +550,7 @@ export interface FileRouteTypes {
     | '/estoque'
     | '/financeiro'
     | '/funcionarios'
+    | '/nfe'
     | '/patrimonio'
     | '/usuarios'
     | '/api/cultivos'
@@ -530,6 +558,7 @@ export interface FileRouteTypes {
     | '/api/fazendas'
     | '/api/funcionarios'
     | '/api/insumos'
+    | '/api/nfe'
     | '/api/orcamentos'
     | '/api/safras'
     | '/api/talhoes'
@@ -550,6 +579,7 @@ export interface FileRouteTypes {
     | '/api/funcionarios/$id'
     | '/api/funcionarios/folha'
     | '/api/insumos/$id'
+    | '/api/nfe/certificados'
     | '/api/orcamentos/$id'
     | '/api/patrimonio/fazendas-mapa'
     | '/api/patrimonio/maquinas'
@@ -578,6 +608,7 @@ export interface FileRouteTypes {
     | '/estoque'
     | '/financeiro'
     | '/funcionarios'
+    | '/nfe'
     | '/patrimonio'
     | '/usuarios'
     | '/api/cultivos'
@@ -585,6 +616,7 @@ export interface FileRouteTypes {
     | '/api/fazendas'
     | '/api/funcionarios'
     | '/api/insumos'
+    | '/api/nfe'
     | '/api/orcamentos'
     | '/api/safras'
     | '/api/talhoes'
@@ -605,6 +637,7 @@ export interface FileRouteTypes {
     | '/api/funcionarios/$id'
     | '/api/funcionarios/folha'
     | '/api/insumos/$id'
+    | '/api/nfe/certificados'
     | '/api/orcamentos/$id'
     | '/api/patrimonio/fazendas-mapa'
     | '/api/patrimonio/maquinas'
@@ -633,6 +666,7 @@ export interface FileRouteTypes {
     | '/estoque'
     | '/financeiro'
     | '/funcionarios'
+    | '/nfe'
     | '/patrimonio'
     | '/usuarios'
     | '/api/cultivos'
@@ -640,6 +674,7 @@ export interface FileRouteTypes {
     | '/api/fazendas'
     | '/api/funcionarios'
     | '/api/insumos'
+    | '/api/nfe'
     | '/api/orcamentos'
     | '/api/safras'
     | '/api/talhoes'
@@ -660,6 +695,7 @@ export interface FileRouteTypes {
     | '/api/funcionarios/$id'
     | '/api/funcionarios/folha'
     | '/api/insumos/$id'
+    | '/api/nfe/certificados'
     | '/api/orcamentos/$id'
     | '/api/patrimonio/fazendas-mapa'
     | '/api/patrimonio/maquinas'
@@ -689,6 +725,7 @@ export interface RootRouteChildren {
   EstoqueRoute: typeof EstoqueRoute
   FinanceiroRoute: typeof FinanceiroRoute
   FuncionariosRoute: typeof FuncionariosRoute
+  NfeRoute: typeof NfeRoute
   PatrimonioRoute: typeof PatrimonioRoute
   UsuariosRoute: typeof UsuariosRoute
   ApiCultivosRoute: typeof ApiCultivosRouteWithChildren
@@ -696,6 +733,7 @@ export interface RootRouteChildren {
   ApiFazendasRoute: typeof ApiFazendasRouteWithChildren
   ApiFuncionariosRoute: typeof ApiFuncionariosRouteWithChildren
   ApiInsumosRoute: typeof ApiInsumosRouteWithChildren
+  ApiNfeRoute: typeof ApiNfeRouteWithChildren
   ApiOrcamentosRoute: typeof ApiOrcamentosRouteWithChildren
   ApiSafrasRoute: typeof ApiSafrasRouteWithChildren
   ApiTalhoesRoute: typeof ApiTalhoesRouteWithChildren
@@ -757,6 +795,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FuncionariosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/nfe': {
+      id: '/nfe'
+      path: '/nfe'
+      fullPath: '/nfe'
+      preLoaderRoute: typeof NfeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/patrimonio': {
       id: '/patrimonio'
       path: '/patrimonio'
@@ -804,6 +849,13 @@ declare module '@tanstack/react-router' {
       path: '/api/insumos'
       fullPath: '/api/insumos'
       preLoaderRoute: typeof ApiInsumosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/nfe': {
+      id: '/api/nfe'
+      path: '/api/nfe'
+      fullPath: '/api/nfe'
+      preLoaderRoute: typeof ApiNfeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/orcamentos': {
@@ -945,6 +997,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/insumos/$id'
       preLoaderRoute: typeof ApiInsumosIdRouteImport
       parentRoute: typeof ApiInsumosRoute
+    }
+    '/api/nfe/certificados': {
+      id: '/api/nfe/certificados'
+      path: '/certificados'
+      fullPath: '/api/nfe/certificados'
+      preLoaderRoute: typeof ApiNfeCertificadosRouteImport
+      parentRoute: typeof ApiNfeRoute
     }
     '/api/orcamentos/$id': {
       id: '/api/orcamentos/$id'
@@ -1173,6 +1232,17 @@ const ApiInsumosRouteWithChildren = ApiInsumosRoute._addFileChildren(
   ApiInsumosRouteChildren,
 )
 
+interface ApiNfeRouteChildren {
+  ApiNfeCertificadosRoute: typeof ApiNfeCertificadosRoute
+}
+
+const ApiNfeRouteChildren: ApiNfeRouteChildren = {
+  ApiNfeCertificadosRoute: ApiNfeCertificadosRoute,
+}
+
+const ApiNfeRouteWithChildren =
+  ApiNfeRoute._addFileChildren(ApiNfeRouteChildren)
+
 interface ApiOrcamentosRouteChildren {
   ApiOrcamentosIdRoute: typeof ApiOrcamentosIdRoute
 }
@@ -1302,6 +1372,7 @@ const rootRouteChildren: RootRouteChildren = {
   EstoqueRoute: EstoqueRoute,
   FinanceiroRoute: FinanceiroRoute,
   FuncionariosRoute: FuncionariosRoute,
+  NfeRoute: NfeRoute,
   PatrimonioRoute: PatrimonioRoute,
   UsuariosRoute: UsuariosRoute,
   ApiCultivosRoute: ApiCultivosRouteWithChildren,
@@ -1309,6 +1380,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFazendasRoute: ApiFazendasRouteWithChildren,
   ApiFuncionariosRoute: ApiFuncionariosRouteWithChildren,
   ApiInsumosRoute: ApiInsumosRouteWithChildren,
+  ApiNfeRoute: ApiNfeRouteWithChildren,
   ApiOrcamentosRoute: ApiOrcamentosRouteWithChildren,
   ApiSafrasRoute: ApiSafrasRouteWithChildren,
   ApiTalhoesRoute: ApiTalhoesRouteWithChildren,
