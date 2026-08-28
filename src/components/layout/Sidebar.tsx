@@ -1,5 +1,14 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { BarChart3, Calculator, FileText, Map, Package, ShieldCheck, Tractor } from "lucide-react";
+import {
+  BarChart3,
+  Calculator,
+  FileText,
+  Map,
+  Package,
+  ShieldCheck,
+  Sprout,
+  Tractor,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ABAS_FINANCEIRO = [
@@ -13,9 +22,20 @@ const ABAS_FINANCEIRO = [
   { name: "Importações", aba: "import" },
 ];
 
+const ABAS_PRODUCAO = [
+  { name: "Visão geral", aba: "geral" },
+  { name: "Planejamento", aba: "planejamento" },
+  { name: "Orçamento e preparo", aba: "orcamento" },
+  { name: "Coleta", aba: "coleta" },
+  { name: "Frete", aba: "frete" },
+  { name: "Cronograma financeiro", aba: "cronograma" },
+  { name: "Importações", aba: "import" },
+];
+
 const NAV_ITEMS = [
   { name: "Dashboard", href: "/dashboard", icon: BarChart3 },
   { name: "Financeiro", href: "/financeiro", icon: Calculator },
+  { name: "Produção", href: "/producao", icon: Sprout },
   { name: "Patrimônio", href: "/patrimonio", icon: Map },
   { name: "Estoque", href: "/estoque", icon: Package },
   { name: "NF-e Recebidas", href: "/nfe", icon: FileText },
@@ -27,6 +47,8 @@ export function Sidebar() {
   const pathname = location.pathname;
   const abaAtiva =
     pathname.startsWith("/financeiro") && ((location.search as { aba?: string }).aba ?? "geral");
+  const abaProducao =
+    pathname.startsWith("/producao") && ((location.search as { aba?: string }).aba ?? "geral");
 
   return (
     <aside className="flex h-full w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
@@ -88,6 +110,29 @@ export function Sidebar() {
                   >
                     Funcionários
                   </Link>
+                </div>
+              )}
+
+              {item.href === "/producao" && (
+                <div className="ml-9 space-y-1 border-l border-sidebar-border/50 pl-2">
+                  {ABAS_PRODUCAO.map((sub) => {
+                    const isSubActive = abaProducao === sub.aba;
+                    return (
+                      <Link
+                        key={sub.aba}
+                        to="/producao"
+                        search={{ aba: sub.aba }}
+                        className={cn(
+                          "block rounded-md px-3 py-1.5 text-[13px] transition-colors",
+                          isSubActive
+                            ? "bg-sidebar-primary/10 font-bold text-sidebar-primary"
+                            : "text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+                        )}
+                      >
+                        {sub.name}
+                      </Link>
+                    );
+                  })}
                 </div>
               )}
             </div>

@@ -16,6 +16,7 @@ import { Route as FinanceiroRouteImport } from './routes/financeiro'
 import { Route as FuncionariosRouteImport } from './routes/funcionarios'
 import { Route as NfeRouteImport } from './routes/nfe'
 import { Route as PatrimonioRouteImport } from './routes/patrimonio'
+import { Route as ProducaoRouteImport } from './routes/producao'
 import { Route as UsuariosRouteImport } from './routes/usuarios'
 import { Route as ApiCultivosRouteImport } from './routes/api.cultivos'
 import { Route as ApiEstoqueRouteImport } from './routes/api.estoque'
@@ -47,6 +48,11 @@ import { Route as ApiNfeCertificadosRouteImport } from './routes/api.nfe.certifi
 import { Route as ApiOrcamentosIdRouteImport } from './routes/api.orcamentos.$id'
 import { Route as ApiPatrimonioFazendasMapaRouteImport } from './routes/api.patrimonio.fazendas-mapa'
 import { Route as ApiPatrimonioMaquinasRouteImport } from './routes/api.patrimonio.maquinas'
+import { Route as ApiProducaoAplicacoesRouteImport } from './routes/api.producao.aplicacoes'
+import { Route as ApiProducaoColheitaRouteImport } from './routes/api.producao.colheita'
+import { Route as ApiProducaoGlebasRouteImport } from './routes/api.producao.glebas'
+import { Route as ApiProducaoImportarRouteImport } from './routes/api.producao.importar'
+import { Route as ApiProducaoSafrasRouteImport } from './routes/api.producao.safras'
 import { Route as ApiSafrasIdRouteImport } from './routes/api.safras.$id'
 import { Route as ApiTalhoesIdRouteImport } from './routes/api.talhoes.$id'
 import { Route as ApiUsuariosIdRouteImport } from './routes/api.usuarios.$id'
@@ -60,11 +66,20 @@ import { Route as ApiFinanceiroNotasFiscaisIdRouteImport } from './routes/api.fi
 import { Route as ApiFinanceiroNotasFiscaisUploadRouteImport } from './routes/api.financeiro.notas-fiscais.upload'
 import { Route as ApiFuncionariosFolhaGerarRouteImport } from './routes/api.funcionarios.folha.gerar'
 import { Route as ApiPatrimonioMaquinasIdRouteImport } from './routes/api.patrimonio.maquinas.$id'
+import { Route as ApiProducaoAplicacoesIdRouteImport } from './routes/api.producao.aplicacoes.$id'
+import { Route as ApiProducaoAplicacoesLoteRouteImport } from './routes/api.producao.aplicacoes.lote'
+import { Route as ApiProducaoColheitaIdRouteImport } from './routes/api.producao.colheita.$id'
+import { Route as ApiProducaoColheitaLoteRouteImport } from './routes/api.producao.colheita.lote'
+import { Route as ApiProducaoGlebasIdRouteImport } from './routes/api.producao.glebas.$id'
+import { Route as ApiProducaoGlebasLoteRouteImport } from './routes/api.producao.glebas.lote'
 import { Route as ApiFinanceiroFluxoExtratoIdRouteImport } from './routes/api.financeiro.fluxo.extrato.$id'
 import { Route as ApiFinanceiroLancamentosIdBaixarRouteImport } from './routes/api.financeiro.lancamentos.$id.baixar'
 import { Route as ApiFinanceiroNotasFiscaisIdValidarRouteImport } from './routes/api.financeiro.notas-fiscais.$id.validar'
 import { Route as ApiPatrimonioMaquinasIdHistoricoRouteImport } from './routes/api.patrimonio.maquinas.$id.historico'
 import { Route as ApiPatrimonioMaquinasIdRegistrarKmRouteImport } from './routes/api.patrimonio.maquinas.$id.registrar-km'
+import { Route as ApiProducaoSafrasIdCronogramaRouteImport } from './routes/api.producao.safras.$id.cronograma'
+import { Route as ApiProducaoSafrasIdDadosRouteImport } from './routes/api.producao.safras.$id.dados'
+import { Route as ApiProducaoSafrasIdIntegrarFinanceiroRouteImport } from './routes/api.producao.safras.$id.integrar-financeiro'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -99,6 +114,11 @@ const NfeRoute = NfeRouteImport.update({
 const PatrimonioRoute = PatrimonioRouteImport.update({
   id: '/patrimonio',
   path: '/patrimonio',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProducaoRoute = ProducaoRouteImport.update({
+  id: '/producao',
+  path: '/producao',
   getParentRoute: () => rootRouteImport,
 } as any)
 const UsuariosRoute = UsuariosRouteImport.update({
@@ -264,6 +284,31 @@ const ApiPatrimonioMaquinasRoute = ApiPatrimonioMaquinasRouteImport.update({
   path: '/api/patrimonio/maquinas',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiProducaoAplicacoesRoute = ApiProducaoAplicacoesRouteImport.update({
+  id: '/api/producao/aplicacoes',
+  path: '/api/producao/aplicacoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiProducaoColheitaRoute = ApiProducaoColheitaRouteImport.update({
+  id: '/api/producao/colheita',
+  path: '/api/producao/colheita',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiProducaoGlebasRoute = ApiProducaoGlebasRouteImport.update({
+  id: '/api/producao/glebas',
+  path: '/api/producao/glebas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiProducaoImportarRoute = ApiProducaoImportarRouteImport.update({
+  id: '/api/producao/importar',
+  path: '/api/producao/importar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiProducaoSafrasRoute = ApiProducaoSafrasRouteImport.update({
+  id: '/api/producao/safras',
+  path: '/api/producao/safras',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSafrasIdRoute = ApiSafrasIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -336,6 +381,37 @@ const ApiPatrimonioMaquinasIdRoute = ApiPatrimonioMaquinasIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => ApiPatrimonioMaquinasRoute,
 } as any)
+const ApiProducaoAplicacoesIdRoute = ApiProducaoAplicacoesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiProducaoAplicacoesRoute,
+} as any)
+const ApiProducaoAplicacoesLoteRoute =
+  ApiProducaoAplicacoesLoteRouteImport.update({
+    id: '/lote',
+    path: '/lote',
+    getParentRoute: () => ApiProducaoAplicacoesRoute,
+  } as any)
+const ApiProducaoColheitaIdRoute = ApiProducaoColheitaIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiProducaoColheitaRoute,
+} as any)
+const ApiProducaoColheitaLoteRoute = ApiProducaoColheitaLoteRouteImport.update({
+  id: '/lote',
+  path: '/lote',
+  getParentRoute: () => ApiProducaoColheitaRoute,
+} as any)
+const ApiProducaoGlebasIdRoute = ApiProducaoGlebasIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiProducaoGlebasRoute,
+} as any)
+const ApiProducaoGlebasLoteRoute = ApiProducaoGlebasLoteRouteImport.update({
+  id: '/lote',
+  path: '/lote',
+  getParentRoute: () => ApiProducaoGlebasRoute,
+} as any)
 const ApiFinanceiroFluxoExtratoIdRoute =
   ApiFinanceiroFluxoExtratoIdRouteImport.update({
     id: '/$id',
@@ -366,6 +442,24 @@ const ApiPatrimonioMaquinasIdRegistrarKmRoute =
     path: '/registrar-km',
     getParentRoute: () => ApiPatrimonioMaquinasIdRoute,
   } as any)
+const ApiProducaoSafrasIdCronogramaRoute =
+  ApiProducaoSafrasIdCronogramaRouteImport.update({
+    id: '/$id/cronograma',
+    path: '/$id/cronograma',
+    getParentRoute: () => ApiProducaoSafrasRoute,
+  } as any)
+const ApiProducaoSafrasIdDadosRoute =
+  ApiProducaoSafrasIdDadosRouteImport.update({
+    id: '/$id/dados',
+    path: '/$id/dados',
+    getParentRoute: () => ApiProducaoSafrasRoute,
+  } as any)
+const ApiProducaoSafrasIdIntegrarFinanceiroRoute =
+  ApiProducaoSafrasIdIntegrarFinanceiroRouteImport.update({
+    id: '/$id/integrar-financeiro',
+    path: '/$id/integrar-financeiro',
+    getParentRoute: () => ApiProducaoSafrasRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -375,6 +469,7 @@ export interface FileRoutesByFullPath {
   '/funcionarios': typeof FuncionariosRoute
   '/nfe': typeof NfeRoute
   '/patrimonio': typeof PatrimonioRoute
+  '/producao': typeof ProducaoRoute
   '/usuarios': typeof UsuariosRoute
   '/api/cultivos': typeof ApiCultivosRouteWithChildren
   '/api/estoque': typeof ApiEstoqueRouteWithChildren
@@ -406,6 +501,11 @@ export interface FileRoutesByFullPath {
   '/api/orcamentos/$id': typeof ApiOrcamentosIdRoute
   '/api/patrimonio/fazendas-mapa': typeof ApiPatrimonioFazendasMapaRoute
   '/api/patrimonio/maquinas': typeof ApiPatrimonioMaquinasRouteWithChildren
+  '/api/producao/aplicacoes': typeof ApiProducaoAplicacoesRouteWithChildren
+  '/api/producao/colheita': typeof ApiProducaoColheitaRouteWithChildren
+  '/api/producao/glebas': typeof ApiProducaoGlebasRouteWithChildren
+  '/api/producao/importar': typeof ApiProducaoImportarRoute
+  '/api/producao/safras': typeof ApiProducaoSafrasRouteWithChildren
   '/api/safras/$id': typeof ApiSafrasIdRoute
   '/api/talhoes/$id': typeof ApiTalhoesIdRoute
   '/api/usuarios/$id': typeof ApiUsuariosIdRoute
@@ -419,11 +519,20 @@ export interface FileRoutesByFullPath {
   '/api/financeiro/notas-fiscais/upload': typeof ApiFinanceiroNotasFiscaisUploadRoute
   '/api/funcionarios/folha/gerar': typeof ApiFuncionariosFolhaGerarRoute
   '/api/patrimonio/maquinas/$id': typeof ApiPatrimonioMaquinasIdRouteWithChildren
+  '/api/producao/aplicacoes/$id': typeof ApiProducaoAplicacoesIdRoute
+  '/api/producao/aplicacoes/lote': typeof ApiProducaoAplicacoesLoteRoute
+  '/api/producao/colheita/$id': typeof ApiProducaoColheitaIdRoute
+  '/api/producao/colheita/lote': typeof ApiProducaoColheitaLoteRoute
+  '/api/producao/glebas/$id': typeof ApiProducaoGlebasIdRoute
+  '/api/producao/glebas/lote': typeof ApiProducaoGlebasLoteRoute
   '/api/financeiro/fluxo/extrato/$id': typeof ApiFinanceiroFluxoExtratoIdRoute
   '/api/financeiro/lancamentos/$id/baixar': typeof ApiFinanceiroLancamentosIdBaixarRoute
   '/api/financeiro/notas-fiscais/$id/validar': typeof ApiFinanceiroNotasFiscaisIdValidarRoute
   '/api/patrimonio/maquinas/$id/historico': typeof ApiPatrimonioMaquinasIdHistoricoRoute
   '/api/patrimonio/maquinas/$id/registrar-km': typeof ApiPatrimonioMaquinasIdRegistrarKmRoute
+  '/api/producao/safras/$id/cronograma': typeof ApiProducaoSafrasIdCronogramaRoute
+  '/api/producao/safras/$id/dados': typeof ApiProducaoSafrasIdDadosRoute
+  '/api/producao/safras/$id/integrar-financeiro': typeof ApiProducaoSafrasIdIntegrarFinanceiroRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -433,6 +542,7 @@ export interface FileRoutesByTo {
   '/funcionarios': typeof FuncionariosRoute
   '/nfe': typeof NfeRoute
   '/patrimonio': typeof PatrimonioRoute
+  '/producao': typeof ProducaoRoute
   '/usuarios': typeof UsuariosRoute
   '/api/cultivos': typeof ApiCultivosRouteWithChildren
   '/api/estoque': typeof ApiEstoqueRouteWithChildren
@@ -464,6 +574,11 @@ export interface FileRoutesByTo {
   '/api/orcamentos/$id': typeof ApiOrcamentosIdRoute
   '/api/patrimonio/fazendas-mapa': typeof ApiPatrimonioFazendasMapaRoute
   '/api/patrimonio/maquinas': typeof ApiPatrimonioMaquinasRouteWithChildren
+  '/api/producao/aplicacoes': typeof ApiProducaoAplicacoesRouteWithChildren
+  '/api/producao/colheita': typeof ApiProducaoColheitaRouteWithChildren
+  '/api/producao/glebas': typeof ApiProducaoGlebasRouteWithChildren
+  '/api/producao/importar': typeof ApiProducaoImportarRoute
+  '/api/producao/safras': typeof ApiProducaoSafrasRouteWithChildren
   '/api/safras/$id': typeof ApiSafrasIdRoute
   '/api/talhoes/$id': typeof ApiTalhoesIdRoute
   '/api/usuarios/$id': typeof ApiUsuariosIdRoute
@@ -477,11 +592,20 @@ export interface FileRoutesByTo {
   '/api/financeiro/notas-fiscais/upload': typeof ApiFinanceiroNotasFiscaisUploadRoute
   '/api/funcionarios/folha/gerar': typeof ApiFuncionariosFolhaGerarRoute
   '/api/patrimonio/maquinas/$id': typeof ApiPatrimonioMaquinasIdRouteWithChildren
+  '/api/producao/aplicacoes/$id': typeof ApiProducaoAplicacoesIdRoute
+  '/api/producao/aplicacoes/lote': typeof ApiProducaoAplicacoesLoteRoute
+  '/api/producao/colheita/$id': typeof ApiProducaoColheitaIdRoute
+  '/api/producao/colheita/lote': typeof ApiProducaoColheitaLoteRoute
+  '/api/producao/glebas/$id': typeof ApiProducaoGlebasIdRoute
+  '/api/producao/glebas/lote': typeof ApiProducaoGlebasLoteRoute
   '/api/financeiro/fluxo/extrato/$id': typeof ApiFinanceiroFluxoExtratoIdRoute
   '/api/financeiro/lancamentos/$id/baixar': typeof ApiFinanceiroLancamentosIdBaixarRoute
   '/api/financeiro/notas-fiscais/$id/validar': typeof ApiFinanceiroNotasFiscaisIdValidarRoute
   '/api/patrimonio/maquinas/$id/historico': typeof ApiPatrimonioMaquinasIdHistoricoRoute
   '/api/patrimonio/maquinas/$id/registrar-km': typeof ApiPatrimonioMaquinasIdRegistrarKmRoute
+  '/api/producao/safras/$id/cronograma': typeof ApiProducaoSafrasIdCronogramaRoute
+  '/api/producao/safras/$id/dados': typeof ApiProducaoSafrasIdDadosRoute
+  '/api/producao/safras/$id/integrar-financeiro': typeof ApiProducaoSafrasIdIntegrarFinanceiroRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -492,6 +616,7 @@ export interface FileRoutesById {
   '/funcionarios': typeof FuncionariosRoute
   '/nfe': typeof NfeRoute
   '/patrimonio': typeof PatrimonioRoute
+  '/producao': typeof ProducaoRoute
   '/usuarios': typeof UsuariosRoute
   '/api/cultivos': typeof ApiCultivosRouteWithChildren
   '/api/estoque': typeof ApiEstoqueRouteWithChildren
@@ -523,6 +648,11 @@ export interface FileRoutesById {
   '/api/orcamentos/$id': typeof ApiOrcamentosIdRoute
   '/api/patrimonio/fazendas-mapa': typeof ApiPatrimonioFazendasMapaRoute
   '/api/patrimonio/maquinas': typeof ApiPatrimonioMaquinasRouteWithChildren
+  '/api/producao/aplicacoes': typeof ApiProducaoAplicacoesRouteWithChildren
+  '/api/producao/colheita': typeof ApiProducaoColheitaRouteWithChildren
+  '/api/producao/glebas': typeof ApiProducaoGlebasRouteWithChildren
+  '/api/producao/importar': typeof ApiProducaoImportarRoute
+  '/api/producao/safras': typeof ApiProducaoSafrasRouteWithChildren
   '/api/safras/$id': typeof ApiSafrasIdRoute
   '/api/talhoes/$id': typeof ApiTalhoesIdRoute
   '/api/usuarios/$id': typeof ApiUsuariosIdRoute
@@ -536,11 +666,20 @@ export interface FileRoutesById {
   '/api/financeiro/notas-fiscais/upload': typeof ApiFinanceiroNotasFiscaisUploadRoute
   '/api/funcionarios/folha/gerar': typeof ApiFuncionariosFolhaGerarRoute
   '/api/patrimonio/maquinas/$id': typeof ApiPatrimonioMaquinasIdRouteWithChildren
+  '/api/producao/aplicacoes/$id': typeof ApiProducaoAplicacoesIdRoute
+  '/api/producao/aplicacoes/lote': typeof ApiProducaoAplicacoesLoteRoute
+  '/api/producao/colheita/$id': typeof ApiProducaoColheitaIdRoute
+  '/api/producao/colheita/lote': typeof ApiProducaoColheitaLoteRoute
+  '/api/producao/glebas/$id': typeof ApiProducaoGlebasIdRoute
+  '/api/producao/glebas/lote': typeof ApiProducaoGlebasLoteRoute
   '/api/financeiro/fluxo/extrato/$id': typeof ApiFinanceiroFluxoExtratoIdRoute
   '/api/financeiro/lancamentos/$id/baixar': typeof ApiFinanceiroLancamentosIdBaixarRoute
   '/api/financeiro/notas-fiscais/$id/validar': typeof ApiFinanceiroNotasFiscaisIdValidarRoute
   '/api/patrimonio/maquinas/$id/historico': typeof ApiPatrimonioMaquinasIdHistoricoRoute
   '/api/patrimonio/maquinas/$id/registrar-km': typeof ApiPatrimonioMaquinasIdRegistrarKmRoute
+  '/api/producao/safras/$id/cronograma': typeof ApiProducaoSafrasIdCronogramaRoute
+  '/api/producao/safras/$id/dados': typeof ApiProducaoSafrasIdDadosRoute
+  '/api/producao/safras/$id/integrar-financeiro': typeof ApiProducaoSafrasIdIntegrarFinanceiroRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -552,6 +691,7 @@ export interface FileRouteTypes {
     | '/funcionarios'
     | '/nfe'
     | '/patrimonio'
+    | '/producao'
     | '/usuarios'
     | '/api/cultivos'
     | '/api/estoque'
@@ -583,6 +723,11 @@ export interface FileRouteTypes {
     | '/api/orcamentos/$id'
     | '/api/patrimonio/fazendas-mapa'
     | '/api/patrimonio/maquinas'
+    | '/api/producao/aplicacoes'
+    | '/api/producao/colheita'
+    | '/api/producao/glebas'
+    | '/api/producao/importar'
+    | '/api/producao/safras'
     | '/api/safras/$id'
     | '/api/talhoes/$id'
     | '/api/usuarios/$id'
@@ -596,11 +741,20 @@ export interface FileRouteTypes {
     | '/api/financeiro/notas-fiscais/upload'
     | '/api/funcionarios/folha/gerar'
     | '/api/patrimonio/maquinas/$id'
+    | '/api/producao/aplicacoes/$id'
+    | '/api/producao/aplicacoes/lote'
+    | '/api/producao/colheita/$id'
+    | '/api/producao/colheita/lote'
+    | '/api/producao/glebas/$id'
+    | '/api/producao/glebas/lote'
     | '/api/financeiro/fluxo/extrato/$id'
     | '/api/financeiro/lancamentos/$id/baixar'
     | '/api/financeiro/notas-fiscais/$id/validar'
     | '/api/patrimonio/maquinas/$id/historico'
     | '/api/patrimonio/maquinas/$id/registrar-km'
+    | '/api/producao/safras/$id/cronograma'
+    | '/api/producao/safras/$id/dados'
+    | '/api/producao/safras/$id/integrar-financeiro'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -610,6 +764,7 @@ export interface FileRouteTypes {
     | '/funcionarios'
     | '/nfe'
     | '/patrimonio'
+    | '/producao'
     | '/usuarios'
     | '/api/cultivos'
     | '/api/estoque'
@@ -641,6 +796,11 @@ export interface FileRouteTypes {
     | '/api/orcamentos/$id'
     | '/api/patrimonio/fazendas-mapa'
     | '/api/patrimonio/maquinas'
+    | '/api/producao/aplicacoes'
+    | '/api/producao/colheita'
+    | '/api/producao/glebas'
+    | '/api/producao/importar'
+    | '/api/producao/safras'
     | '/api/safras/$id'
     | '/api/talhoes/$id'
     | '/api/usuarios/$id'
@@ -654,11 +814,20 @@ export interface FileRouteTypes {
     | '/api/financeiro/notas-fiscais/upload'
     | '/api/funcionarios/folha/gerar'
     | '/api/patrimonio/maquinas/$id'
+    | '/api/producao/aplicacoes/$id'
+    | '/api/producao/aplicacoes/lote'
+    | '/api/producao/colheita/$id'
+    | '/api/producao/colheita/lote'
+    | '/api/producao/glebas/$id'
+    | '/api/producao/glebas/lote'
     | '/api/financeiro/fluxo/extrato/$id'
     | '/api/financeiro/lancamentos/$id/baixar'
     | '/api/financeiro/notas-fiscais/$id/validar'
     | '/api/patrimonio/maquinas/$id/historico'
     | '/api/patrimonio/maquinas/$id/registrar-km'
+    | '/api/producao/safras/$id/cronograma'
+    | '/api/producao/safras/$id/dados'
+    | '/api/producao/safras/$id/integrar-financeiro'
   id:
     | '__root__'
     | '/'
@@ -668,6 +837,7 @@ export interface FileRouteTypes {
     | '/funcionarios'
     | '/nfe'
     | '/patrimonio'
+    | '/producao'
     | '/usuarios'
     | '/api/cultivos'
     | '/api/estoque'
@@ -699,6 +869,11 @@ export interface FileRouteTypes {
     | '/api/orcamentos/$id'
     | '/api/patrimonio/fazendas-mapa'
     | '/api/patrimonio/maquinas'
+    | '/api/producao/aplicacoes'
+    | '/api/producao/colheita'
+    | '/api/producao/glebas'
+    | '/api/producao/importar'
+    | '/api/producao/safras'
     | '/api/safras/$id'
     | '/api/talhoes/$id'
     | '/api/usuarios/$id'
@@ -712,11 +887,20 @@ export interface FileRouteTypes {
     | '/api/financeiro/notas-fiscais/upload'
     | '/api/funcionarios/folha/gerar'
     | '/api/patrimonio/maquinas/$id'
+    | '/api/producao/aplicacoes/$id'
+    | '/api/producao/aplicacoes/lote'
+    | '/api/producao/colheita/$id'
+    | '/api/producao/colheita/lote'
+    | '/api/producao/glebas/$id'
+    | '/api/producao/glebas/lote'
     | '/api/financeiro/fluxo/extrato/$id'
     | '/api/financeiro/lancamentos/$id/baixar'
     | '/api/financeiro/notas-fiscais/$id/validar'
     | '/api/patrimonio/maquinas/$id/historico'
     | '/api/patrimonio/maquinas/$id/registrar-km'
+    | '/api/producao/safras/$id/cronograma'
+    | '/api/producao/safras/$id/dados'
+    | '/api/producao/safras/$id/integrar-financeiro'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -727,6 +911,7 @@ export interface RootRouteChildren {
   FuncionariosRoute: typeof FuncionariosRoute
   NfeRoute: typeof NfeRoute
   PatrimonioRoute: typeof PatrimonioRoute
+  ProducaoRoute: typeof ProducaoRoute
   UsuariosRoute: typeof UsuariosRoute
   ApiCultivosRoute: typeof ApiCultivosRouteWithChildren
   ApiEstoqueRoute: typeof ApiEstoqueRouteWithChildren
@@ -748,6 +933,11 @@ export interface RootRouteChildren {
   ApiFinanceiroLancamentosRoute: typeof ApiFinanceiroLancamentosRouteWithChildren
   ApiPatrimonioFazendasMapaRoute: typeof ApiPatrimonioFazendasMapaRoute
   ApiPatrimonioMaquinasRoute: typeof ApiPatrimonioMaquinasRouteWithChildren
+  ApiProducaoAplicacoesRoute: typeof ApiProducaoAplicacoesRouteWithChildren
+  ApiProducaoColheitaRoute: typeof ApiProducaoColheitaRouteWithChildren
+  ApiProducaoGlebasRoute: typeof ApiProducaoGlebasRouteWithChildren
+  ApiProducaoImportarRoute: typeof ApiProducaoImportarRoute
+  ApiProducaoSafrasRoute: typeof ApiProducaoSafrasRouteWithChildren
   PatrimonioMaquinasIdRoute: typeof PatrimonioMaquinasIdRoute
   ApiFinanceiroFluxoComprasRoute: typeof ApiFinanceiroFluxoComprasRoute
   ApiFinanceiroFluxoDadosRoute: typeof ApiFinanceiroFluxoDadosRoute
@@ -807,6 +997,13 @@ declare module '@tanstack/react-router' {
       path: '/patrimonio'
       fullPath: '/patrimonio'
       preLoaderRoute: typeof PatrimonioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/producao': {
+      id: '/producao'
+      path: '/producao'
+      fullPath: '/producao'
+      preLoaderRoute: typeof ProducaoRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/usuarios': {
@@ -1026,6 +1223,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPatrimonioMaquinasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/producao/aplicacoes': {
+      id: '/api/producao/aplicacoes'
+      path: '/api/producao/aplicacoes'
+      fullPath: '/api/producao/aplicacoes'
+      preLoaderRoute: typeof ApiProducaoAplicacoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/producao/colheita': {
+      id: '/api/producao/colheita'
+      path: '/api/producao/colheita'
+      fullPath: '/api/producao/colheita'
+      preLoaderRoute: typeof ApiProducaoColheitaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/producao/glebas': {
+      id: '/api/producao/glebas'
+      path: '/api/producao/glebas'
+      fullPath: '/api/producao/glebas'
+      preLoaderRoute: typeof ApiProducaoGlebasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/producao/importar': {
+      id: '/api/producao/importar'
+      path: '/api/producao/importar'
+      fullPath: '/api/producao/importar'
+      preLoaderRoute: typeof ApiProducaoImportarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/producao/safras': {
+      id: '/api/producao/safras'
+      path: '/api/producao/safras'
+      fullPath: '/api/producao/safras'
+      preLoaderRoute: typeof ApiProducaoSafrasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/safras/$id': {
       id: '/api/safras/$id'
       path: '/$id'
@@ -1117,6 +1349,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPatrimonioMaquinasIdRouteImport
       parentRoute: typeof ApiPatrimonioMaquinasRoute
     }
+    '/api/producao/aplicacoes/$id': {
+      id: '/api/producao/aplicacoes/$id'
+      path: '/$id'
+      fullPath: '/api/producao/aplicacoes/$id'
+      preLoaderRoute: typeof ApiProducaoAplicacoesIdRouteImport
+      parentRoute: typeof ApiProducaoAplicacoesRoute
+    }
+    '/api/producao/aplicacoes/lote': {
+      id: '/api/producao/aplicacoes/lote'
+      path: '/lote'
+      fullPath: '/api/producao/aplicacoes/lote'
+      preLoaderRoute: typeof ApiProducaoAplicacoesLoteRouteImport
+      parentRoute: typeof ApiProducaoAplicacoesRoute
+    }
+    '/api/producao/colheita/$id': {
+      id: '/api/producao/colheita/$id'
+      path: '/$id'
+      fullPath: '/api/producao/colheita/$id'
+      preLoaderRoute: typeof ApiProducaoColheitaIdRouteImport
+      parentRoute: typeof ApiProducaoColheitaRoute
+    }
+    '/api/producao/colheita/lote': {
+      id: '/api/producao/colheita/lote'
+      path: '/lote'
+      fullPath: '/api/producao/colheita/lote'
+      preLoaderRoute: typeof ApiProducaoColheitaLoteRouteImport
+      parentRoute: typeof ApiProducaoColheitaRoute
+    }
+    '/api/producao/glebas/$id': {
+      id: '/api/producao/glebas/$id'
+      path: '/$id'
+      fullPath: '/api/producao/glebas/$id'
+      preLoaderRoute: typeof ApiProducaoGlebasIdRouteImport
+      parentRoute: typeof ApiProducaoGlebasRoute
+    }
+    '/api/producao/glebas/lote': {
+      id: '/api/producao/glebas/lote'
+      path: '/lote'
+      fullPath: '/api/producao/glebas/lote'
+      preLoaderRoute: typeof ApiProducaoGlebasLoteRouteImport
+      parentRoute: typeof ApiProducaoGlebasRoute
+    }
     '/api/financeiro/fluxo/extrato/$id': {
       id: '/api/financeiro/fluxo/extrato/$id'
       path: '/$id'
@@ -1151,6 +1425,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/patrimonio/maquinas/$id/registrar-km'
       preLoaderRoute: typeof ApiPatrimonioMaquinasIdRegistrarKmRouteImport
       parentRoute: typeof ApiPatrimonioMaquinasIdRoute
+    }
+    '/api/producao/safras/$id/cronograma': {
+      id: '/api/producao/safras/$id/cronograma'
+      path: '/$id/cronograma'
+      fullPath: '/api/producao/safras/$id/cronograma'
+      preLoaderRoute: typeof ApiProducaoSafrasIdCronogramaRouteImport
+      parentRoute: typeof ApiProducaoSafrasRoute
+    }
+    '/api/producao/safras/$id/dados': {
+      id: '/api/producao/safras/$id/dados'
+      path: '/$id/dados'
+      fullPath: '/api/producao/safras/$id/dados'
+      preLoaderRoute: typeof ApiProducaoSafrasIdDadosRouteImport
+      parentRoute: typeof ApiProducaoSafrasRoute
+    }
+    '/api/producao/safras/$id/integrar-financeiro': {
+      id: '/api/producao/safras/$id/integrar-financeiro'
+      path: '/$id/integrar-financeiro'
+      fullPath: '/api/producao/safras/$id/integrar-financeiro'
+      preLoaderRoute: typeof ApiProducaoSafrasIdIntegrarFinanceiroRouteImport
+      parentRoute: typeof ApiProducaoSafrasRoute
     }
   }
 }
@@ -1337,6 +1632,63 @@ const ApiPatrimonioMaquinasRouteWithChildren =
     ApiPatrimonioMaquinasRouteChildren,
   )
 
+interface ApiProducaoAplicacoesRouteChildren {
+  ApiProducaoAplicacoesIdRoute: typeof ApiProducaoAplicacoesIdRoute
+  ApiProducaoAplicacoesLoteRoute: typeof ApiProducaoAplicacoesLoteRoute
+}
+
+const ApiProducaoAplicacoesRouteChildren: ApiProducaoAplicacoesRouteChildren = {
+  ApiProducaoAplicacoesIdRoute: ApiProducaoAplicacoesIdRoute,
+  ApiProducaoAplicacoesLoteRoute: ApiProducaoAplicacoesLoteRoute,
+}
+
+const ApiProducaoAplicacoesRouteWithChildren =
+  ApiProducaoAplicacoesRoute._addFileChildren(
+    ApiProducaoAplicacoesRouteChildren,
+  )
+
+interface ApiProducaoColheitaRouteChildren {
+  ApiProducaoColheitaIdRoute: typeof ApiProducaoColheitaIdRoute
+  ApiProducaoColheitaLoteRoute: typeof ApiProducaoColheitaLoteRoute
+}
+
+const ApiProducaoColheitaRouteChildren: ApiProducaoColheitaRouteChildren = {
+  ApiProducaoColheitaIdRoute: ApiProducaoColheitaIdRoute,
+  ApiProducaoColheitaLoteRoute: ApiProducaoColheitaLoteRoute,
+}
+
+const ApiProducaoColheitaRouteWithChildren =
+  ApiProducaoColheitaRoute._addFileChildren(ApiProducaoColheitaRouteChildren)
+
+interface ApiProducaoGlebasRouteChildren {
+  ApiProducaoGlebasIdRoute: typeof ApiProducaoGlebasIdRoute
+  ApiProducaoGlebasLoteRoute: typeof ApiProducaoGlebasLoteRoute
+}
+
+const ApiProducaoGlebasRouteChildren: ApiProducaoGlebasRouteChildren = {
+  ApiProducaoGlebasIdRoute: ApiProducaoGlebasIdRoute,
+  ApiProducaoGlebasLoteRoute: ApiProducaoGlebasLoteRoute,
+}
+
+const ApiProducaoGlebasRouteWithChildren =
+  ApiProducaoGlebasRoute._addFileChildren(ApiProducaoGlebasRouteChildren)
+
+interface ApiProducaoSafrasRouteChildren {
+  ApiProducaoSafrasIdCronogramaRoute: typeof ApiProducaoSafrasIdCronogramaRoute
+  ApiProducaoSafrasIdDadosRoute: typeof ApiProducaoSafrasIdDadosRoute
+  ApiProducaoSafrasIdIntegrarFinanceiroRoute: typeof ApiProducaoSafrasIdIntegrarFinanceiroRoute
+}
+
+const ApiProducaoSafrasRouteChildren: ApiProducaoSafrasRouteChildren = {
+  ApiProducaoSafrasIdCronogramaRoute: ApiProducaoSafrasIdCronogramaRoute,
+  ApiProducaoSafrasIdDadosRoute: ApiProducaoSafrasIdDadosRoute,
+  ApiProducaoSafrasIdIntegrarFinanceiroRoute:
+    ApiProducaoSafrasIdIntegrarFinanceiroRoute,
+}
+
+const ApiProducaoSafrasRouteWithChildren =
+  ApiProducaoSafrasRoute._addFileChildren(ApiProducaoSafrasRouteChildren)
+
 interface ApiFinanceiroFluxoExtratoRouteChildren {
   ApiFinanceiroFluxoExtratoIdRoute: typeof ApiFinanceiroFluxoExtratoIdRoute
 }
@@ -1374,6 +1726,7 @@ const rootRouteChildren: RootRouteChildren = {
   FuncionariosRoute: FuncionariosRoute,
   NfeRoute: NfeRoute,
   PatrimonioRoute: PatrimonioRoute,
+  ProducaoRoute: ProducaoRoute,
   UsuariosRoute: UsuariosRoute,
   ApiCultivosRoute: ApiCultivosRouteWithChildren,
   ApiEstoqueRoute: ApiEstoqueRouteWithChildren,
@@ -1395,6 +1748,11 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFinanceiroLancamentosRoute: ApiFinanceiroLancamentosRouteWithChildren,
   ApiPatrimonioFazendasMapaRoute: ApiPatrimonioFazendasMapaRoute,
   ApiPatrimonioMaquinasRoute: ApiPatrimonioMaquinasRouteWithChildren,
+  ApiProducaoAplicacoesRoute: ApiProducaoAplicacoesRouteWithChildren,
+  ApiProducaoColheitaRoute: ApiProducaoColheitaRouteWithChildren,
+  ApiProducaoGlebasRoute: ApiProducaoGlebasRouteWithChildren,
+  ApiProducaoImportarRoute: ApiProducaoImportarRoute,
+  ApiProducaoSafrasRoute: ApiProducaoSafrasRouteWithChildren,
   PatrimonioMaquinasIdRoute: PatrimonioMaquinasIdRoute,
   ApiFinanceiroFluxoComprasRoute: ApiFinanceiroFluxoComprasRoute,
   ApiFinanceiroFluxoDadosRoute: ApiFinanceiroFluxoDadosRoute,

@@ -23,6 +23,7 @@ interface Fazenda {
 const TITULOS: Record<string, string> = {
   dashboard: "Dashboard",
   financeiro: "Financeiro",
+  producao: "Produção",
   patrimonio: "Patrimônio",
   estoque: "Estoque",
   nfe: "NF-e Recebidas",

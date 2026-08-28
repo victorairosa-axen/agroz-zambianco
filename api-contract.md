@@ -505,6 +505,102 @@ interface FolhaResponse {
 
 ---
 
+## Produção (`/producao`)
+
+Ciclo da safra espelhando as planilhas `CONTABILIDADE_<CULTURA>_SAFRA_<ANO>.xlsx`:
+planejamento por gleba, orçamento e preparo (aplicações de insumo), coleta
+(romaneios de colheita), frete e o cronograma de vencimentos que alimenta o
+contas a pagar do Financeiro. Tabelas `producao_safras`, `producao_glebas`,
+`producao_aplicacoes`, `producao_colheita` e `producao_frete`, com as views
+`vw_producao_*` (migração 0007).
+
+### `GET /producao/safras`
+Lista as safras com área, custo, produção e frete já consolidados
+(view `vw_producao_safras`).
+
+```typescript
+interface SafraProducaoResponse {
+  id: string;
+  codigo: string;                 // 'SOJA 25/26', 'INVERNO 2026'
+  tipo: 'verao' | 'inverno' | 'safrinha';
+  cultura_principal: string | null;
+  ano_inicio: number | null;
+  ano_fim: number | null;
+  status: 'planejamento' | 'em_andamento' | 'finalizada';
+  glebas: number;
+  area_ha: number; area_alq: number;
+  custo_total: number; custo_ha: number; custo_alq: number;
+  kg_colhidos: number; viagens: number; kg_por_ha: number;
+  frete_total: number;
+}
+```
+
+### `GET /producao/safras/{id}/dados`
+Payload consolidado da tela de Produção — glebas, aplicações, produtividade,
+romaneios, frete, cronograma e as agregações por insumo, fornecedor, passada e
+imóvel em uma única requisição.
+
+### `POST /producao/glebas` · `PATCH /producao/glebas/{id}` · `DELETE /producao/glebas/{id}`
+Gleba da safra (linha do RESUMO). Alterar a área reajusta os totais das
+aplicações, já que o custo de cada insumo é `preço/há × área`.
+
+### `POST /producao/aplicacoes` · `PATCH /producao/aplicacoes/{id}` · `DELETE /producao/aplicacoes/{id}`
+Insumo lançado na gleba — o item de orçamento/preparo. Basta informar `preco` e
+`dose_ha`: `dose_alq`, `preco_ha`, `preco_alq` e os totais são derivados da área
+da gleba, reproduzindo as colunas da planilha.
+
+```typescript
+interface AplicacaoCreate {
+  gleba_id: string;
+  aplicacao?: number | null;      // nº da passada; vazio = plantio
+  data_aplicacao?: string | null;
+  ingrediente_ativo?: string;     // SEMENTE, ADUBO, HERBICIDA, FUNGICIDA…
+  nome_comercial?: string;
+  preco: number;
+  unidade_medida?: string;
+  dose_ha: number;
+  empresa?: string;               // fornecedor
+  vencimento?: string | null;     // alimenta o cronograma financeiro
+  status?: 'planejado' | 'aplicado' | 'pago';
+}
+```
+
+### `POST /producao/colheita` · `PATCH /producao/colheita/{id}` · `DELETE /producao/colheita/{id}`
+Romaneio de colheita. Amarra-se à gleba pelo `gleba_codigo` quando ele existe na
+safra — e, quando o romaneio não informa, o imóvel e o cultivar vêm dela. Trocar
+o `gleba_codigo` no PATCH refaz o vínculo.
+
+### `POST /producao/glebas/lote` · `POST /producao/aplicacoes/lote` · `POST /producao/colheita/lote`
+Recebem uma **lista** dos mesmos payloads de criação e gravam tudo numa
+requisição só. É o que a tela usa quando se cola um bloco copiado do Excel. As
+aplicações em lote já saem com dose/alq, preço/há, preço/alq e totais derivados
+da área de cada gleba.
+
+### `GET /producao/safras/{id}/cronograma?ano=2026`
+Vencimentos por mês e fornecedor, com a matriz ano × 12 meses.
+
+### `POST /producao/safras/{id}/integrar-financeiro`
+Projeta o cronograma do ano na matriz grupo × mês do contas a pagar
+(`contas_pagar_previsao`), no grupo indicado. Regravar substitui o grupo.
+
+```typescript
+interface IntegrarFinanceiro { ano: number; grupo?: string; substituir?: boolean }
+interface IntegrarFinanceiroResponse {
+  safra: string; ano: number; grupo: string;
+  meses: number[];   // 12 posições
+  total: number;
+}
+```
+
+### `POST /producao/importar`
+Responde **501**: a leitura da planilha `CONTABILIDADE_*.xlsx` depende do parser
+Python do sistema original (`services/producao_import.py`), ainda não portado.
+As grades editáveis e a colagem de blocos do Excel cobrem a digitação. O CRUD de
+safra e a duplicação de safra do backend original também ainda não foram
+portados (a tela não os utiliza).
+
+---
+
 ## NF-e Recebidas
 
 Notas fiscais eletrônicas destinadas aos produtores, capturadas na SEFAZ
