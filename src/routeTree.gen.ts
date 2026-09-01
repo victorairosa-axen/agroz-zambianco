@@ -45,6 +45,8 @@ import { Route as ApiFuncionariosIdRouteImport } from './routes/api.funcionarios
 import { Route as ApiFuncionariosFolhaRouteImport } from './routes/api.funcionarios.folha'
 import { Route as ApiInsumosIdRouteImport } from './routes/api.insumos.$id'
 import { Route as ApiNfeCertificadosRouteImport } from './routes/api.nfe.certificados'
+import { Route as ApiNfeSincronizarRouteImport } from './routes/api.nfe.sincronizar'
+import { Route as ApiNfeStatusRouteImport } from './routes/api.nfe.status'
 import { Route as ApiOrcamentosIdRouteImport } from './routes/api.orcamentos.$id'
 import { Route as ApiPatrimonioFazendasMapaRouteImport } from './routes/api.patrimonio.fazendas-mapa'
 import { Route as ApiPatrimonioMaquinasRouteImport } from './routes/api.patrimonio.maquinas'
@@ -266,6 +268,16 @@ const ApiInsumosIdRoute = ApiInsumosIdRouteImport.update({
 const ApiNfeCertificadosRoute = ApiNfeCertificadosRouteImport.update({
   id: '/certificados',
   path: '/certificados',
+  getParentRoute: () => ApiNfeRoute,
+} as any)
+const ApiNfeSincronizarRoute = ApiNfeSincronizarRouteImport.update({
+  id: '/sincronizar',
+  path: '/sincronizar',
+  getParentRoute: () => ApiNfeRoute,
+} as any)
+const ApiNfeStatusRoute = ApiNfeStatusRouteImport.update({
+  id: '/status',
+  path: '/status',
   getParentRoute: () => ApiNfeRoute,
 } as any)
 const ApiOrcamentosIdRoute = ApiOrcamentosIdRouteImport.update({
@@ -498,6 +510,8 @@ export interface FileRoutesByFullPath {
   '/api/funcionarios/folha': typeof ApiFuncionariosFolhaRouteWithChildren
   '/api/insumos/$id': typeof ApiInsumosIdRoute
   '/api/nfe/certificados': typeof ApiNfeCertificadosRoute
+  '/api/nfe/sincronizar': typeof ApiNfeSincronizarRoute
+  '/api/nfe/status': typeof ApiNfeStatusRoute
   '/api/orcamentos/$id': typeof ApiOrcamentosIdRoute
   '/api/patrimonio/fazendas-mapa': typeof ApiPatrimonioFazendasMapaRoute
   '/api/patrimonio/maquinas': typeof ApiPatrimonioMaquinasRouteWithChildren
@@ -571,6 +585,8 @@ export interface FileRoutesByTo {
   '/api/funcionarios/folha': typeof ApiFuncionariosFolhaRouteWithChildren
   '/api/insumos/$id': typeof ApiInsumosIdRoute
   '/api/nfe/certificados': typeof ApiNfeCertificadosRoute
+  '/api/nfe/sincronizar': typeof ApiNfeSincronizarRoute
+  '/api/nfe/status': typeof ApiNfeStatusRoute
   '/api/orcamentos/$id': typeof ApiOrcamentosIdRoute
   '/api/patrimonio/fazendas-mapa': typeof ApiPatrimonioFazendasMapaRoute
   '/api/patrimonio/maquinas': typeof ApiPatrimonioMaquinasRouteWithChildren
@@ -645,6 +661,8 @@ export interface FileRoutesById {
   '/api/funcionarios/folha': typeof ApiFuncionariosFolhaRouteWithChildren
   '/api/insumos/$id': typeof ApiInsumosIdRoute
   '/api/nfe/certificados': typeof ApiNfeCertificadosRoute
+  '/api/nfe/sincronizar': typeof ApiNfeSincronizarRoute
+  '/api/nfe/status': typeof ApiNfeStatusRoute
   '/api/orcamentos/$id': typeof ApiOrcamentosIdRoute
   '/api/patrimonio/fazendas-mapa': typeof ApiPatrimonioFazendasMapaRoute
   '/api/patrimonio/maquinas': typeof ApiPatrimonioMaquinasRouteWithChildren
@@ -720,6 +738,8 @@ export interface FileRouteTypes {
     | '/api/funcionarios/folha'
     | '/api/insumos/$id'
     | '/api/nfe/certificados'
+    | '/api/nfe/sincronizar'
+    | '/api/nfe/status'
     | '/api/orcamentos/$id'
     | '/api/patrimonio/fazendas-mapa'
     | '/api/patrimonio/maquinas'
@@ -793,6 +813,8 @@ export interface FileRouteTypes {
     | '/api/funcionarios/folha'
     | '/api/insumos/$id'
     | '/api/nfe/certificados'
+    | '/api/nfe/sincronizar'
+    | '/api/nfe/status'
     | '/api/orcamentos/$id'
     | '/api/patrimonio/fazendas-mapa'
     | '/api/patrimonio/maquinas'
@@ -866,6 +888,8 @@ export interface FileRouteTypes {
     | '/api/funcionarios/folha'
     | '/api/insumos/$id'
     | '/api/nfe/certificados'
+    | '/api/nfe/sincronizar'
+    | '/api/nfe/status'
     | '/api/orcamentos/$id'
     | '/api/patrimonio/fazendas-mapa'
     | '/api/patrimonio/maquinas'
@@ -1202,6 +1226,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiNfeCertificadosRouteImport
       parentRoute: typeof ApiNfeRoute
     }
+    '/api/nfe/sincronizar': {
+      id: '/api/nfe/sincronizar'
+      path: '/sincronizar'
+      fullPath: '/api/nfe/sincronizar'
+      preLoaderRoute: typeof ApiNfeSincronizarRouteImport
+      parentRoute: typeof ApiNfeRoute
+    }
+    '/api/nfe/status': {
+      id: '/api/nfe/status'
+      path: '/status'
+      fullPath: '/api/nfe/status'
+      preLoaderRoute: typeof ApiNfeStatusRouteImport
+      parentRoute: typeof ApiNfeRoute
+    }
     '/api/orcamentos/$id': {
       id: '/api/orcamentos/$id'
       path: '/$id'
@@ -1529,10 +1567,14 @@ const ApiInsumosRouteWithChildren = ApiInsumosRoute._addFileChildren(
 
 interface ApiNfeRouteChildren {
   ApiNfeCertificadosRoute: typeof ApiNfeCertificadosRoute
+  ApiNfeSincronizarRoute: typeof ApiNfeSincronizarRoute
+  ApiNfeStatusRoute: typeof ApiNfeStatusRoute
 }
 
 const ApiNfeRouteChildren: ApiNfeRouteChildren = {
   ApiNfeCertificadosRoute: ApiNfeCertificadosRoute,
+  ApiNfeSincronizarRoute: ApiNfeSincronizarRoute,
+  ApiNfeStatusRoute: ApiNfeStatusRoute,
 }
 
 const ApiNfeRouteWithChildren =

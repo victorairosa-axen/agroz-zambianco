@@ -17,6 +17,37 @@ export interface NfeNota {
   criado_em: string;
 }
 
+/** Situação da captura da SEFAZ por certificado (view vw_nfe_status_captura). */
+export interface NfeStatusCaptura {
+  certificado: string;
+  nome: string;
+  uf: string | null;
+  ativo: boolean;
+  documento: string | null;
+  tipo_documento: "CNPJ" | "CPF";
+  ult_nsu: string | null;
+  nsu_atualizado_em: string | null;
+  notas: number;
+  ultima_nota: string | null;
+  ultima_sincronizacao: string | null;
+  ultimo_status: "ok" | "erro" | null;
+  ultimo_detalhe: string | null;
+  ultimas_notas_novas: number | null;
+}
+
+export interface NfeSincronizacao {
+  id: string;
+  certificado: string | null;
+  origem: string;
+  iniciada_em: string;
+  concluida_em: string | null;
+  notas_recebidas: number;
+  notas_novas: number;
+  ult_nsu: string | null;
+  status: string;
+  detalhe: string | null;
+}
+
 export interface NfeCertificado {
   arquivo: string;
   nome: string;

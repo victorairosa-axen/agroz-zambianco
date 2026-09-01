@@ -612,6 +612,74 @@ metadados dos certificados (sem senhas) e o último NSU consultado.
 - **Query:** `certificado?, situacao?, q?, data_inicio?, data_fim?`
 - **Response:** `NfeNotaResponse[]` (sem `xml_resumo`; ordenado por emissão desc)
 
+### `POST /nfe/sincronizar`
+Ingestão das varreduras da SEFAZ feitas pelo coletor. A consulta à distribuição
+DFe exige mTLS com o certificado A1, cuja chave privada não sai da máquina onde
+ele está instalado — por isso a captura roda lá e empurra o resultado para cá.
+
+- **Auth:** header `x-nfe-token` (ou `Authorization: Bearer …`) igual ao secret
+  `NFE_SYNC_TOKEN` do servidor. Sem o secret configurado a rota responde 503.
+- **Body:** `LoteSincronizacao`
+- **Response:** `SincronizacaoResponse`
+
+Idempotente: a chave de acesso é a chave primária, então reenviar o mesmo lote
+não duplica nota — e ainda atualiza a manifestação (ciência/confirmação) das
+que já estavam gravadas. Cada chamada fica registrada em `nfe_sincronizacoes`,
+inclusive quando falha, para o painel mostrar que a captura parou.
+
+```typescript
+interface LoteSincronizacao {
+  certificado: string;        // nome do .pfx, como cadastrado em nfe_certificados
+  ult_nsu?: string | null;    // último NSU da varredura; avança nfe_controle_nsu
+  origem?: string;            // 'coletor' (padrão) | 'manual'
+  notas?: {
+    chave: string;            // 44 dígitos
+    nsu?: string | null;
+    emitente_cnpj?: string | null;
+    emitente_nome?: string | null;
+    valor?: number | null;
+    dh_emissao?: string | null;
+    situacao?: string | null; // cSitNFe
+    xml_resumo?: string | null;
+    ciencia_protocolo?: string | null;
+    ciencia_data?: string | null;
+    confirmacao_protocolo?: string | null;
+    confirmacao_data?: string | null;
+  }[];
+}
+
+interface SincronizacaoResponse {
+  certificado: string;
+  recebidas: number;          // quantas vieram no lote
+  novas: number;              // quantas eram inéditas
+  ult_nsu: string | null;
+  sincronizacao_id: string | null;
+}
+```
+
+O agendamento do coletor (Windows, cron e systemd) está em `scripts/README.md`,
+junto com o script `scripts/sincronizar_nfe.py`.
+
+### `GET /nfe/status`
+Situação da captura por certificado (view `vw_nfe_status_captura`) e as 20
+últimas execuções — alimenta o painel da aba Certificados.
+
+```typescript
+interface StatusCapturaResponse {
+  captura: {
+    certificado: string; nome: string; uf: string | null; ativo: boolean;
+    documento: string | null; tipo_documento: 'CNPJ' | 'CPF';
+    ult_nsu: string | null; nsu_atualizado_em: string | null;
+    notas: number; ultima_nota: string | null;
+    ultima_sincronizacao: string | null;
+    ultimo_status: 'ok' | 'erro' | null;
+    ultimo_detalhe: string | null;
+    ultimas_notas_novas: number | null;
+  }[];
+  execucoes: NfeSincronizacao[];
+}
+```
+
 ### `GET /nfe/certificados`
 - **Response:** `NfeCertificadoResponse[]`
 
