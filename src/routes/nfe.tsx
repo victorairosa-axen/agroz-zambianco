@@ -85,7 +85,7 @@ function NfePage() {
 
   return (
     <div className="space-y-6 pb-12 flex flex-col h-full">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-sidebar-primary/10 flex items-center justify-center">
             <FileText className="w-5 h-5 text-sidebar-primary" />
@@ -102,7 +102,7 @@ function NfePage() {
       </div>
 
       {/* KPIs */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
         {[
           { icone: Files, label: "Notas no filtro", valor: String(kpis.total) },
           {
@@ -138,7 +138,7 @@ function NfePage() {
       )}
 
       <Tabs defaultValue="notas" className="flex-1 flex flex-col min-h-0">
-        <TabsList className="grid w-fit grid-cols-2 mb-4">
+        <TabsList className="grid w-full sm:w-fit grid-cols-2 mb-4">
           <TabsTrigger value="notas" className="gap-2 uppercase font-bold text-[10px] px-8 py-2.5">
             <FileText className="w-3.5 h-3.5" /> Notas Recebidas
           </TabsTrigger>
@@ -157,10 +157,10 @@ function NfePage() {
               value={busca}
               onChange={(e) => setBusca(e.target.value)}
               placeholder="Buscar emitente ou chave de acesso..."
-              className="w-72"
+              className="w-full sm:w-72"
             />
             <Select value={certificado} onValueChange={setCertificado}>
-              <SelectTrigger className="w-64">
+              <SelectTrigger className="w-full sm:w-64">
                 <SelectValue placeholder="Certificado" />
               </SelectTrigger>
               <SelectContent>
@@ -173,7 +173,7 @@ function NfePage() {
               </SelectContent>
             </Select>
             <Select value={situacao} onValueChange={setSituacao}>
-              <SelectTrigger className="w-44">
+              <SelectTrigger className="w-full sm:w-44">
                 <SelectValue placeholder="Situação" />
               </SelectTrigger>
               <SelectContent>
@@ -184,7 +184,7 @@ function NfePage() {
             </Select>
           </div>
 
-          <div className="flex-1 min-h-0 overflow-auto rounded-xl border border-border bg-card">
+          <div className="rolagem-x flex-1 min-h-0 overflow-auto rounded-xl border border-border bg-card">
             {isLoading ? (
               <div className="p-4 space-y-4">
                 <Skeleton className="w-full h-12" />
@@ -196,7 +196,7 @@ function NfePage() {
                 Nenhuma nota encontrada com os filtros atuais.
               </div>
             ) : (
-              <table className="w-full text-sm text-left">
+              <table className="w-full min-w-[880px] text-sm text-left">
                 <thead className="text-xs uppercase tracking-wide text-muted-foreground bg-muted sticky top-0">
                   <tr>
                     <th className="py-3 px-4 font-semibold">Emissão</th>
@@ -273,8 +273,8 @@ function NfePage() {
         </TabsContent>
 
         <TabsContent value="certificados" className="flex-1 min-h-0 mt-0 outline-none">
-          <div className="rounded-xl border border-border bg-card overflow-auto">
-            <table className="w-full text-sm text-left">
+          <div className="rolagem-x rounded-xl border border-border bg-card overflow-auto">
+            <table className="w-full min-w-[880px] text-sm text-left">
               <thead className="text-xs uppercase tracking-wide text-muted-foreground bg-muted">
                 <tr>
                   <th className="py-3 px-4 font-semibold">Titular</th>

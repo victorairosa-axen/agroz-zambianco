@@ -80,7 +80,7 @@ function UsuariosPage() {
 
   return (
     <div className="space-y-6 pb-12 flex flex-col h-full">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-sidebar-primary/10 flex items-center justify-center">
             <ShieldCheck className="w-5 h-5 text-sidebar-primary" />
@@ -109,7 +109,7 @@ function UsuariosPage() {
         </div>
       )}
 
-      <div className="flex-1 min-h-0 overflow-auto rounded-xl border border-border bg-card">
+      <div className="rolagem-x flex-1 min-h-0 overflow-auto rounded-xl border border-border bg-card">
         {isLoading ? (
           <div className="p-4 space-y-4">
             <Skeleton className="w-full h-12" />
@@ -121,7 +121,7 @@ function UsuariosPage() {
             Nenhum usuário cadastrado. Use &quot;Novo Usuário&quot; para criar o primeiro acesso.
           </div>
         ) : (
-          <table className="w-full text-sm text-left">
+          <table className="w-full min-w-[760px] text-sm text-left">
             <thead className="text-xs uppercase tracking-wide text-muted-foreground bg-muted sticky top-0">
               <tr>
                 <th className="py-3 px-4 font-semibold">Nome</th>

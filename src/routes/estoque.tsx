@@ -142,7 +142,7 @@ function EstoquePage() {
 
   return (
     <div className="space-y-6 pb-12 flex flex-col h-[calc(100vh-theme('spacing.16')-48px)]">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold text-foreground tracking-wide">Controle de Insumos</h2>
         <Button
           onClick={() => setModalApropriacao(true)}
@@ -171,7 +171,7 @@ function EstoquePage() {
       )}
 
       <Tabs defaultValue="estoque" className="flex-1 flex flex-col min-h-0">
-        <TabsList className="bg-muted p-1 rounded-xl h-11 mb-4 shrink-0 w-fit">
+        <TabsList className="bg-muted p-1 rounded-xl h-11 mb-4 shrink-0 w-full sm:w-fit">
           <TabsTrigger
             value="estoque"
             className="rounded-lg px-5 data-[state=active]:bg-background data-[state=active]:shadow text-sm font-medium tracking-wide flex items-center gap-2"
@@ -203,7 +203,7 @@ function EstoquePage() {
                   Nenhum insumo no estoque. Valide uma nota fiscal para adicionar itens.
                 </div>
               ) : (
-                <table className="w-full text-sm text-left">
+                <table className="w-full min-w-[720px] text-sm text-left">
                   <thead className="text-xs uppercase tracking-wide text-muted-foreground bg-muted sticky top-0">
                     <tr>
                       <th className="py-3 px-4 font-semibold">Talhão</th>
@@ -285,7 +285,7 @@ function EstoquePage() {
                   talhão.
                 </div>
               ) : (
-                <table className="w-full text-sm text-left">
+                <table className="w-full min-w-[720px] text-sm text-left">
                   <thead className="text-xs uppercase tracking-wide text-muted-foreground bg-muted sticky top-0">
                     <tr>
                       <th className="py-3 px-4 font-semibold">Data</th>

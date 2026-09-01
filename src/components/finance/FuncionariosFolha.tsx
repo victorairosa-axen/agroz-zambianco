@@ -56,8 +56,8 @@ export function FuncionariosFolha() {
   return (
     <div className="bg-card border border-border rounded-xl flex flex-col h-full overflow-hidden">
       {/* Header Actions */}
-      <div className="p-4 border-b border-border flex items-center justify-between bg-muted/20 shrink-0">
-        <div className="flex gap-4">
+      <div className="p-4 border-b border-border flex flex-wrap items-center justify-between gap-3 bg-muted/20 shrink-0">
+        <div className="flex flex-wrap gap-3">
           <Select value={mes} onValueChange={setMes}>
             <SelectTrigger className="w-[120px] bg-background">
               <SelectValue placeholder="Mês" />
@@ -92,7 +92,7 @@ export function FuncionariosFolha() {
       </div>
 
       {/* Table Content */}
-      <div className="flex-1 overflow-auto">
+      <div className="rolagem-x flex-1 overflow-auto">
         {isLoading ? (
           <div className="p-4 space-y-4">
             <Skeleton className="w-full h-12" />
@@ -104,7 +104,7 @@ export function FuncionariosFolha() {
             Nenhuma folha de pagamento gerada para {mes}/{ano}.
           </div>
         ) : (
-          <table className="w-full text-sm text-left">
+          <table className="w-full min-w-[640px] text-sm text-left">
             <thead className="text-xs uppercase tracking-wide text-muted-foreground bg-muted sticky top-0">
               <tr>
                 <th className="py-3 px-4 font-semibold">Funcionário</th>

@@ -42,7 +42,7 @@ const NAV_ITEMS = [
   { name: "Usuários", href: "/usuarios", icon: ShieldCheck },
 ] as const;
 
-export function Sidebar() {
+export function Sidebar({ aoNavegar }: { aoNavegar?: () => void } = {}) {
   const location = useLocation();
   const pathname = location.pathname;
   const abaAtiva =
@@ -51,7 +51,7 @@ export function Sidebar() {
     pathname.startsWith("/producao") && ((location.search as { aba?: string }).aba ?? "geral");
 
   return (
-    <aside className="flex h-full w-64 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
+    <aside className="flex h-full w-full flex-col bg-sidebar">
       <div className="flex h-16 items-center border-b border-sidebar-border px-6">
         <Tractor className="mr-3 h-6 w-6 text-agro-green" />
         <span className="text-lg font-semibold uppercase tracking-wide text-sidebar-foreground">
@@ -67,6 +67,7 @@ export function Sidebar() {
           return (
             <div key={item.name} className="space-y-1">
               <Link
+                onClick={aoNavegar}
                 to={item.href}
                 className={cn(
                   "flex items-center space-x-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
@@ -86,6 +87,7 @@ export function Sidebar() {
                     return (
                       <Link
                         key={sub.aba}
+                        onClick={aoNavegar}
                         to="/financeiro"
                         search={{ aba: sub.aba }}
                         className={cn(
@@ -100,6 +102,7 @@ export function Sidebar() {
                     );
                   })}
                   <Link
+                    onClick={aoNavegar}
                     to="/funcionarios"
                     className={cn(
                       "block rounded-md px-3 py-1.5 text-[13px] transition-colors",
@@ -120,6 +123,7 @@ export function Sidebar() {
                     return (
                       <Link
                         key={sub.aba}
+                        onClick={aoNavegar}
                         to="/producao"
                         search={{ aba: sub.aba }}
                         className={cn(

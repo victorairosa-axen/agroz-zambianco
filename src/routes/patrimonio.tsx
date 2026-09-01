@@ -116,14 +116,14 @@ function PatrimonioPage() {
 
   return (
     <div className="space-y-6 pb-12 flex flex-col h-[calc(100vh-theme('spacing.16')-48px)]">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold text-foreground tracking-wide uppercase">
           Gestão de Patrimônio
         </h2>
       </div>
 
       <Tabs defaultValue="propriedades" className="flex-1 flex flex-col min-h-0">
-        <TabsList className="bg-muted p-1 rounded-xl h-12 mb-4 shrink-0 inline-flex w-fit">
+        <TabsList className="bg-muted p-1 rounded-xl h-12 mb-4 shrink-0 inline-flex w-full sm:w-fit">
           <TabsTrigger
             value="propriedades"
             className="rounded-lg px-6 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow text-sm font-medium tracking-wide flex items-center gap-2"
@@ -140,16 +140,16 @@ function PatrimonioPage() {
 
         <TabsContent
           value="propriedades"
-          className="flex-1 min-h-0 mt-0 outline-none flex gap-6 overflow-hidden"
+          className="flex-1 min-h-0 mt-0 outline-none flex flex-col lg:flex-row gap-4 lg:gap-6 overflow-auto lg:overflow-hidden"
         >
           {/* Map Area */}
-          <div className="flex-1 border border-border rounded-xl overflow-hidden relative bg-muted">
+          <div className="min-h-[280px] flex-1 border border-border rounded-xl overflow-hidden relative bg-muted">
             <FarmMapLazy activeFazendaId={activeFazendaId} />
           </div>
 
           {/* Side Panel */}
           <Card
-            className={`w-80 shrink-0 flex flex-col transition-all duration-300 ${activeFazendaId ? "opacity-100 translate-x-0" : "opacity-0 translate-x-4 pointer-events-none"}`}
+            className={`w-full lg:w-80 shrink-0 flex flex-col transition-all duration-300 ${activeFazendaId ? "opacity-100 translate-x-0" : "opacity-0 translate-x-4 pointer-events-none"}`}
           >
             {selectedFazenda ? (
               <>

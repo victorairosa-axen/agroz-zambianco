@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { apiFetch } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
-import { Plus } from "lucide-react";
+import { Menu, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FazendaFormSheet } from "@/components/patrimonio/FazendaFormSheet";
 import {
@@ -31,7 +31,7 @@ const TITULOS: Record<string, string> = {
   usuarios: "Usuários",
 };
 
-export function TopBar() {
+export function TopBar({ aoAbrirMenu }: { aoAbrirMenu?: () => void } = {}) {
   const { pathname } = useLocation();
   const { activeFazendaId, setActiveFazendaId } = useAppStore();
   const [isFazendaSheetOpen, setIsFazendaSheetOpen] = useState(false);
@@ -52,18 +52,29 @@ export function TopBar() {
   }, [fazendas, activeFazendaId, setActiveFazendaId]);
 
   return (
-    <header className="z-10 flex h-16 shrink-0 items-center justify-between border-b border-border bg-card px-6">
-      <h1 className="text-xl font-semibold text-foreground">{pageTitle}</h1>
+    <header className="z-10 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-3 md:px-6">
+      <div className="flex min-w-0 items-center gap-2">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={aoAbrirMenu}
+          aria-label="Abrir menu"
+          className="lg:hidden"
+        >
+          <Menu className="h-5 w-5" />
+        </Button>
+        <h1 className="truncate text-base font-semibold text-foreground md:text-xl">{pageTitle}</h1>
+      </div>
 
-      <div className="flex items-center space-x-4">
-        <span className="text-sm font-medium uppercase tracking-wide text-muted-foreground">
+      <div className="flex shrink-0 items-center gap-2 md:gap-4">
+        <span className="hidden text-sm font-medium uppercase tracking-wide text-muted-foreground lg:inline">
           Fazenda Ativa
         </span>
         {isLoading ? (
-          <Skeleton className="h-10 w-[200px]" />
+          <Skeleton className="h-10 w-[130px] md:w-[200px]" />
         ) : (
           <Select value={activeFazendaId || ""} onValueChange={(val) => setActiveFazendaId(val)}>
-            <SelectTrigger className="w-[220px] bg-background">
+            <SelectTrigger className="w-[140px] bg-background md:w-[220px]">
               <SelectValue placeholder="Selecione..." />
             </SelectTrigger>
             <SelectContent>
@@ -82,9 +93,10 @@ export function TopBar() {
         <Button
           size="sm"
           onClick={() => setIsFazendaSheetOpen(true)}
-          className="h-9 gap-2 bg-sidebar-primary px-4 text-[10px] font-bold uppercase text-sidebar-primary-foreground shadow-sm"
+          aria-label="Nova fazenda"
+          className="h-9 gap-2 bg-sidebar-primary px-3 text-[10px] font-bold uppercase text-sidebar-primary-foreground shadow-sm md:px-4"
         >
-          <Plus className="h-4 w-4" /> Nova Fazenda
+          <Plus className="h-4 w-4" /> <span className="hidden md:inline">Nova Fazenda</span>
         </Button>
       </div>
 

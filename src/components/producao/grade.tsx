@@ -267,7 +267,7 @@ export function Grade<T>({
 
   return (
     <div style={{ maxHeight: alturaMax, overflow: "auto" }}>
-      <table style={{ width: "100%", fontSize: 12.5, borderCollapse: "collapse" }}>
+      <table style={{ width: "100%", minWidth: 720, fontSize: 12.5, borderCollapse: "collapse" }}>
         <thead>
           <tr>
             {colunas.map((c) => (

@@ -634,8 +634,8 @@ function FinanceiroFluxo() {
 
   return (
     <div
+      className="tela-cheia"
       style={{
-        margin: -24,
         padding: "0 0 48px",
         background: C.fundo,
         minHeight: "100%",
@@ -650,7 +650,7 @@ function FinanceiroFluxo() {
           justifyContent: "space-between",
           gap: 20,
           flexWrap: "wrap",
-          padding: "18px 28px",
+          padding: "16px clamp(14px, 3vw, 28px)",
           background: "#fff",
           borderBottom: `1px solid ${C.borda}`,
         }}
@@ -715,7 +715,7 @@ function FinanceiroFluxo() {
         style={{
           display: "flex",
           gap: 4,
-          padding: "0 28px",
+          padding: "0 clamp(10px, 3vw, 28px)",
           background: "#fff",
           borderBottom: `1px solid ${C.borda}`,
           overflowX: "auto",
@@ -754,7 +754,14 @@ function FinanceiroFluxo() {
         </span>
       </div>
 
-      <div style={{ padding: "24px 28px 0", display: "flex", flexDirection: "column", gap: 20 }}>
+      <div
+        style={{
+          padding: "18px clamp(14px, 3vw, 28px) 0",
+          display: "flex",
+          flexDirection: "column",
+          gap: 20,
+        }}
+      >
         {/* filtros */}
         <div
           style={{
@@ -851,11 +858,8 @@ function FinanceiroFluxo() {
             </div>
 
             <div
-              style={{
-                display: "grid",
-                gridTemplateColumns: "minmax(0,1.55fr) minmax(0,1fr)",
-                gap: 18,
-              }}
+              className="grid-resp-2"
+              style={{ "--colunas": "minmax(0,1.55fr) minmax(0,1fr)" } as React.CSSProperties}
             >
               <div style={{ ...cardStyle, padding: "18px 20px 14px" }}>
                 <div
@@ -1023,7 +1027,7 @@ function FinanceiroFluxo() {
                   Base: planilha CONTAS {D?.ano ?? ANO_REF}
                 </span>
               </div>
-              <div style={{ overflowX: "auto" }}>
+              <div className="rolagem-x" style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", fontSize: 12.5, borderCollapse: "collapse" }}>
                   <thead>
                     <tr style={{ background: C.campo }}>
@@ -1796,7 +1800,7 @@ function FinanceiroFluxo() {
                   Orçado ano R$ {fmt(totalAnoPagar)}
                 </span>
               </div>
-              <div style={{ overflowX: "auto" }}>
+              <div className="rolagem-x" style={{ overflowX: "auto" }}>
                 <table style={{ width: "100%", fontSize: 12.5, borderCollapse: "collapse" }}>
                   <thead>
                     <tr style={{ background: C.campo }}>
@@ -2223,11 +2227,8 @@ function FinanceiroFluxo() {
         {/* ============ NOTAS FISCAIS ============ */}
         {aba === "notas" && (
           <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "minmax(0,0.9fr) minmax(0,1.4fr)",
-              gap: 18,
-            }}
+            className="grid-resp-2"
+            style={{ "--colunas": "minmax(0,0.9fr) minmax(0,1.4fr)" } as React.CSSProperties}
           >
             <div style={{ ...cardStyle, padding: 20, overflow: "visible" }}>
               <h2 style={h2Style}>Notas fiscais</h2>
@@ -2317,11 +2318,8 @@ function FinanceiroFluxo() {
         {/* ============ IMPORTAÇÕES ============ */}
         {aba === "import" && (
           <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "minmax(0,1.1fr) minmax(0,1fr)",
-              gap: 18,
-            }}
+            className="grid-resp-2"
+            style={{ "--colunas": "minmax(0,1.1fr) minmax(0,1fr)" } as React.CSSProperties}
           >
             <div style={{ ...cardStyle, padding: 20, overflow: "visible" }}>
               <h2 style={h2Style}>Importar arquivo</h2>

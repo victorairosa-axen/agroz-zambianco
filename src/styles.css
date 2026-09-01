@@ -124,3 +124,59 @@
     -webkit-font-smoothing: antialiased;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Utilitários responsivos das telas densas (Financeiro e Produção)
+
+   Essas telas são desenhadas com estilo inline no padrão da planilha de
+   origem; as classes abaixo dão a elas o comportamento de coluna única no
+   celular sem espalhar media query por dezenas de blocos. */
+
+/* Painel full-bleed: anula o padding do <main> (p-4 no mobile, p-6 no desktop) */
+.tela-cheia {
+  margin: -16px;
+}
+
+/* Duas colunas que viram uma no celular/tablet estreito */
+.grid-resp-2 {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Lista lateral + conteúdo (orçamento por gleba, extrato) */
+.grid-resp-lateral {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+/* Qualquer tabela larga rola sozinha em vez de esticar a página */
+.rolagem-x {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (min-width: 768px) {
+  .tela-cheia {
+    margin: -24px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .grid-resp-2 {
+    grid-template-columns: var(--colunas, minmax(0, 1fr) minmax(0, 1fr));
+  }
+  .grid-resp-lateral {
+    grid-template-columns: minmax(210px, 280px) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* Alvos de toque confortáveis no celular (linhas de grade e botões de aba) */
+@media (max-width: 767px) {
+  .toque-confortavel button,
+  .toque-confortavel a {
+    min-height: 40px;
+  }
+}

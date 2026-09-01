@@ -7,13 +7,14 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopBar } from "@/components/layout/TopBar";
 import { Toaster } from "@/components/ui/sonner";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 
 function NotFoundComponent() {
   return (
@@ -119,14 +120,26 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  // No celular o menu vira gaveta; a partir de lg ele fica fixo à esquerda.
+  const [menuAberto, setMenuAberto] = useState(false);
 
   return (
     <QueryClientProvider client={queryClient}>
       <div className="flex h-screen overflow-hidden bg-background font-sans text-foreground">
-        <Sidebar />
+        <div className="hidden w-64 shrink-0 border-r border-sidebar-border lg:block">
+          <Sidebar />
+        </div>
+
+        <Sheet open={menuAberto} onOpenChange={setMenuAberto}>
+          <SheetContent side="left" className="w-72 border-sidebar-border bg-sidebar p-0">
+            <SheetTitle className="sr-only">Menu de navegação</SheetTitle>
+            <Sidebar aoNavegar={() => setMenuAberto(false)} />
+          </SheetContent>
+        </Sheet>
+
         <div className="flex min-w-0 flex-1 flex-col">
-          <TopBar />
-          <main className="flex-1 overflow-y-auto bg-background p-6">
+          <TopBar aoAbrirMenu={() => setMenuAberto(true)} />
+          <main className="flex-1 overflow-y-auto bg-background p-4 md:p-6">
             {/* Rotas filhas renderizam aqui */}
             <Outlet />
           </main>
