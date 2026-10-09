@@ -954,6 +954,7 @@ export type Database = {
           created_at: string
           id: string
           nome: string
+          observacoes: string | null
           preco_unitario: number | null
           unidade_medida: string
         }
@@ -962,6 +963,7 @@ export type Database = {
           created_at?: string
           id?: string
           nome: string
+          observacoes?: string | null
           preco_unitario?: number | null
           unidade_medida?: string
         }
@@ -970,6 +972,7 @@ export type Database = {
           created_at?: string
           id?: string
           nome?: string
+          observacoes?: string | null
           preco_unitario?: number | null
           unidade_medida?: string
         }
@@ -1188,6 +1191,44 @@ export type Database = {
             columns: ["nota_fiscal_id"]
             isOneToOne: false
             referencedRelation: "notas_fiscais"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      manutencao_anexos: {
+        Row: {
+          caminho: string
+          created_at: string
+          id: string
+          manutencao_id: string
+          nome_arquivo: string
+          tamanho_bytes: number | null
+          tipo_mime: string | null
+        }
+        Insert: {
+          caminho: string
+          created_at?: string
+          id?: string
+          manutencao_id: string
+          nome_arquivo: string
+          tamanho_bytes?: number | null
+          tipo_mime?: string | null
+        }
+        Update: {
+          caminho?: string
+          created_at?: string
+          id?: string
+          manutencao_id?: string
+          nome_arquivo?: string
+          tamanho_bytes?: number | null
+          tipo_mime?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manutencao_anexos_manutencao_id_fkey"
+            columns: ["manutencao_id"]
+            isOneToOne: false
+            referencedRelation: "manutencoes"
             referencedColumns: ["id"]
           },
         ]
