@@ -3,7 +3,7 @@ import useSWR from "swr";
 import { Plus, Edit2, Trash2, Loader2, AlertCircle } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useEffectiveFazendaId } from "@/lib/store";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, hojeISO } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,6 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { AnexosManutencao, enviarAnexo } from "./AnexosManutencao";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type Chaves =
@@ -30,7 +31,7 @@ type Chaves =
 export type Registro = { id: string } & { [K in Chaves]?: any };
 type Form = { [K in Chaves]?: string };
 type Opcao = { value: string; label: string };
-type MaquinaLite = { id: string; nome: string; tipo: string; fazenda_id: string };
+type MaquinaLite = { id: string; nome: string; tipo: string; fazenda_id: string; combustivel_padrao?: string | null };
 
 type Campo = {
   nome: Chaves;
@@ -45,7 +46,7 @@ type Campo = {
 export type RecursoFrota = "abastecimentos" | "manutencoes" | "compras-combustivel" | "compras-insumos";
 
 const VEICULOS = ["Caminhão", "Utilitário"];
-const COMBUSTIVEIS: Opcao[] = ["Diesel S10", "Diesel S500", "Gasolina", "Etanol", "Arla 32"].map((v) => ({ value: v, label: v }));
+const COMBUSTIVEIS: Opcao[] = ["Diesel S10", "Diesel S500", "Gasolina", "Etanol", "Arla 32", "Outro"].map((v) => ({ value: v, label: v }));
 const TIPOS_MANUT: Opcao[] = [
   { value: "preventiva", label: "Preventiva" },
   { value: "corretiva", label: "Corretiva" },
@@ -60,7 +61,7 @@ const CAT_INSUMO: Opcao[] = [
   { value: "outros", label: "Outros" },
 ];
 
-const hoje = () => new Date().toISOString().slice(0, 10);
+const hoje = hojeISO;
 
 function camposDe(recurso: RecursoFrota, escopo: "veiculos" | "nao_veiculos" | "maquinas"): Campo[] {
   switch (recurso) {
@@ -91,7 +92,7 @@ function camposDe(recurso: RecursoFrota, escopo: "veiculos" | "nao_veiculos" | "
         { nome: "valor_mao_obra", rotulo: "Mão de obra (R$)", tipo: "number", passo: "0.01" },
         { nome: "km", rotulo: "KM", tipo: "number", passo: "1" },
         { nome: "horimetro", rotulo: "Horímetro (h)", tipo: "number", passo: "0.1" },
-        { nome: "anexo_url", rotulo: "Link do documento/anexo", tipo: "text", largo: true },
+        { nome: "anexo_url", rotulo: "Link externo do documento (opcional)", tipo: "text", largo: true },
         { nome: "observacoes", rotulo: "Observações", tipo: "textarea", largo: true },
       ];
     case "compras-combustivel":
@@ -153,6 +154,7 @@ export function RegistrosFrota({ recurso, titulo, escopo = "maquinas", maquinaId
   const [form, setForm] = useState<Form>({});
   const [flags, setFlags] = useState({ financeiro: true, estoque: true });
   const [salvando, setSalvando] = useState(false);
+  const [pendentes, setPendentes] = useState<File[]>([]);
   const [erro, setErro] = useState<string | null>(null);
 
   const campos = camposDe(recurso, escopo);
@@ -189,16 +191,32 @@ export function RegistrosFrota({ recurso, titulo, escopo = "maquinas", maquinaId
       if (recurso === "compras-insumos") f.categoria = "oleo_lubrificante";
       if (fazendaId && "fazenda_id" in f) f.fazenda_id = fazendaId;
       if (maquinaId && "maquina_id" in f) f.maquina_id = maquinaId;
+      if (recurso === "abastecimentos" && f.maquina_id) {
+        const cp = combPadrao(f.maquina_id);
+        if (cp) f.combustivel = cp;
+      }
     }
     setForm(f);
     setFlags({ financeiro: true, estoque: true });
+    setPendentes([]);
     setErro(null);
     setAberto(true);
+  };
+
+  // "Flex" é tipo de motor, não combustível de abastecimento: sugere gasolina.
+  const combPadrao = (id: string) => {
+    const c = maqMap.get(id)?.combustivel_padrao;
+    if (!c) return null;
+    return c === "Flex" ? "Gasolina" : c;
   };
 
   const set = (k: Chaves, v: string) => {
     setForm((f) => {
       const n: Form = { ...f, [k]: v };
+      if (k === "maquina_id" && recurso === "abastecimentos" && !editando) {
+        const cp = combPadrao(v);
+        if (cp) n.combustivel = cp;
+      }
       if (k === "insumo_id" && !f.unidade_medida) {
         n.unidade_medida = insumos?.find((i) => i.id === v)?.unidade_medida ?? "";
       }
@@ -217,10 +235,24 @@ export function RegistrosFrota({ recurso, titulo, escopo = "maquinas", maquinaId
         payload["gerar_financeiro"] = flags.financeiro;
         payload["gerar_estoque"] = flags.estoque;
       }
-      await apiFetch(editando ? `/frota/${recurso}/${editando.id}` : `/frota/${recurso}`, {
+      const salvo = await apiFetch<{ id: string }>(editando ? `/frota/${recurso}/${editando.id}` : `/frota/${recurso}`, {
         method: editando ? "PATCH" : "POST",
         body: JSON.stringify(payload),
       });
+      if (recurso === "manutencoes" && pendentes.length) {
+        // Registro já salvo: falha no envio não perde os dados; o usuário pode reenviar editando.
+        if (!editando) setEditando({ ...(salvo as Registro) });
+        const falhas: string[] = [];
+        for (const f of pendentes) {
+          try { await enviarAnexo(salvo.id, f); } catch (e) { falhas.push(`${f.name}: ${e instanceof Error ? e.message : "falha"}`); }
+        }
+        setPendentes([]);
+        if (falhas.length) {
+          await mutate();
+          setErro(`Manutenção salva, mas houve falha em anexos: ${falhas.join("; ")}`);
+          return;
+        }
+      }
       await mutate();
       setAberto(false);
     } catch (err) {
@@ -362,6 +394,9 @@ export function RegistrosFrota({ recurso, titulo, escopo = "maquinas", maquinaId
                   )}
                 </div>
               ))}
+              {recurso === "manutencoes" && (
+                <AnexosManutencao manutencaoId={editando?.id ?? null} pendentes={pendentes} onPendentes={setPendentes} />
+              )}
             </div>
 
             <div className="rounded-lg bg-muted p-3 flex items-center justify-between">

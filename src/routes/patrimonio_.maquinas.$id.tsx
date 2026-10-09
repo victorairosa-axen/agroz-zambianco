@@ -2,7 +2,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import useSWR from "swr";
 import { apiFetch } from "@/lib/api";
 import type { Maquina } from "@/types";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, parseDataLocal } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft, Gauge, TrendingDown, Plus, History } from "lucide-react";
@@ -68,9 +68,9 @@ function MaquinaDetailPage() {
 
   // KM chart data
   const kmChartData = (historico || [])
-    .sort((a, b) => new Date(a.data_registro).getTime() - new Date(b.data_registro).getTime())
+    .sort((a, b) => parseDataLocal(a.data_registro).getTime() - parseDataLocal(b.data_registro).getTime())
     .map((h) => ({
-      data: new Date(h.data_registro).toLocaleDateString("pt-BR", {
+      data: parseDataLocal(h.data_registro).toLocaleDateString("pt-BR", {
         day: "2-digit",
         month: "short",
       }),
@@ -79,7 +79,7 @@ function MaquinaDetailPage() {
 
   // Valor estimado ao longo do tempo (depreciação baseada no km de cada registro)
   const valorChartData = (historico || [])
-    .sort((a, b) => new Date(a.data_registro).getTime() - new Date(b.data_registro).getTime())
+    .sort((a, b) => parseDataLocal(a.data_registro).getTime() - parseDataLocal(b.data_registro).getTime())
     .map((h) => {
       const depFactor =
         maquina.depreciacao_intervalo_km > 0
@@ -89,7 +89,7 @@ function MaquinaDetailPage() {
             )
           : 1;
       return {
-        data: new Date(h.data_registro).toLocaleDateString("pt-BR", {
+        data: parseDataLocal(h.data_registro).toLocaleDateString("pt-BR", {
           day: "2-digit",
           month: "short",
         }),
@@ -252,7 +252,7 @@ function MaquinaDetailPage() {
                 {(historico || [])
                   .sort(
                     (a, b) =>
-                      new Date(b.data_registro).getTime() - new Date(a.data_registro).getTime(),
+                      parseDataLocal(b.data_registro).getTime() - parseDataLocal(a.data_registro).getTime(),
                   )
                   .map((h) => (
                     <tr
@@ -260,7 +260,7 @@ function MaquinaDetailPage() {
                       className="border-b border-border hover:bg-muted/30 transition-colors"
                     >
                       <td className="py-3 px-4 font-mono text-muted-foreground">
-                        {new Date(h.data_registro).toLocaleDateString("pt-BR")}
+                        {parseDataLocal(h.data_registro).toLocaleDateString("pt-BR")}
                       </td>
                       <td className="py-3 px-4 text-right font-mono font-medium text-foreground">
                         {h.km_registrado.toLocaleString("pt-BR")} km

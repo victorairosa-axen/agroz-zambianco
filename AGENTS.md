@@ -12,3 +12,5 @@
 ## Architecture rules
 - Fleet/machine operations (abastecimentos, manutencoes, compras_combustivel, compras_insumos) live in `src/lib/frota.server.ts` behind `/api/frota/*`; each record owns at most one `lancamentos_financeiros` row (via `lancamento_financeiro_id` + `ref_externa`) and insumo purchases post stock entries — why: a single path keeps Financeiro/Estoque in sync without duplicate entries.
 - Vehicles are `maquinas` rows of type Caminhão/Utilitário; KM and horímetro histories coexist — why: no parallel vehicle registry.
+- Date-only fields ("AAAA-MM-DD") are parsed/formatted only via `parseDataLocal`/`formatDate`/`formatDataBR`/`hojeISO` in `src/lib/utils.ts` — why: `new Date("AAAA-MM-DD")` is UTC midnight and shows the previous day in Brazil.
+- Maintenance attachments live in the private `manutencao-anexos` bucket + `manutencao_anexos` table, accessed only through `/api/frota/manutencoes/$id/anexos` and `/api/frota/anexos/$id` with signed URLs — why: files stay private and are tied to one maintenance record.

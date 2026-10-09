@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { apiFetch } from "@/lib/api";
+import { hojeISO } from "@/lib/utils";
 import { Funcionario } from "@/types";
 import { useAppStore } from "@/lib/store";
 import { AlertCircle, Loader2 } from "lucide-react";
@@ -52,7 +53,7 @@ export function FuncionarioFormDialog({
   const [cpf, setCpf] = useState("");
   const [cargo, setCargo] = useState("");
   const [salarioBase, setSalarioBase] = useState("");
-  const [dataAdmissao, setDataAdmissao] = useState(new Date().toISOString().split("T")[0]);
+  const [dataAdmissao, setDataAdmissao] = useState(hojeISO());
 
   useEffect(() => {
     if (funcionario) {
@@ -66,7 +67,7 @@ export function FuncionarioFormDialog({
       setCpf("");
       setCargo("");
       setSalarioBase("");
-      setDataAdmissao(new Date().toISOString().split("T")[0]);
+      setDataAdmissao(hojeISO());
     }
     setError(null);
   }, [funcionario, isOpen]);

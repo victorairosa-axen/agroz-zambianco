@@ -43,6 +43,10 @@ export const Route = createFileRoute("/api/frota/$recurso/$id")({
           const atual = ok(await sb.from(tabela).select("*").eq("id", params.id).maybeSingle());
           if (!atual) throw new ApiError(404, "Registro não encontrado");
           if (params.recurso === "compras-insumos") await estornarEstoque(sb, atual);
+          if (params.recurso === "manutencoes") {
+            const anexos = ok(await sb.from("manutencao_anexos").select("caminho").eq("manutencao_id", params.id));
+            if (anexos.length) await sb.storage.from("manutencao-anexos").remove(anexos.map((a) => a.caminho as string));
+          }
           ok(await sb.from(tabela).delete().eq("id", params.id));
           await removerFinanceiro(sb, atual);
           return new Response(null, { status: 204 });
