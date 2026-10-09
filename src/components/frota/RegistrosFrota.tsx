@@ -20,12 +20,20 @@ import {
 } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
-export type Registro = Record<string, unknown> & { id: string };
+type Chaves =
+  | "maquina_id" | "fazenda_id" | "insumo_id" | "data" | "combustivel" | "origem" | "tipo" | "categoria"
+  | "fornecedor" | "litros" | "preco_litro" | "km" | "horimetro" | "motorista" | "observacoes"
+  | "descricao" | "pecas" | "valor_pecas" | "valor_mao_obra" | "anexo_url" | "documento"
+  | "quantidade" | "unidade_medida" | "valor_unitario" | "valor_total" | "lancamento_financeiro_id"
+  | "maquina" | "insumo";
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Registro = { id: string } & { [K in Chaves]?: any };
+type Form = { [K in Chaves]?: string };
 type Opcao = { value: string; label: string };
 type MaquinaLite = { id: string; nome: string; tipo: string; fazenda_id: string };
 
 type Campo = {
-  nome: string;
+  nome: Chaves;
   rotulo: string;
   tipo: "text" | "number" | "date" | "select" | "textarea";
   opcoes?: Opcao[] | "maquinas" | "veiculos" | "nao_veiculos" | "fazendas" | "insumos";
@@ -113,7 +121,7 @@ function camposDe(recurso: RecursoFrota, escopo: "veiculos" | "nao_veiculos" | "
   }
 }
 
-function totalCalculado(recurso: RecursoFrota, f: Record<string, string>) {
+function totalCalculado(recurso: RecursoFrota, f: Form) {
   const n = (k: string) => Number(f[k] || 0);
   if (recurso === "manutencoes") return n("valor_pecas") + n("valor_mao_obra");
   if (recurso === "compras-insumos") return n("quantidade") * n("valor_unitario");
@@ -142,7 +150,7 @@ export function RegistrosFrota({ recurso, titulo, escopo = "maquinas", maquinaId
 
   const [aberto, setAberto] = useState(false);
   const [editando, setEditando] = useState<Registro | null>(null);
-  const [form, setForm] = useState<Record<string, string>>({});
+  const [form, setForm] = useState<Form>({});
   const [flags, setFlags] = useState({ financeiro: true, estoque: true });
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
@@ -171,7 +179,7 @@ export function RegistrosFrota({ recurso, titulo, escopo = "maquinas", maquinaId
 
   const abrir = (r: Registro | null) => {
     setEditando(r);
-    const f: Record<string, string> = {};
+    const f: Form = {};
     for (const c of campos) f[c.nome] = r?.[c.nome] != null ? String(r[c.nome]) : "";
     if (!r) {
       f.data = hoje();
@@ -188,7 +196,7 @@ export function RegistrosFrota({ recurso, titulo, escopo = "maquinas", maquinaId
     setAberto(true);
   };
 
-  const set = (k: string, v: string) => {
+  const set = (k: Chaves, v: string) => {
     setForm((f) => {
       const n = { ...f, [k]: v };
       if (k === "insumo_id" && !f.unidade_medida) {
@@ -206,8 +214,8 @@ export function RegistrosFrota({ recurso, titulo, escopo = "maquinas", maquinaId
       const payload: Record<string, unknown> = {};
       for (const c of campos) payload[c.nome] = form[c.nome] === "" ? null : form[c.nome];
       if (!editando) {
-        payload.gerar_financeiro = flags.financeiro;
-        payload.gerar_estoque = flags.estoque;
+        payload["gerar_financeiro"] = flags.financeiro;
+        payload["gerar_estoque"] = flags.estoque;
       }
       await apiFetch(editando ? `/frota/${recurso}/${editando.id}` : `/frota/${recurso}`, {
         method: editando ? "PATCH" : "POST",

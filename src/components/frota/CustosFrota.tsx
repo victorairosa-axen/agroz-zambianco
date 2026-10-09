@@ -114,7 +114,7 @@ export function CustosFrota() {
                   <YAxis fontSize={11} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
                   <Tooltip formatter={(v: number) => formatCurrency(v)} />
                   <Legend />
-                  {Object.keys(CATS).map((k) => <Bar key={k} dataKey={k} name={CATS[k]} stackId="a" fill={CORES[k]} />)}
+                  {Object.keys(CATS).map((k) => <Bar key={k} dataKey={k} name={CATS[k] ?? k} stackId="a" fill={CORES[k] ?? "var(--chart-1)"} />)}
                 </BarChart>
               </ResponsiveContainer>
             )}
