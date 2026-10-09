@@ -2,7 +2,22 @@ import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { FarmMapLazy } from "@/components/maps/FarmMapLazy";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users, Plus, Edit2, Trash2, MapPin, Layers } from "lucide-react";
+import {
+  Users,
+  Plus,
+  Edit2,
+  Trash2,
+  MapPin,
+  Layers,
+  Wrench,
+  Fuel,
+  Gauge,
+  ShoppingCart,
+  BarChart3,
+} from "lucide-react";
+import { RegistrosFrota } from "@/components/frota/RegistrosFrota";
+import { HorimetroPainel } from "@/components/frota/HorimetroPainel";
+import { CustosFrota } from "@/components/frota/CustosFrota";
 import { useAppStore, isAllFazendas } from "@/lib/store";
 import { MaquinasGrid } from "@/components/patrimonio/MaquinasGrid";
 import { Button } from "@/components/ui/button";
@@ -123,19 +138,24 @@ function PatrimonioPage() {
       </div>
 
       <Tabs defaultValue="propriedades" className="flex-1 flex flex-col min-h-0">
-        <TabsList className="bg-muted p-1 rounded-xl h-12 mb-4 shrink-0 inline-flex w-full sm:w-fit">
-          <TabsTrigger
-            value="propriedades"
-            className="rounded-lg px-6 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow text-sm font-medium tracking-wide flex items-center gap-2"
-          >
-            <Layers className="w-4 h-4" /> Propriedades
-          </TabsTrigger>
-          <TabsTrigger
-            value="maquinas"
-            className="rounded-lg px-6 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow text-sm font-medium tracking-wide flex items-center gap-2"
-          >
-            <Users className="w-4 h-4" /> Máquinas e Equipamentos
-          </TabsTrigger>
+        <TabsList className="bg-muted p-1 rounded-xl h-auto min-h-12 mb-4 shrink-0 flex flex-wrap justify-start w-full sm:w-fit">
+          {[
+            { v: "propriedades", rot: "Fazendas e Talhões", Icon: Layers },
+            { v: "maquinas", rot: "Máquinas e Equipamentos", Icon: Users },
+            { v: "manutencao", rot: "Histórico/Manutenção", Icon: Wrench },
+            { v: "abastecimentos", rot: "Abastecimentos", Icon: Fuel },
+            { v: "horimetro", rot: "Horímetro", Icon: Gauge },
+            { v: "compras", rot: "Compras", Icon: ShoppingCart },
+            { v: "custos", rot: "Custos", Icon: BarChart3 },
+          ].map(({ v, rot, Icon }) => (
+            <TabsTrigger
+              key={v}
+              value={v}
+              className="rounded-lg px-4 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow text-sm font-medium tracking-wide flex items-center gap-2"
+            >
+              <Icon className="w-4 h-4" /> {rot}
+            </TabsTrigger>
+          ))}
         </TabsList>
 
         <TabsContent
@@ -287,6 +307,23 @@ function PatrimonioPage() {
             </div>
             <MaquinasGrid />
           </div>
+        </TabsContent>
+        <TabsContent value="abastecimentos" className="flex-1 min-h-0 mt-0 outline-none overflow-y-auto space-y-8">
+          <RegistrosFrota recurso="abastecimentos" escopo="veiculos" titulo="Abastecimento de veículos" />
+          <RegistrosFrota recurso="abastecimentos" escopo="nao_veiculos" titulo="Combustível por máquina" />
+        </TabsContent>
+        <TabsContent value="manutencao" className="flex-1 min-h-0 mt-0 outline-none overflow-y-auto">
+          <RegistrosFrota recurso="manutencoes" titulo="Histórico de manutenção" />
+        </TabsContent>
+        <TabsContent value="horimetro" className="flex-1 min-h-0 mt-0 outline-none overflow-y-auto">
+          <HorimetroPainel />
+        </TabsContent>
+        <TabsContent value="compras" className="flex-1 min-h-0 mt-0 outline-none overflow-y-auto space-y-8">
+          <RegistrosFrota recurso="compras-combustivel" titulo="Compras de diesel e combustível" />
+          <RegistrosFrota recurso="compras-insumos" titulo="Compras de óleos, lubrificantes e insumos" />
+        </TabsContent>
+        <TabsContent value="custos" className="flex-1 min-h-0 mt-0 outline-none overflow-y-auto">
+          <CustosFrota />
         </TabsContent>
       </Tabs>
 

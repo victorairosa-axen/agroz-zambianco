@@ -189,6 +189,15 @@ export interface Maquina {
   km_atual: number;
   depreciacao_percentual: number;
   depreciacao_intervalo_km: number;
+  patrimonio?: string | null;
+  marca?: string | null;
+  modelo?: string | null;
+  placa?: string | null;
+  ano_fabricacao?: number | null;
+  ativo?: boolean;
+  horimetro_atual?: number;
+  combustivel_padrao?: string | null;
+  observacoes?: string | null;
 }
 
 export interface Funcionario {

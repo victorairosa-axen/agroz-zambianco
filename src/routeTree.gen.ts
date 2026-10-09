@@ -41,6 +41,8 @@ import { Route as ApiFinanceiroCategoriasDespesaRouteImport } from './routes/api
 import { Route as ApiFinanceiroContasPagarRouteImport } from './routes/api.financeiro.contas-pagar'
 import { Route as ApiFinanceiroContasReceberRouteImport } from './routes/api.financeiro.contas-receber'
 import { Route as ApiFinanceiroLancamentosRouteImport } from './routes/api.financeiro.lancamentos'
+import { Route as ApiFrotaRecursoRouteImport } from './routes/api.frota.$recurso'
+import { Route as ApiFrotaRelatorioRouteImport } from './routes/api.frota.relatorio'
 import { Route as ApiFuncionariosIdRouteImport } from './routes/api.funcionarios.$id'
 import { Route as ApiFuncionariosFolhaRouteImport } from './routes/api.funcionarios.folha'
 import { Route as ApiInsumosIdRouteImport } from './routes/api.insumos.$id'
@@ -66,6 +68,7 @@ import { Route as ApiFinanceiroFluxoImportarRouteImport } from './routes/api.fin
 import { Route as ApiFinanceiroFluxoPrevisaoRouteImport } from './routes/api.financeiro.fluxo.previsao'
 import { Route as ApiFinanceiroNotasFiscaisIdRouteImport } from './routes/api.financeiro.notas-fiscais.$id'
 import { Route as ApiFinanceiroNotasFiscaisUploadRouteImport } from './routes/api.financeiro.notas-fiscais.upload'
+import { Route as ApiFrotaRecursoIdRouteImport } from './routes/api.frota.$recurso.$id'
 import { Route as ApiFuncionariosFolhaGerarRouteImport } from './routes/api.funcionarios.folha.gerar'
 import { Route as ApiPatrimonioMaquinasIdRouteImport } from './routes/api.patrimonio.maquinas.$id'
 import { Route as ApiProducaoAplicacoesIdRouteImport } from './routes/api.producao.aplicacoes.$id'
@@ -78,6 +81,7 @@ import { Route as ApiFinanceiroFluxoExtratoIdRouteImport } from './routes/api.fi
 import { Route as ApiFinanceiroLancamentosIdBaixarRouteImport } from './routes/api.financeiro.lancamentos.$id.baixar'
 import { Route as ApiFinanceiroNotasFiscaisIdValidarRouteImport } from './routes/api.financeiro.notas-fiscais.$id.validar'
 import { Route as ApiPatrimonioMaquinasIdHistoricoRouteImport } from './routes/api.patrimonio.maquinas.$id.historico'
+import { Route as ApiPatrimonioMaquinasIdHorimetroRouteImport } from './routes/api.patrimonio.maquinas.$id.horimetro'
 import { Route as ApiPatrimonioMaquinasIdRegistrarKmRouteImport } from './routes/api.patrimonio.maquinas.$id.registrar-km'
 import { Route as ApiProducaoSafrasIdCronogramaRouteImport } from './routes/api.producao.safras.$id.cronograma'
 import { Route as ApiProducaoSafrasIdDadosRouteImport } from './routes/api.producao.safras.$id.dados'
@@ -250,6 +254,16 @@ const ApiFinanceiroLancamentosRoute =
     path: '/api/financeiro/lancamentos',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiFrotaRecursoRoute = ApiFrotaRecursoRouteImport.update({
+  id: '/api/frota/$recurso',
+  path: '/api/frota/$recurso',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiFrotaRelatorioRoute = ApiFrotaRelatorioRouteImport.update({
+  id: '/api/frota/relatorio',
+  path: '/api/frota/relatorio',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiFuncionariosIdRoute = ApiFuncionariosIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -382,6 +396,11 @@ const ApiFinanceiroNotasFiscaisUploadRoute =
     path: '/api/financeiro/notas-fiscais/upload',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiFrotaRecursoIdRoute = ApiFrotaRecursoIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiFrotaRecursoRoute,
+} as any)
 const ApiFuncionariosFolhaGerarRoute =
   ApiFuncionariosFolhaGerarRouteImport.update({
     id: '/gerar',
@@ -448,6 +467,12 @@ const ApiPatrimonioMaquinasIdHistoricoRoute =
     path: '/historico',
     getParentRoute: () => ApiPatrimonioMaquinasIdRoute,
   } as any)
+const ApiPatrimonioMaquinasIdHorimetroRoute =
+  ApiPatrimonioMaquinasIdHorimetroRouteImport.update({
+    id: '/horimetro',
+    path: '/horimetro',
+    getParentRoute: () => ApiPatrimonioMaquinasIdRoute,
+  } as any)
 const ApiPatrimonioMaquinasIdRegistrarKmRoute =
   ApiPatrimonioMaquinasIdRegistrarKmRouteImport.update({
     id: '/registrar-km',
@@ -506,6 +531,8 @@ export interface FileRoutesByFullPath {
   '/api/financeiro/contas-pagar': typeof ApiFinanceiroContasPagarRoute
   '/api/financeiro/contas-receber': typeof ApiFinanceiroContasReceberRoute
   '/api/financeiro/lancamentos': typeof ApiFinanceiroLancamentosRouteWithChildren
+  '/api/frota/$recurso': typeof ApiFrotaRecursoRouteWithChildren
+  '/api/frota/relatorio': typeof ApiFrotaRelatorioRoute
   '/api/funcionarios/$id': typeof ApiFuncionariosIdRoute
   '/api/funcionarios/folha': typeof ApiFuncionariosFolhaRouteWithChildren
   '/api/insumos/$id': typeof ApiInsumosIdRoute
@@ -531,6 +558,7 @@ export interface FileRoutesByFullPath {
   '/api/financeiro/fluxo/previsao': typeof ApiFinanceiroFluxoPrevisaoRoute
   '/api/financeiro/notas-fiscais/$id': typeof ApiFinanceiroNotasFiscaisIdRouteWithChildren
   '/api/financeiro/notas-fiscais/upload': typeof ApiFinanceiroNotasFiscaisUploadRoute
+  '/api/frota/$recurso/$id': typeof ApiFrotaRecursoIdRoute
   '/api/funcionarios/folha/gerar': typeof ApiFuncionariosFolhaGerarRoute
   '/api/patrimonio/maquinas/$id': typeof ApiPatrimonioMaquinasIdRouteWithChildren
   '/api/producao/aplicacoes/$id': typeof ApiProducaoAplicacoesIdRoute
@@ -543,6 +571,7 @@ export interface FileRoutesByFullPath {
   '/api/financeiro/lancamentos/$id/baixar': typeof ApiFinanceiroLancamentosIdBaixarRoute
   '/api/financeiro/notas-fiscais/$id/validar': typeof ApiFinanceiroNotasFiscaisIdValidarRoute
   '/api/patrimonio/maquinas/$id/historico': typeof ApiPatrimonioMaquinasIdHistoricoRoute
+  '/api/patrimonio/maquinas/$id/horimetro': typeof ApiPatrimonioMaquinasIdHorimetroRoute
   '/api/patrimonio/maquinas/$id/registrar-km': typeof ApiPatrimonioMaquinasIdRegistrarKmRoute
   '/api/producao/safras/$id/cronograma': typeof ApiProducaoSafrasIdCronogramaRoute
   '/api/producao/safras/$id/dados': typeof ApiProducaoSafrasIdDadosRoute
@@ -581,6 +610,8 @@ export interface FileRoutesByTo {
   '/api/financeiro/contas-pagar': typeof ApiFinanceiroContasPagarRoute
   '/api/financeiro/contas-receber': typeof ApiFinanceiroContasReceberRoute
   '/api/financeiro/lancamentos': typeof ApiFinanceiroLancamentosRouteWithChildren
+  '/api/frota/$recurso': typeof ApiFrotaRecursoRouteWithChildren
+  '/api/frota/relatorio': typeof ApiFrotaRelatorioRoute
   '/api/funcionarios/$id': typeof ApiFuncionariosIdRoute
   '/api/funcionarios/folha': typeof ApiFuncionariosFolhaRouteWithChildren
   '/api/insumos/$id': typeof ApiInsumosIdRoute
@@ -606,6 +637,7 @@ export interface FileRoutesByTo {
   '/api/financeiro/fluxo/previsao': typeof ApiFinanceiroFluxoPrevisaoRoute
   '/api/financeiro/notas-fiscais/$id': typeof ApiFinanceiroNotasFiscaisIdRouteWithChildren
   '/api/financeiro/notas-fiscais/upload': typeof ApiFinanceiroNotasFiscaisUploadRoute
+  '/api/frota/$recurso/$id': typeof ApiFrotaRecursoIdRoute
   '/api/funcionarios/folha/gerar': typeof ApiFuncionariosFolhaGerarRoute
   '/api/patrimonio/maquinas/$id': typeof ApiPatrimonioMaquinasIdRouteWithChildren
   '/api/producao/aplicacoes/$id': typeof ApiProducaoAplicacoesIdRoute
@@ -618,6 +650,7 @@ export interface FileRoutesByTo {
   '/api/financeiro/lancamentos/$id/baixar': typeof ApiFinanceiroLancamentosIdBaixarRoute
   '/api/financeiro/notas-fiscais/$id/validar': typeof ApiFinanceiroNotasFiscaisIdValidarRoute
   '/api/patrimonio/maquinas/$id/historico': typeof ApiPatrimonioMaquinasIdHistoricoRoute
+  '/api/patrimonio/maquinas/$id/horimetro': typeof ApiPatrimonioMaquinasIdHorimetroRoute
   '/api/patrimonio/maquinas/$id/registrar-km': typeof ApiPatrimonioMaquinasIdRegistrarKmRoute
   '/api/producao/safras/$id/cronograma': typeof ApiProducaoSafrasIdCronogramaRoute
   '/api/producao/safras/$id/dados': typeof ApiProducaoSafrasIdDadosRoute
@@ -657,6 +690,8 @@ export interface FileRoutesById {
   '/api/financeiro/contas-pagar': typeof ApiFinanceiroContasPagarRoute
   '/api/financeiro/contas-receber': typeof ApiFinanceiroContasReceberRoute
   '/api/financeiro/lancamentos': typeof ApiFinanceiroLancamentosRouteWithChildren
+  '/api/frota/$recurso': typeof ApiFrotaRecursoRouteWithChildren
+  '/api/frota/relatorio': typeof ApiFrotaRelatorioRoute
   '/api/funcionarios/$id': typeof ApiFuncionariosIdRoute
   '/api/funcionarios/folha': typeof ApiFuncionariosFolhaRouteWithChildren
   '/api/insumos/$id': typeof ApiInsumosIdRoute
@@ -682,6 +717,7 @@ export interface FileRoutesById {
   '/api/financeiro/fluxo/previsao': typeof ApiFinanceiroFluxoPrevisaoRoute
   '/api/financeiro/notas-fiscais/$id': typeof ApiFinanceiroNotasFiscaisIdRouteWithChildren
   '/api/financeiro/notas-fiscais/upload': typeof ApiFinanceiroNotasFiscaisUploadRoute
+  '/api/frota/$recurso/$id': typeof ApiFrotaRecursoIdRoute
   '/api/funcionarios/folha/gerar': typeof ApiFuncionariosFolhaGerarRoute
   '/api/patrimonio/maquinas/$id': typeof ApiPatrimonioMaquinasIdRouteWithChildren
   '/api/producao/aplicacoes/$id': typeof ApiProducaoAplicacoesIdRoute
@@ -694,6 +730,7 @@ export interface FileRoutesById {
   '/api/financeiro/lancamentos/$id/baixar': typeof ApiFinanceiroLancamentosIdBaixarRoute
   '/api/financeiro/notas-fiscais/$id/validar': typeof ApiFinanceiroNotasFiscaisIdValidarRoute
   '/api/patrimonio/maquinas/$id/historico': typeof ApiPatrimonioMaquinasIdHistoricoRoute
+  '/api/patrimonio/maquinas/$id/horimetro': typeof ApiPatrimonioMaquinasIdHorimetroRoute
   '/api/patrimonio/maquinas/$id/registrar-km': typeof ApiPatrimonioMaquinasIdRegistrarKmRoute
   '/api/producao/safras/$id/cronograma': typeof ApiProducaoSafrasIdCronogramaRoute
   '/api/producao/safras/$id/dados': typeof ApiProducaoSafrasIdDadosRoute
@@ -734,6 +771,8 @@ export interface FileRouteTypes {
     | '/api/financeiro/contas-pagar'
     | '/api/financeiro/contas-receber'
     | '/api/financeiro/lancamentos'
+    | '/api/frota/$recurso'
+    | '/api/frota/relatorio'
     | '/api/funcionarios/$id'
     | '/api/funcionarios/folha'
     | '/api/insumos/$id'
@@ -759,6 +798,7 @@ export interface FileRouteTypes {
     | '/api/financeiro/fluxo/previsao'
     | '/api/financeiro/notas-fiscais/$id'
     | '/api/financeiro/notas-fiscais/upload'
+    | '/api/frota/$recurso/$id'
     | '/api/funcionarios/folha/gerar'
     | '/api/patrimonio/maquinas/$id'
     | '/api/producao/aplicacoes/$id'
@@ -771,6 +811,7 @@ export interface FileRouteTypes {
     | '/api/financeiro/lancamentos/$id/baixar'
     | '/api/financeiro/notas-fiscais/$id/validar'
     | '/api/patrimonio/maquinas/$id/historico'
+    | '/api/patrimonio/maquinas/$id/horimetro'
     | '/api/patrimonio/maquinas/$id/registrar-km'
     | '/api/producao/safras/$id/cronograma'
     | '/api/producao/safras/$id/dados'
@@ -809,6 +850,8 @@ export interface FileRouteTypes {
     | '/api/financeiro/contas-pagar'
     | '/api/financeiro/contas-receber'
     | '/api/financeiro/lancamentos'
+    | '/api/frota/$recurso'
+    | '/api/frota/relatorio'
     | '/api/funcionarios/$id'
     | '/api/funcionarios/folha'
     | '/api/insumos/$id'
@@ -834,6 +877,7 @@ export interface FileRouteTypes {
     | '/api/financeiro/fluxo/previsao'
     | '/api/financeiro/notas-fiscais/$id'
     | '/api/financeiro/notas-fiscais/upload'
+    | '/api/frota/$recurso/$id'
     | '/api/funcionarios/folha/gerar'
     | '/api/patrimonio/maquinas/$id'
     | '/api/producao/aplicacoes/$id'
@@ -846,6 +890,7 @@ export interface FileRouteTypes {
     | '/api/financeiro/lancamentos/$id/baixar'
     | '/api/financeiro/notas-fiscais/$id/validar'
     | '/api/patrimonio/maquinas/$id/historico'
+    | '/api/patrimonio/maquinas/$id/horimetro'
     | '/api/patrimonio/maquinas/$id/registrar-km'
     | '/api/producao/safras/$id/cronograma'
     | '/api/producao/safras/$id/dados'
@@ -884,6 +929,8 @@ export interface FileRouteTypes {
     | '/api/financeiro/contas-pagar'
     | '/api/financeiro/contas-receber'
     | '/api/financeiro/lancamentos'
+    | '/api/frota/$recurso'
+    | '/api/frota/relatorio'
     | '/api/funcionarios/$id'
     | '/api/funcionarios/folha'
     | '/api/insumos/$id'
@@ -909,6 +956,7 @@ export interface FileRouteTypes {
     | '/api/financeiro/fluxo/previsao'
     | '/api/financeiro/notas-fiscais/$id'
     | '/api/financeiro/notas-fiscais/upload'
+    | '/api/frota/$recurso/$id'
     | '/api/funcionarios/folha/gerar'
     | '/api/patrimonio/maquinas/$id'
     | '/api/producao/aplicacoes/$id'
@@ -921,6 +969,7 @@ export interface FileRouteTypes {
     | '/api/financeiro/lancamentos/$id/baixar'
     | '/api/financeiro/notas-fiscais/$id/validar'
     | '/api/patrimonio/maquinas/$id/historico'
+    | '/api/patrimonio/maquinas/$id/horimetro'
     | '/api/patrimonio/maquinas/$id/registrar-km'
     | '/api/producao/safras/$id/cronograma'
     | '/api/producao/safras/$id/dados'
@@ -955,6 +1004,8 @@ export interface RootRouteChildren {
   ApiFinanceiroContasPagarRoute: typeof ApiFinanceiroContasPagarRoute
   ApiFinanceiroContasReceberRoute: typeof ApiFinanceiroContasReceberRoute
   ApiFinanceiroLancamentosRoute: typeof ApiFinanceiroLancamentosRouteWithChildren
+  ApiFrotaRecursoRoute: typeof ApiFrotaRecursoRouteWithChildren
+  ApiFrotaRelatorioRoute: typeof ApiFrotaRelatorioRoute
   ApiPatrimonioFazendasMapaRoute: typeof ApiPatrimonioFazendasMapaRoute
   ApiPatrimonioMaquinasRoute: typeof ApiPatrimonioMaquinasRouteWithChildren
   ApiProducaoAplicacoesRoute: typeof ApiProducaoAplicacoesRouteWithChildren
@@ -1198,6 +1249,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiFinanceiroLancamentosRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/frota/$recurso': {
+      id: '/api/frota/$recurso'
+      path: '/api/frota/$recurso'
+      fullPath: '/api/frota/$recurso'
+      preLoaderRoute: typeof ApiFrotaRecursoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/frota/relatorio': {
+      id: '/api/frota/relatorio'
+      path: '/api/frota/relatorio'
+      fullPath: '/api/frota/relatorio'
+      preLoaderRoute: typeof ApiFrotaRelatorioRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/funcionarios/$id': {
       id: '/api/funcionarios/$id'
       path: '/$id'
@@ -1373,6 +1438,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiFinanceiroNotasFiscaisUploadRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/frota/$recurso/$id': {
+      id: '/api/frota/$recurso/$id'
+      path: '/$id'
+      fullPath: '/api/frota/$recurso/$id'
+      preLoaderRoute: typeof ApiFrotaRecursoIdRouteImport
+      parentRoute: typeof ApiFrotaRecursoRoute
+    }
     '/api/funcionarios/folha/gerar': {
       id: '/api/funcionarios/folha/gerar'
       path: '/gerar'
@@ -1455,6 +1527,13 @@ declare module '@tanstack/react-router' {
       path: '/historico'
       fullPath: '/api/patrimonio/maquinas/$id/historico'
       preLoaderRoute: typeof ApiPatrimonioMaquinasIdHistoricoRouteImport
+      parentRoute: typeof ApiPatrimonioMaquinasIdRoute
+    }
+    '/api/patrimonio/maquinas/$id/horimetro': {
+      id: '/api/patrimonio/maquinas/$id/horimetro'
+      path: '/horimetro'
+      fullPath: '/api/patrimonio/maquinas/$id/horimetro'
+      preLoaderRoute: typeof ApiPatrimonioMaquinasIdHorimetroRouteImport
       parentRoute: typeof ApiPatrimonioMaquinasIdRoute
     }
     '/api/patrimonio/maquinas/$id/registrar-km': {
@@ -1643,8 +1722,21 @@ const ApiFinanceiroLancamentosRouteWithChildren =
     ApiFinanceiroLancamentosRouteChildren,
   )
 
+interface ApiFrotaRecursoRouteChildren {
+  ApiFrotaRecursoIdRoute: typeof ApiFrotaRecursoIdRoute
+}
+
+const ApiFrotaRecursoRouteChildren: ApiFrotaRecursoRouteChildren = {
+  ApiFrotaRecursoIdRoute: ApiFrotaRecursoIdRoute,
+}
+
+const ApiFrotaRecursoRouteWithChildren = ApiFrotaRecursoRoute._addFileChildren(
+  ApiFrotaRecursoRouteChildren,
+)
+
 interface ApiPatrimonioMaquinasIdRouteChildren {
   ApiPatrimonioMaquinasIdHistoricoRoute: typeof ApiPatrimonioMaquinasIdHistoricoRoute
+  ApiPatrimonioMaquinasIdHorimetroRoute: typeof ApiPatrimonioMaquinasIdHorimetroRoute
   ApiPatrimonioMaquinasIdRegistrarKmRoute: typeof ApiPatrimonioMaquinasIdRegistrarKmRoute
 }
 
@@ -1652,6 +1744,8 @@ const ApiPatrimonioMaquinasIdRouteChildren: ApiPatrimonioMaquinasIdRouteChildren
   {
     ApiPatrimonioMaquinasIdHistoricoRoute:
       ApiPatrimonioMaquinasIdHistoricoRoute,
+    ApiPatrimonioMaquinasIdHorimetroRoute:
+      ApiPatrimonioMaquinasIdHorimetroRoute,
     ApiPatrimonioMaquinasIdRegistrarKmRoute:
       ApiPatrimonioMaquinasIdRegistrarKmRoute,
   }
@@ -1788,6 +1882,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFinanceiroContasPagarRoute: ApiFinanceiroContasPagarRoute,
   ApiFinanceiroContasReceberRoute: ApiFinanceiroContasReceberRoute,
   ApiFinanceiroLancamentosRoute: ApiFinanceiroLancamentosRouteWithChildren,
+  ApiFrotaRecursoRoute: ApiFrotaRecursoRouteWithChildren,
+  ApiFrotaRelatorioRoute: ApiFrotaRelatorioRoute,
   ApiPatrimonioFazendasMapaRoute: ApiPatrimonioFazendasMapaRoute,
   ApiPatrimonioMaquinasRoute: ApiPatrimonioMaquinasRouteWithChildren,
   ApiProducaoAplicacoesRoute: ApiProducaoAplicacoesRouteWithChildren,

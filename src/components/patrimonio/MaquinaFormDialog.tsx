@@ -54,6 +54,8 @@ export function MaquinaFormDialog({
   const [valorInicial, setValorInicial] = useState("");
   const [depreciacaoPercentual, setDepreciacaoPercentual] = useState("10");
   const [depreciacaoIntervaloKm, setDepreciacaoIntervaloKm] = useState("5000");
+  const [extra, setExtra] = useState<Record<string, string>>({});
+  const setE = (k: string, v: string) => setExtra((e) => ({ ...e, [k]: v }));
 
   useEffect(() => {
     if (maquina) {
@@ -62,7 +64,18 @@ export function MaquinaFormDialog({
       setValorInicial(maquina.valor_inicial.toString());
       setDepreciacaoPercentual(maquina.depreciacao_percentual.toString());
       setDepreciacaoIntervaloKm(maquina.depreciacao_intervalo_km.toString());
+      setExtra({
+        patrimonio: maquina.patrimonio ?? "",
+        marca: maquina.marca ?? "",
+        modelo: maquina.modelo ?? "",
+        placa: maquina.placa ?? "",
+        ano_fabricacao: maquina.ano_fabricacao?.toString() ?? "",
+        horimetro_atual: maquina.horimetro_atual?.toString() ?? "0",
+        ativo: maquina.ativo === false ? "false" : "true",
+        observacoes: maquina.observacoes ?? "",
+      });
     } else {
+      setExtra({ ativo: "true", horimetro_atual: "0" });
       setNome("");
       setTipo("");
       setValorInicial("");
@@ -85,6 +98,14 @@ export function MaquinaFormDialog({
         valor_inicial: parseFloat(valorInicial),
         depreciacao_percentual: parseFloat(depreciacaoPercentual),
         depreciacao_intervalo_km: parseFloat(depreciacaoIntervaloKm),
+        patrimonio: extra["patrimonio"] || null,
+        marca: extra["marca"] || null,
+        modelo: extra["modelo"] || null,
+        placa: extra["placa"] || null,
+        ano_fabricacao: extra["ano_fabricacao"] ? parseInt(extra["ano_fabricacao"]) : null,
+        horimetro_atual: parseFloat(extra["horimetro_atual"] || "0") || 0,
+        ativo: extra["ativo"] !== "false",
+        observacoes: extra["observacoes"] || null,
       };
 
       const endpoint = maquina ? `/patrimonio/maquinas/${maquina.id}` : "/patrimonio/maquinas";
@@ -107,7 +128,7 @@ export function MaquinaFormDialog({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="uppercase tracking-tight font-bold">
             {maquina ? "Editar Máquina" : "Nova Máquina"}
@@ -181,6 +202,41 @@ export function MaquinaFormDialog({
                 onChange={(e) => setDepreciacaoIntervaloKm(e.target.value)}
                 required
               />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4">
+            {[
+              ["patrimonio", "Patrimônio / identificação"],
+              ["placa", "Placa"],
+              ["marca", "Marca"],
+              ["modelo", "Modelo"],
+              ["ano_fabricacao", "Ano"],
+              ["horimetro_atual", "Horímetro atual (h)"],
+            ].map(([k = "", rot]) => (
+              <div key={k} className="space-y-2">
+                <Label className="text-[10px] uppercase font-bold text-muted-foreground">{rot}</Label>
+                <Input
+                  type={k === "ano_fabricacao" || k === "horimetro_atual" ? "number" : "text"}
+                  step={k === "horimetro_atual" ? "0.1" : undefined}
+                  value={extra[k] ?? ""}
+                  onChange={(e) => setE(k!, e.target.value)}
+                />
+              </div>
+            ))}
+            <div className="space-y-2">
+              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Situação</Label>
+              <Select value={extra["ativo"] ?? "true"} onValueChange={(v) => setE("ativo", v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="true">Ativa</SelectItem>
+                  <SelectItem value="false">Inativa</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Informações operacionais</Label>
+              <Input value={extra["observacoes"] ?? ""} onChange={(e) => setE("observacoes", e.target.value)} />
             </div>
           </div>
 
