@@ -18,6 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { apiFetch } from "@/lib/api";
+import { hojeISO } from "@/lib/utils";
 import { Funcionario } from "@/types";
 import { useAppStore } from "@/lib/store";
 import { AlertCircle, Loader2 } from "lucide-react";

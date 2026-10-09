@@ -2,7 +2,7 @@ import { Link, createFileRoute } from "@tanstack/react-router";
 import useSWR from "swr";
 import { apiFetch } from "@/lib/api";
 import type { Maquina } from "@/types";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, parseDataLocal } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ArrowLeft, Gauge, TrendingDown, Plus, History } from "lucide-react";
