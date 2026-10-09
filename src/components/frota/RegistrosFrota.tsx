@@ -30,7 +30,7 @@ type Chaves =
 export type Registro = { id: string } & { [K in Chaves]?: any };
 type Form = { [K in Chaves]?: string };
 type Opcao = { value: string; label: string };
-type MaquinaLite = { id: string; nome: string; tipo: string; fazenda_id: string };
+type MaquinaLite = { id: string; nome: string; tipo: string; fazenda_id: string; combustivel_padrao?: string | null };
 
 type Campo = {
   nome: Chaves;
@@ -45,7 +45,7 @@ type Campo = {
 export type RecursoFrota = "abastecimentos" | "manutencoes" | "compras-combustivel" | "compras-insumos";
 
 const VEICULOS = ["Caminhão", "Utilitário"];
-const COMBUSTIVEIS: Opcao[] = ["Diesel S10", "Diesel S500", "Gasolina", "Etanol", "Arla 32"].map((v) => ({ value: v, label: v }));
+const COMBUSTIVEIS: Opcao[] = ["Diesel S10", "Diesel S500", "Gasolina", "Etanol", "Arla 32", "Outro"].map((v) => ({ value: v, label: v }));
 const TIPOS_MANUT: Opcao[] = [
   { value: "preventiva", label: "Preventiva" },
   { value: "corretiva", label: "Corretiva" },
@@ -189,6 +189,10 @@ export function RegistrosFrota({ recurso, titulo, escopo = "maquinas", maquinaId
       if (recurso === "compras-insumos") f.categoria = "oleo_lubrificante";
       if (fazendaId && "fazenda_id" in f) f.fazenda_id = fazendaId;
       if (maquinaId && "maquina_id" in f) f.maquina_id = maquinaId;
+      if (recurso === "abastecimentos" && f.maquina_id) {
+        const cp = combPadrao(f.maquina_id);
+        if (cp) f.combustivel = cp;
+      }
     }
     setForm(f);
     setFlags({ financeiro: true, estoque: true });
@@ -196,9 +200,20 @@ export function RegistrosFrota({ recurso, titulo, escopo = "maquinas", maquinaId
     setAberto(true);
   };
 
+  // "Flex" é tipo de motor, não combustível de abastecimento: sugere gasolina.
+  const combPadrao = (id: string) => {
+    const c = maqMap.get(id)?.combustivel_padrao;
+    if (!c) return null;
+    return c === "Flex" ? "Gasolina" : c;
+  };
+
   const set = (k: Chaves, v: string) => {
     setForm((f) => {
       const n: Form = { ...f, [k]: v };
+      if (k === "maquina_id" && recurso === "abastecimentos" && !editando) {
+        const cp = combPadrao(v);
+        if (cp) n.combustivel = cp;
+      }
       if (k === "insumo_id" && !f.unidade_medida) {
         n.unidade_medida = insumos?.find((i) => i.id === v)?.unidade_medida ?? "";
       }

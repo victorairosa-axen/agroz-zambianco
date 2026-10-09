@@ -29,6 +29,8 @@ interface MaquinaFormDialogProps {
   onSuccess: () => void;
 }
 
+export const COMBUSTIVEIS_PADRAO = ["Diesel S10", "Diesel S500", "Gasolina", "Etanol", "Flex", "Outro"];
+
 const TIPOS_MAQUINA = [
   "Trator",
   "Colheitadeira",
@@ -73,6 +75,7 @@ export function MaquinaFormDialog({
         horimetro_atual: maquina.horimetro_atual?.toString() ?? "0",
         ativo: maquina.ativo === false ? "false" : "true",
         observacoes: maquina.observacoes ?? "",
+        combustivel_padrao: maquina.combustivel_padrao ?? "",
       });
     } else {
       setExtra({ ativo: "true", horimetro_atual: "0" });
@@ -106,6 +109,7 @@ export function MaquinaFormDialog({
         horimetro_atual: parseFloat(extra["horimetro_atual"] || "0") || 0,
         ativo: extra["ativo"] !== "false",
         observacoes: extra["observacoes"] || null,
+        combustivel_padrao: extra["combustivel_padrao"] || null,
       };
 
       const endpoint = maquina ? `/patrimonio/maquinas/${maquina.id}` : "/patrimonio/maquinas";
@@ -231,6 +235,16 @@ export function MaquinaFormDialog({
                 <SelectContent>
                   <SelectItem value="true">Ativa</SelectItem>
                   <SelectItem value="false">Inativa</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Combustível padrão</Label>
+              <Select value={extra["combustivel_padrao"] || "nenhum"} onValueChange={(v) => setE("combustivel_padrao", v === "nenhum" ? "" : v)}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="nenhum">Não definido</SelectItem>
+                  {COMBUSTIVEIS_PADRAO.map((c) => <SelectItem key={c} value={c}>{c === "Diesel S500" ? "Diesel S500 (comum)" : c}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>
