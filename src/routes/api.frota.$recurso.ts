@@ -45,10 +45,10 @@ export const Route = createFileRoute("/api/frota/$recurso")({
           await completarFazenda(sb, dados);
           const rows = ok(await sb.from(TABELAS[recurso]).insert(dados).select());
           const reg = rows[0] as Record<string, unknown>;
-          if (raw.gerar_financeiro !== false) await sincronizarFinanceiro(sb, recurso, reg);
-          if (recurso === "compras-insumos" && raw.gerar_estoque !== false) await lancarEstoque(sb, reg);
+          if (raw["gerar_financeiro"] !== false) await sincronizarFinanceiro(sb, recurso, reg);
+          if (recurso === "compras-insumos" && raw["gerar_estoque"] !== false) await lancarEstoque(sb, reg);
           await atualizarLeituras(sb, recurso, reg);
-          const final = ok(await sb.from(TABELAS[recurso]).select("*").eq("id", reg.id as string).single());
+          const final = ok(await sb.from(TABELAS[recurso]).select("*").eq("id", reg["id"] as string).single());
           return json(final, 201);
         }),
     },

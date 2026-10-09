@@ -198,7 +198,7 @@ export function RegistrosFrota({ recurso, titulo, escopo = "maquinas", maquinaId
 
   const set = (k: Chaves, v: string) => {
     setForm((f) => {
-      const n = { ...f, [k]: v };
+      const n: Form = { ...f, [k]: v };
       if (k === "insumo_id" && !f.unidade_medida) {
         n.unidade_medida = insumos?.find((i) => i.id === v)?.unidade_medida ?? "";
       }

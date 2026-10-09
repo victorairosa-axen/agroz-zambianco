@@ -30,7 +30,7 @@ export const Route = createFileRoute("/api/frota/$recurso/$id")({
           ok(await sb.from(tabela).update(dados).eq("id", params.id));
           const reg = ok(await sb.from(tabela).select("*").eq("id", params.id).single()) as Record<string, unknown>;
           await sincronizarFinanceiro(sb, recurso, reg);
-          if (recurso === "compras-insumos" && (atual.estoque_insumo_id || raw.gerar_estoque))
+          if (recurso === "compras-insumos" && (atual["estoque_insumo_id"] || raw["gerar_estoque"]))
             await lancarEstoque(sb, reg);
           await atualizarLeituras(sb, recurso, reg);
           return json(ok(await sb.from(tabela).select("*").eq("id", params.id).single()));

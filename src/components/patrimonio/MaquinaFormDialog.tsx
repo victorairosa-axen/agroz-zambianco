@@ -98,14 +98,14 @@ export function MaquinaFormDialog({
         valor_inicial: parseFloat(valorInicial),
         depreciacao_percentual: parseFloat(depreciacaoPercentual),
         depreciacao_intervalo_km: parseFloat(depreciacaoIntervaloKm),
-        patrimonio: extra.patrimonio || null,
-        marca: extra.marca || null,
-        modelo: extra.modelo || null,
-        placa: extra.placa || null,
-        ano_fabricacao: extra.ano_fabricacao ? parseInt(extra.ano_fabricacao) : null,
-        horimetro_atual: parseFloat(extra.horimetro_atual || "0") || 0,
-        ativo: extra.ativo !== "false",
-        observacoes: extra.observacoes || null,
+        patrimonio: extra["patrimonio"] || null,
+        marca: extra["marca"] || null,
+        modelo: extra["modelo"] || null,
+        placa: extra["placa"] || null,
+        ano_fabricacao: extra["ano_fabricacao"] ? parseInt(extra["ano_fabricacao"]) : null,
+        horimetro_atual: parseFloat(extra["horimetro_atual"] || "0") || 0,
+        ativo: extra["ativo"] !== "false",
+        observacoes: extra["observacoes"] || null,
       };
 
       const endpoint = maquina ? `/patrimonio/maquinas/${maquina.id}` : "/patrimonio/maquinas";
@@ -213,7 +213,7 @@ export function MaquinaFormDialog({
               ["modelo", "Modelo"],
               ["ano_fabricacao", "Ano"],
               ["horimetro_atual", "Horímetro atual (h)"],
-            ].map(([k, rot]) => (
+            ].map(([k = "", rot]) => (
               <div key={k} className="space-y-2">
                 <Label className="text-[10px] uppercase font-bold text-muted-foreground">{rot}</Label>
                 <Input
@@ -226,7 +226,7 @@ export function MaquinaFormDialog({
             ))}
             <div className="space-y-2">
               <Label className="text-[10px] uppercase font-bold text-muted-foreground">Situação</Label>
-              <Select value={extra.ativo ?? "true"} onValueChange={(v) => setE("ativo", v)}>
+              <Select value={extra["ativo"] ?? "true"} onValueChange={(v) => setE("ativo", v)}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="true">Ativa</SelectItem>
@@ -236,7 +236,7 @@ export function MaquinaFormDialog({
             </div>
             <div className="space-y-2">
               <Label className="text-[10px] uppercase font-bold text-muted-foreground">Informações operacionais</Label>
-              <Input value={extra.observacoes ?? ""} onChange={(e) => setE("observacoes", e.target.value)} />
+              <Input value={extra["observacoes"] ?? ""} onChange={(e) => setE("observacoes", e.target.value)} />
             </div>
           </div>
 
