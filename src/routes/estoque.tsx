@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { AlertCircle, Plus, ArrowDownCircle, ArrowRightLeft, PackageCheck } from "lucide-react";
 import { ModalApropriacao } from "@/components/estoque/ModalApropriacao";
+import { InsumosCadastro } from "@/components/estoque/InsumosCadastro";
 import type { Talhao } from "@/types";
 import { formatCurrency, formatDataBR } from "@/lib/utils";
 
@@ -184,6 +185,12 @@ function EstoquePage() {
           >
             <ArrowRightLeft className="w-4 h-4" /> Insumos Apropriados
           </TabsTrigger>
+          <TabsTrigger
+            value="cadastro"
+            className="rounded-lg px-5 data-[state=active]:bg-background data-[state=active]:shadow text-sm font-medium tracking-wide flex items-center gap-2"
+          >
+            <Plus className="w-4 h-4" /> Cadastro de Insumos
+          </TabsTrigger>
         </TabsList>
 
         {/* ABA: ESTOQUE */}
@@ -344,6 +351,9 @@ function EstoquePage() {
               )}
             </div>
           </div>
+        </TabsContent>
+        <TabsContent value="cadastro" className="flex-1 min-h-0 mt-0 outline-none">
+          <InsumosCadastro />
         </TabsContent>
       </Tabs>
 
