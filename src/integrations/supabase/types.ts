@@ -14,6 +14,88 @@ export type Database = {
   }
   public: {
     Tables: {
+      abastecimentos: {
+        Row: {
+          combustivel: string
+          created_at: string
+          data: string
+          fazenda_id: string | null
+          fornecedor: string | null
+          horimetro: number | null
+          id: string
+          km: number | null
+          lancamento_financeiro_id: string | null
+          litros: number
+          maquina_id: string
+          motorista: string | null
+          observacoes: string | null
+          origem: string
+          preco_litro: number
+          updated_at: string
+          valor_total: number
+        }
+        Insert: {
+          combustivel?: string
+          created_at?: string
+          data?: string
+          fazenda_id?: string | null
+          fornecedor?: string | null
+          horimetro?: number | null
+          id?: string
+          km?: number | null
+          lancamento_financeiro_id?: string | null
+          litros: number
+          maquina_id: string
+          motorista?: string | null
+          observacoes?: string | null
+          origem?: string
+          preco_litro: number
+          updated_at?: string
+          valor_total?: number
+        }
+        Update: {
+          combustivel?: string
+          created_at?: string
+          data?: string
+          fazenda_id?: string | null
+          fornecedor?: string | null
+          horimetro?: number | null
+          id?: string
+          km?: number | null
+          lancamento_financeiro_id?: string | null
+          litros?: number
+          maquina_id?: string
+          motorista?: string | null
+          observacoes?: string | null
+          origem?: string
+          preco_litro?: number
+          updated_at?: string
+          valor_total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "abastecimentos_fazenda_id_fkey"
+            columns: ["fazenda_id"]
+            isOneToOne: false
+            referencedRelation: "fazendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "abastecimentos_lancamento_financeiro_id_fkey"
+            columns: ["lancamento_financeiro_id"]
+            isOneToOne: false
+            referencedRelation: "lancamentos_financeiros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "abastecimentos_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "maquinas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       capal_matriculas: {
         Row: {
           ano: number
@@ -118,6 +200,172 @@ export type Database = {
           nome?: string
         }
         Relationships: []
+      }
+      compras_combustivel: {
+        Row: {
+          combustivel: string
+          created_at: string
+          data: string
+          documento: string | null
+          fazenda_id: string | null
+          fornecedor: string | null
+          id: string
+          lancamento_financeiro_id: string | null
+          litros: number
+          observacoes: string | null
+          preco_litro: number
+          updated_at: string
+          valor_total: number
+        }
+        Insert: {
+          combustivel?: string
+          created_at?: string
+          data?: string
+          documento?: string | null
+          fazenda_id?: string | null
+          fornecedor?: string | null
+          id?: string
+          lancamento_financeiro_id?: string | null
+          litros: number
+          observacoes?: string | null
+          preco_litro: number
+          updated_at?: string
+          valor_total?: number
+        }
+        Update: {
+          combustivel?: string
+          created_at?: string
+          data?: string
+          documento?: string | null
+          fazenda_id?: string | null
+          fornecedor?: string | null
+          id?: string
+          lancamento_financeiro_id?: string | null
+          litros?: number
+          observacoes?: string | null
+          preco_litro?: number
+          updated_at?: string
+          valor_total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "compras_combustivel_fazenda_id_fkey"
+            columns: ["fazenda_id"]
+            isOneToOne: false
+            referencedRelation: "fazendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compras_combustivel_lancamento_financeiro_id_fkey"
+            columns: ["lancamento_financeiro_id"]
+            isOneToOne: false
+            referencedRelation: "lancamentos_financeiros"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      compras_insumos: {
+        Row: {
+          categoria: string
+          created_at: string
+          data: string
+          estoque_insumo_id: string | null
+          fazenda_id: string | null
+          fornecedor: string | null
+          id: string
+          insumo_id: string
+          lancamento_financeiro_id: string | null
+          maquina_id: string | null
+          movimentacao_id: string | null
+          observacoes: string | null
+          quantidade: number
+          unidade_medida: string | null
+          updated_at: string
+          valor_total: number
+          valor_unitario: number
+        }
+        Insert: {
+          categoria?: string
+          created_at?: string
+          data?: string
+          estoque_insumo_id?: string | null
+          fazenda_id?: string | null
+          fornecedor?: string | null
+          id?: string
+          insumo_id: string
+          lancamento_financeiro_id?: string | null
+          maquina_id?: string | null
+          movimentacao_id?: string | null
+          observacoes?: string | null
+          quantidade: number
+          unidade_medida?: string | null
+          updated_at?: string
+          valor_total?: number
+          valor_unitario: number
+        }
+        Update: {
+          categoria?: string
+          created_at?: string
+          data?: string
+          estoque_insumo_id?: string | null
+          fazenda_id?: string | null
+          fornecedor?: string | null
+          id?: string
+          insumo_id?: string
+          lancamento_financeiro_id?: string | null
+          maquina_id?: string | null
+          movimentacao_id?: string | null
+          observacoes?: string | null
+          quantidade?: number
+          unidade_medida?: string | null
+          updated_at?: string
+          valor_total?: number
+          valor_unitario?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "compras_insumos_estoque_insumo_id_fkey"
+            columns: ["estoque_insumo_id"]
+            isOneToOne: false
+            referencedRelation: "estoque_insumos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compras_insumos_fazenda_id_fkey"
+            columns: ["fazenda_id"]
+            isOneToOne: false
+            referencedRelation: "fazendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compras_insumos_insumo_id_fkey"
+            columns: ["insumo_id"]
+            isOneToOne: false
+            referencedRelation: "insumos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compras_insumos_lancamento_financeiro_id_fkey"
+            columns: ["lancamento_financeiro_id"]
+            isOneToOne: false
+            referencedRelation: "lancamentos_financeiros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compras_insumos_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "maquinas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "compras_insumos_movimentacao_id_fkey"
+            columns: ["movimentacao_id"]
+            isOneToOne: false
+            referencedRelation: "movimentacoes_insumos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       compras_orcamento: {
         Row: {
@@ -576,6 +824,41 @@ export type Database = {
           },
         ]
       }
+      historico_horimetro_maquinas: {
+        Row: {
+          created_at: string
+          data_registro: string
+          horimetro: number
+          id: string
+          maquina_id: string
+          obs: string | null
+        }
+        Insert: {
+          created_at?: string
+          data_registro?: string
+          horimetro: number
+          id?: string
+          maquina_id: string
+          obs?: string | null
+        }
+        Update: {
+          created_at?: string
+          data_registro?: string
+          horimetro?: number
+          id?: string
+          maquina_id?: string
+          obs?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "historico_horimetro_maquinas_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "maquinas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       historico_km_maquinas: {
         Row: {
           created_at: string
@@ -909,41 +1192,153 @@ export type Database = {
           },
         ]
       }
+      manutencoes: {
+        Row: {
+          anexo_url: string | null
+          created_at: string
+          data: string
+          descricao: string
+          fazenda_id: string | null
+          fornecedor: string | null
+          horimetro: number | null
+          id: string
+          km: number | null
+          lancamento_financeiro_id: string | null
+          maquina_id: string
+          observacoes: string | null
+          pecas: string | null
+          tipo: string
+          updated_at: string
+          valor_mao_obra: number
+          valor_pecas: number
+          valor_total: number
+        }
+        Insert: {
+          anexo_url?: string | null
+          created_at?: string
+          data?: string
+          descricao: string
+          fazenda_id?: string | null
+          fornecedor?: string | null
+          horimetro?: number | null
+          id?: string
+          km?: number | null
+          lancamento_financeiro_id?: string | null
+          maquina_id: string
+          observacoes?: string | null
+          pecas?: string | null
+          tipo?: string
+          updated_at?: string
+          valor_mao_obra?: number
+          valor_pecas?: number
+          valor_total?: number
+        }
+        Update: {
+          anexo_url?: string | null
+          created_at?: string
+          data?: string
+          descricao?: string
+          fazenda_id?: string | null
+          fornecedor?: string | null
+          horimetro?: number | null
+          id?: string
+          km?: number | null
+          lancamento_financeiro_id?: string | null
+          maquina_id?: string
+          observacoes?: string | null
+          pecas?: string | null
+          tipo?: string
+          updated_at?: string
+          valor_mao_obra?: number
+          valor_pecas?: number
+          valor_total?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "manutencoes_fazenda_id_fkey"
+            columns: ["fazenda_id"]
+            isOneToOne: false
+            referencedRelation: "fazendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manutencoes_lancamento_financeiro_id_fkey"
+            columns: ["lancamento_financeiro_id"]
+            isOneToOne: false
+            referencedRelation: "lancamentos_financeiros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "manutencoes_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "maquinas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       maquinas: {
         Row: {
+          ano_fabricacao: number | null
+          ativo: boolean
+          combustivel_padrao: string | null
           created_at: string
           depreciacao_intervalo_km: number
           depreciacao_percentual: number
           fazenda_id: string | null
+          horimetro_atual: number
           id: string
           km_atual: number
+          marca: string | null
+          modelo: string | null
           nome: string
+          observacoes: string | null
+          patrimonio: string | null
+          placa: string | null
           tipo: string | null
           updated_at: string
           valor_atual: number
           valor_inicial: number
         }
         Insert: {
+          ano_fabricacao?: number | null
+          ativo?: boolean
+          combustivel_padrao?: string | null
           created_at?: string
           depreciacao_intervalo_km?: number
           depreciacao_percentual?: number
           fazenda_id?: string | null
+          horimetro_atual?: number
           id?: string
           km_atual?: number
+          marca?: string | null
+          modelo?: string | null
           nome: string
+          observacoes?: string | null
+          patrimonio?: string | null
+          placa?: string | null
           tipo?: string | null
           updated_at?: string
           valor_atual?: number
           valor_inicial?: number
         }
         Update: {
+          ano_fabricacao?: number | null
+          ativo?: boolean
+          combustivel_padrao?: string | null
           created_at?: string
           depreciacao_intervalo_km?: number
           depreciacao_percentual?: number
           fazenda_id?: string | null
+          horimetro_atual?: number
           id?: string
           km_atual?: number
+          marca?: string | null
+          modelo?: string | null
           nome?: string
+          observacoes?: string | null
+          patrimonio?: string | null
+          placa?: string | null
           tipo?: string | null
           updated_at?: string
           valor_atual?: number
