@@ -99,7 +99,7 @@ export const Route = createFileRoute("/api/frota/relatorio")({
             porCategoria[l.categoria] = (porCategoria[l.categoria] ?? 0) + l.valor;
             porMes[l.mes] ??= { total: 0 };
             porMes[l.mes]![l.categoria] = (porMes[l.mes]![l.categoria] ?? 0) + l.valor;
-            porMes[l.mes]!.total! += l.valor;
+            porMes[l.mes]!["total"]! += l.valor;
           }
 
           // Leituras (KM/horímetro) no período, por máquina

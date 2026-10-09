@@ -122,7 +122,7 @@ function camposDe(recurso: RecursoFrota, escopo: "veiculos" | "nao_veiculos" | "
 }
 
 function totalCalculado(recurso: RecursoFrota, f: Form) {
-  const n = (k: string) => Number(f[k] || 0);
+  const n = (k: Chaves) => Number(f[k] || 0);
   if (recurso === "manutencoes") return n("valor_pecas") + n("valor_mao_obra");
   if (recurso === "compras-insumos") return n("quantidade") * n("valor_unitario");
   return n("litros") * n("preco_litro");
