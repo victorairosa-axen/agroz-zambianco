@@ -18,6 +18,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { AnexosManutencao, enviarAnexo } from "./AnexosManutencao";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 type Chaves =
@@ -91,7 +92,7 @@ function camposDe(recurso: RecursoFrota, escopo: "veiculos" | "nao_veiculos" | "
         { nome: "valor_mao_obra", rotulo: "Mão de obra (R$)", tipo: "number", passo: "0.01" },
         { nome: "km", rotulo: "KM", tipo: "number", passo: "1" },
         { nome: "horimetro", rotulo: "Horímetro (h)", tipo: "number", passo: "0.1" },
-        { nome: "anexo_url", rotulo: "Link do documento/anexo", tipo: "text", largo: true },
+        { nome: "anexo_url", rotulo: "Link externo do documento (opcional)", tipo: "text", largo: true },
         { nome: "observacoes", rotulo: "Observações", tipo: "textarea", largo: true },
       ];
     case "compras-combustivel":
@@ -153,6 +154,7 @@ export function RegistrosFrota({ recurso, titulo, escopo = "maquinas", maquinaId
   const [form, setForm] = useState<Form>({});
   const [flags, setFlags] = useState({ financeiro: true, estoque: true });
   const [salvando, setSalvando] = useState(false);
+  const [pendentes, setPendentes] = useState<File[]>([]);
   const [erro, setErro] = useState<string | null>(null);
 
   const campos = camposDe(recurso, escopo);
@@ -196,6 +198,7 @@ export function RegistrosFrota({ recurso, titulo, escopo = "maquinas", maquinaId
     }
     setForm(f);
     setFlags({ financeiro: true, estoque: true });
+    setPendentes([]);
     setErro(null);
     setAberto(true);
   };
@@ -232,10 +235,24 @@ export function RegistrosFrota({ recurso, titulo, escopo = "maquinas", maquinaId
         payload["gerar_financeiro"] = flags.financeiro;
         payload["gerar_estoque"] = flags.estoque;
       }
-      await apiFetch(editando ? `/frota/${recurso}/${editando.id}` : `/frota/${recurso}`, {
+      const salvo = await apiFetch<{ id: string }>(editando ? `/frota/${recurso}/${editando.id}` : `/frota/${recurso}`, {
         method: editando ? "PATCH" : "POST",
         body: JSON.stringify(payload),
       });
+      if (recurso === "manutencoes" && pendentes.length) {
+        // Registro já salvo: falha no envio não perde os dados; o usuário pode reenviar editando.
+        if (!editando) setEditando({ ...(salvo as Registro) });
+        const falhas: string[] = [];
+        for (const f of pendentes) {
+          try { await enviarAnexo(salvo.id, f); } catch (e) { falhas.push(`${f.name}: ${e instanceof Error ? e.message : "falha"}`); }
+        }
+        setPendentes([]);
+        if (falhas.length) {
+          await mutate();
+          setErro(`Manutenção salva, mas houve falha em anexos: ${falhas.join("; ")}`);
+          return;
+        }
+      }
       await mutate();
       setAberto(false);
     } catch (err) {
@@ -377,6 +394,9 @@ export function RegistrosFrota({ recurso, titulo, escopo = "maquinas", maquinaId
                   )}
                 </div>
               ))}
+              {recurso === "manutencoes" && (
+                <AnexosManutencao manutencaoId={editando?.id ?? null} pendentes={pendentes} onPendentes={setPendentes} />
+              )}
             </div>
 
             <div className="rounded-lg bg-muted p-3 flex items-center justify-between">
