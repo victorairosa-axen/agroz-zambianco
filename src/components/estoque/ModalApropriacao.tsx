@@ -41,7 +41,7 @@ export function ModalApropriacao({ isOpen, onClose, onSuccess }: ModalApropriaca
   const [insumoId, setInsumoId] = useState("");
   const [talhaoId, setTalhaoId] = useState("");
   const [quantidade, setQuantidade] = useState("");
-  const [dataMov, setDataMov] = useState(new Date().toISOString().split("T")[0]);
+  const [dataMov, setDataMov] = useState(hojeISO());
   const [obs, setObs] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -77,7 +77,7 @@ export function ModalApropriacao({ isOpen, onClose, onSuccess }: ModalApropriaca
       setTalhaoId("");
       setQuantidade("");
       setObs("");
-      setDataMov(new Date().toISOString().split("T")[0]);
+      setDataMov(hojeISO());
     } catch (err) {
       const message = err instanceof Error ? err.message : "Erro desconhecido ao apropriar insumo";
       setErrorMsg(message);

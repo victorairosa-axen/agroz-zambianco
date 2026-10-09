@@ -52,7 +52,7 @@ export function FuncionarioFormDialog({
   const [cpf, setCpf] = useState("");
   const [cargo, setCargo] = useState("");
   const [salarioBase, setSalarioBase] = useState("");
-  const [dataAdmissao, setDataAdmissao] = useState(new Date().toISOString().split("T")[0]);
+  const [dataAdmissao, setDataAdmissao] = useState(hojeISO());
 
   useEffect(() => {
     if (funcionario) {
@@ -66,7 +66,7 @@ export function FuncionarioFormDialog({
       setCpf("");
       setCargo("");
       setSalarioBase("");
-      setDataAdmissao(new Date().toISOString().split("T")[0]);
+      setDataAdmissao(hojeISO());
     }
     setError(null);
   }, [funcionario, isOpen]);

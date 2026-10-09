@@ -3,7 +3,7 @@ import useSWR from "swr";
 import { Loader2 } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useEffectiveFazendaId } from "@/lib/store";
-import { formatDate } from "@/lib/utils";
+import { formatDate, hojeISO, parseDataLocal } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -20,7 +20,7 @@ export function HorimetroPainel() {
   const [maqId, setMaqId] = useState("");
   const { data: leituras, mutate } = useSWR<Leitura[]>(maqId ? `/patrimonio/maquinas/${maqId}/horimetro` : null, apiFetch);
   const [valor, setValor] = useState("");
-  const [data, setData] = useState(new Date().toISOString().slice(0, 10));
+  const [data, setData] = useState(hojeISO());
   const [obs, setObs] = useState("");
   const [salvando, setSalvando] = useState(false);
 
@@ -29,7 +29,7 @@ export function HorimetroPainel() {
   const horas = ls.length > 1 ? Number(ls[ls.length - 1]!.horimetro) - Number(ls[0]!.horimetro) : 0;
   const dias =
     ls.length > 1
-      ? (new Date(ls[ls.length - 1]!.data_registro).getTime() - new Date(ls[0]!.data_registro).getTime()) / 86400000
+      ? (parseDataLocal(ls[ls.length - 1]!.data_registro).getTime() - parseDataLocal(ls[0]!.data_registro).getTime()) / 86400000
       : 0;
 
   const registrar = async (e: React.FormEvent) => {

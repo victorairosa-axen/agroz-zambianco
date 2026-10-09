@@ -3,7 +3,7 @@ import useSWR from "swr";
 import { Plus, Edit2, Trash2, Loader2, AlertCircle } from "lucide-react";
 import { apiFetch } from "@/lib/api";
 import { useEffectiveFazendaId } from "@/lib/store";
-import { formatCurrency, formatDate } from "@/lib/utils";
+import { formatCurrency, formatDate, hojeISO } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -60,7 +60,7 @@ const CAT_INSUMO: Opcao[] = [
   { value: "outros", label: "Outros" },
 ];
 
-const hoje = () => new Date().toISOString().slice(0, 10);
+const hoje = hojeISO;
 
 function camposDe(recurso: RecursoFrota, escopo: "veiculos" | "nao_veiculos" | "maquinas"): Campo[] {
   switch (recurso) {

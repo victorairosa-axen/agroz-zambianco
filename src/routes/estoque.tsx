@@ -10,7 +10,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { AlertCircle, Plus, ArrowDownCircle, ArrowRightLeft, PackageCheck } from "lucide-react";
 import { ModalApropriacao } from "@/components/estoque/ModalApropriacao";
 import type { Talhao } from "@/types";
-import { formatCurrency } from "@/lib/utils";
+import { formatCurrency, formatDataBR } from "@/lib/utils";
 
 interface EstoqueItem {
   id: string;
@@ -313,7 +313,7 @@ function EstoquePage() {
                           className="border-b border-border hover:bg-muted/30 transition-colors"
                         >
                           <td className="py-3 px-4 font-mono text-xs text-muted-foreground">
-                            {new Date(mov.data_movimentacao).toLocaleDateString("pt-BR")}
+                            {formatDataBR(mov.data_movimentacao)}
                           </td>
                           <td className="py-3 px-4 font-medium">{mov.insumo}</td>
                           <td className="py-3 px-4 text-muted-foreground">{talhaoNome}</td>
