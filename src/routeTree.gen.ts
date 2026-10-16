@@ -45,6 +45,9 @@ import { Route as ApiFrotaRecursoRouteImport } from './routes/api.frota.$recurso
 import { Route as ApiFrotaRelatorioRouteImport } from './routes/api.frota.relatorio'
 import { Route as ApiFuncionariosIdRouteImport } from './routes/api.funcionarios.$id'
 import { Route as ApiFuncionariosFolhaRouteImport } from './routes/api.funcionarios.folha'
+import { Route as ApiImportacaoConfirmarRouteImport } from './routes/api.importacao.confirmar'
+import { Route as ApiImportacaoMatriculasRouteImport } from './routes/api.importacao.matriculas'
+import { Route as ApiImportacaoValidarRouteImport } from './routes/api.importacao.validar'
 import { Route as ApiInsumosIdRouteImport } from './routes/api.insumos.$id'
 import { Route as ApiNfeCertificadosRouteImport } from './routes/api.nfe.certificados'
 import { Route as ApiNfeSincronizarRouteImport } from './routes/api.nfe.sincronizar'
@@ -275,6 +278,21 @@ const ApiFuncionariosFolhaRoute = ApiFuncionariosFolhaRouteImport.update({
   id: '/folha',
   path: '/folha',
   getParentRoute: () => ApiFuncionariosRoute,
+} as any)
+const ApiImportacaoConfirmarRoute = ApiImportacaoConfirmarRouteImport.update({
+  id: '/api/importacao/confirmar',
+  path: '/api/importacao/confirmar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiImportacaoMatriculasRoute = ApiImportacaoMatriculasRouteImport.update({
+  id: '/api/importacao/matriculas',
+  path: '/api/importacao/matriculas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiImportacaoValidarRoute = ApiImportacaoValidarRouteImport.update({
+  id: '/api/importacao/validar',
+  path: '/api/importacao/validar',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const ApiInsumosIdRoute = ApiInsumosIdRouteImport.update({
   id: '/$id',
@@ -548,6 +566,9 @@ export interface FileRoutesByFullPath {
   '/api/frota/relatorio': typeof ApiFrotaRelatorioRoute
   '/api/funcionarios/$id': typeof ApiFuncionariosIdRoute
   '/api/funcionarios/folha': typeof ApiFuncionariosFolhaRouteWithChildren
+  '/api/importacao/confirmar': typeof ApiImportacaoConfirmarRoute
+  '/api/importacao/matriculas': typeof ApiImportacaoMatriculasRoute
+  '/api/importacao/validar': typeof ApiImportacaoValidarRoute
   '/api/insumos/$id': typeof ApiInsumosIdRoute
   '/api/nfe/certificados': typeof ApiNfeCertificadosRoute
   '/api/nfe/sincronizar': typeof ApiNfeSincronizarRoute
@@ -629,6 +650,9 @@ export interface FileRoutesByTo {
   '/api/frota/relatorio': typeof ApiFrotaRelatorioRoute
   '/api/funcionarios/$id': typeof ApiFuncionariosIdRoute
   '/api/funcionarios/folha': typeof ApiFuncionariosFolhaRouteWithChildren
+  '/api/importacao/confirmar': typeof ApiImportacaoConfirmarRoute
+  '/api/importacao/matriculas': typeof ApiImportacaoMatriculasRoute
+  '/api/importacao/validar': typeof ApiImportacaoValidarRoute
   '/api/insumos/$id': typeof ApiInsumosIdRoute
   '/api/nfe/certificados': typeof ApiNfeCertificadosRoute
   '/api/nfe/sincronizar': typeof ApiNfeSincronizarRoute
@@ -711,6 +735,9 @@ export interface FileRoutesById {
   '/api/frota/relatorio': typeof ApiFrotaRelatorioRoute
   '/api/funcionarios/$id': typeof ApiFuncionariosIdRoute
   '/api/funcionarios/folha': typeof ApiFuncionariosFolhaRouteWithChildren
+  '/api/importacao/confirmar': typeof ApiImportacaoConfirmarRoute
+  '/api/importacao/matriculas': typeof ApiImportacaoMatriculasRoute
+  '/api/importacao/validar': typeof ApiImportacaoValidarRoute
   '/api/insumos/$id': typeof ApiInsumosIdRoute
   '/api/nfe/certificados': typeof ApiNfeCertificadosRoute
   '/api/nfe/sincronizar': typeof ApiNfeSincronizarRoute
@@ -794,6 +821,9 @@ export interface FileRouteTypes {
     | '/api/frota/relatorio'
     | '/api/funcionarios/$id'
     | '/api/funcionarios/folha'
+    | '/api/importacao/confirmar'
+    | '/api/importacao/matriculas'
+    | '/api/importacao/validar'
     | '/api/insumos/$id'
     | '/api/nfe/certificados'
     | '/api/nfe/sincronizar'
@@ -875,6 +905,9 @@ export interface FileRouteTypes {
     | '/api/frota/relatorio'
     | '/api/funcionarios/$id'
     | '/api/funcionarios/folha'
+    | '/api/importacao/confirmar'
+    | '/api/importacao/matriculas'
+    | '/api/importacao/validar'
     | '/api/insumos/$id'
     | '/api/nfe/certificados'
     | '/api/nfe/sincronizar'
@@ -956,6 +989,9 @@ export interface FileRouteTypes {
     | '/api/frota/relatorio'
     | '/api/funcionarios/$id'
     | '/api/funcionarios/folha'
+    | '/api/importacao/confirmar'
+    | '/api/importacao/matriculas'
+    | '/api/importacao/validar'
     | '/api/insumos/$id'
     | '/api/nfe/certificados'
     | '/api/nfe/sincronizar'
@@ -1031,6 +1067,9 @@ export interface RootRouteChildren {
   ApiFinanceiroLancamentosRoute: typeof ApiFinanceiroLancamentosRouteWithChildren
   ApiFrotaRecursoRoute: typeof ApiFrotaRecursoRouteWithChildren
   ApiFrotaRelatorioRoute: typeof ApiFrotaRelatorioRoute
+  ApiImportacaoConfirmarRoute: typeof ApiImportacaoConfirmarRoute
+  ApiImportacaoMatriculasRoute: typeof ApiImportacaoMatriculasRoute
+  ApiImportacaoValidarRoute: typeof ApiImportacaoValidarRoute
   ApiPatrimonioFazendasMapaRoute: typeof ApiPatrimonioFazendasMapaRoute
   ApiPatrimonioMaquinasRoute: typeof ApiPatrimonioMaquinasRouteWithChildren
   ApiProducaoAplicacoesRoute: typeof ApiProducaoAplicacoesRouteWithChildren
@@ -1303,6 +1342,27 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/funcionarios/folha'
       preLoaderRoute: typeof ApiFuncionariosFolhaRouteImport
       parentRoute: typeof ApiFuncionariosRoute
+    }
+    '/api/importacao/confirmar': {
+      id: '/api/importacao/confirmar'
+      path: '/api/importacao/confirmar'
+      fullPath: '/api/importacao/confirmar'
+      preLoaderRoute: typeof ApiImportacaoConfirmarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/importacao/matriculas': {
+      id: '/api/importacao/matriculas'
+      path: '/api/importacao/matriculas'
+      fullPath: '/api/importacao/matriculas'
+      preLoaderRoute: typeof ApiImportacaoMatriculasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/importacao/validar': {
+      id: '/api/importacao/validar'
+      path: '/api/importacao/validar'
+      fullPath: '/api/importacao/validar'
+      preLoaderRoute: typeof ApiImportacaoValidarRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/api/insumos/$id': {
       id: '/api/insumos/$id'
@@ -1925,6 +1985,9 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFinanceiroLancamentosRoute: ApiFinanceiroLancamentosRouteWithChildren,
   ApiFrotaRecursoRoute: ApiFrotaRecursoRouteWithChildren,
   ApiFrotaRelatorioRoute: ApiFrotaRelatorioRoute,
+  ApiImportacaoConfirmarRoute: ApiImportacaoConfirmarRoute,
+  ApiImportacaoMatriculasRoute: ApiImportacaoMatriculasRoute,
+  ApiImportacaoValidarRoute: ApiImportacaoValidarRoute,
   ApiPatrimonioFazendasMapaRoute: ApiPatrimonioFazendasMapaRoute,
   ApiPatrimonioMaquinasRoute: ApiPatrimonioMaquinasRouteWithChildren,
   ApiProducaoAplicacoesRoute: ApiProducaoAplicacoesRouteWithChildren,
