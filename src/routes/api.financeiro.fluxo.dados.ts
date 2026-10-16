@@ -63,12 +63,13 @@ export const Route = createFileRoute("/api/financeiro/fluxo/dados")({
 
           const matriculas = new Map<string, { matricula: string; meses: number[] }>();
           for (const r of capalRows) {
-            let m = matriculas.get(r.matricula as string);
+            const nome = (r.matricula as string | null) ?? "CONSOLIDADO";
+            let m = matriculas.get(nome);
             if (!m) {
-              m = { matricula: r.matricula as string, meses: Array(12).fill(0) };
-              matriculas.set(r.matricula as string, m);
+              m = { matricula: nome, meses: Array(12).fill(0) };
+              matriculas.set(nome, m);
             }
-            m.meses[(r.mes as number) - 1] = Number(r.valor);
+            m.meses[(r.mes as number) - 1] = (m.meses[(r.mes as number) - 1] ?? 0) + Number(r.valor);
           }
 
           // acertos por regra (linhas do extrato que casam com o padrão)

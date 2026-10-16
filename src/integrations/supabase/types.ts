@@ -100,21 +100,21 @@ export type Database = {
         Row: {
           ano: number
           id: string
-          matricula: string
+          matricula: string | null
           mes: number
           valor: number
         }
         Insert: {
           ano: number
           id?: string
-          matricula: string
+          matricula?: string | null
           mes: number
           valor?: number
         }
         Update: {
           ano?: number
           id?: string
-          matricula?: string
+          matricula?: string | null
           mes?: number
           valor?: number
         }
@@ -2430,6 +2430,74 @@ export type Database = {
             columns: ["fazenda_id"]
             isOneToOne: false
             referencedRelation: "fazendas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      titulos_financeiros: {
+        Row: {
+          chave: string
+          contraparte: string | null
+          created_at: string
+          data_emissao: string | null
+          data_vencimento: string | null
+          descricao: string | null
+          documento: string | null
+          id: string
+          importacao_id: string | null
+          matricula_origem: string | null
+          situacao: string
+          status_original: string | null
+          tipo: string
+          updated_at: string
+          valor_pago: number
+          valor_pendente: number
+          valor_titulo: number
+        }
+        Insert: {
+          chave: string
+          contraparte?: string | null
+          created_at?: string
+          data_emissao?: string | null
+          data_vencimento?: string | null
+          descricao?: string | null
+          documento?: string | null
+          id?: string
+          importacao_id?: string | null
+          matricula_origem?: string | null
+          situacao: string
+          status_original?: string | null
+          tipo: string
+          updated_at?: string
+          valor_pago?: number
+          valor_pendente?: number
+          valor_titulo: number
+        }
+        Update: {
+          chave?: string
+          contraparte?: string | null
+          created_at?: string
+          data_emissao?: string | null
+          data_vencimento?: string | null
+          descricao?: string | null
+          documento?: string | null
+          id?: string
+          importacao_id?: string | null
+          matricula_origem?: string | null
+          situacao?: string
+          status_original?: string | null
+          tipo?: string
+          updated_at?: string
+          valor_pago?: number
+          valor_pendente?: number
+          valor_titulo?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "titulos_financeiros_importacao_id_fkey"
+            columns: ["importacao_id"]
+            isOneToOne: false
+            referencedRelation: "importacoes"
             referencedColumns: ["id"]
           },
         ]
