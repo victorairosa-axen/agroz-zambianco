@@ -8,7 +8,8 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import useSWR from "swr";
 import { toast } from "sonner";
-import { apiFetch, apiUpload } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
+import { AssistenteImportacao } from "@/components/importacao/AssistenteImportacao";
 import {
   AjudaGrade,
   C,
@@ -309,6 +310,7 @@ function Producao() {
   const [grupoIntegra, setGrupoIntegra] = useState("PRODUÇÃO");
   const [salvando, setSalvando] = useState(false);
   const arquivoRef = useRef<HTMLInputElement>(null);
+  const [arquivoPendente, setArquivoPendente] = useState<File | null>(null);
 
   const irPara = (a: string, s?: string) => {
     const alvo = s || safraId;
@@ -496,26 +498,10 @@ function Producao() {
     }
   }
 
-  async function importarPlanilha(file: File) {
-    toast.info(`Lendo ${file.name}…`);
-    const form = new FormData();
-    form.append("file", file);
-    try {
-      const r = await apiUpload<{
-        codigo: string;
-        glebas: number;
-        aplicacoes: number;
-        colheita: number;
-        custo_total: number;
-      }>("/producao/importar", form);
-      await mutarSafras();
-      await mutate();
-      toast.success(
-        `${r.codigo}: ${r.glebas} glebas, ${r.aplicacoes} aplicações e ${r.colheita} romaneios — custo R$ ${fmt(r.custo_total)}`,
-      );
-    } catch (e) {
-      toast.error(`Importação falhou: ${(e as Error).message}`);
-    }
+  /** Arquivo escolhido pelo botão do topo: abre o assistente já com ele. */
+  function importarPlanilha(file: File) {
+    setArquivoPendente(file);
+    irPara("import");
   }
 
   // ---------- colunas das grades ----------
@@ -791,7 +777,7 @@ function Producao() {
         <input
           ref={arquivoRef}
           type="file"
-          accept=".xlsx,.xlsm"
+          accept=".xlsx,.csv"
           style={{ display: "none" }}
           onChange={(e) => {
             const f = e.target.files?.[0];
@@ -943,7 +929,7 @@ function Producao() {
           <input
             ref={arquivoRef}
             type="file"
-            accept=".xlsx,.xlsm"
+            accept=".xlsx,.csv"
             style={{ display: "none" }}
             onChange={(e) => {
               const f = e.target.files?.[0];
@@ -2224,40 +2210,21 @@ function Producao() {
           <div style={{ ...cardStyle, padding: "26px 24px" }}>
             <h2 style={h2Style}>Importar planilha de safra</h2>
             <p style={{ ...subStyle, marginBottom: 18, lineHeight: 1.8 }}>
-              Envie o arquivo{" "}
-              <code style={{ background: "#F0ECE5", padding: "1px 6px", borderRadius: 5 }}>
-                CONTABILIDADE_&lt;CULTURA&gt;_SAFRA_&lt;ANO&gt;.xlsx
-              </code>
-              . O sistema lê a aba <b>RESUMO</b> (glebas, área, cultura, cultivar e propósito), a
-              aba de cada
-              <b> gleba</b> (insumos, doses, preços, fornecedor e vencimento), a <b>COLHEITA</b> e o{" "}
-              <b>FRETE</b>.
-              <br />
-              Reimportar o mesmo arquivo <b>substitui</b> a safra correspondente — pode recarregar
-              sempre que atualizar a planilha, sem risco de duplicar lançamento.
+              Envie um CSV ou XLSX com glebas (RESUMO), aplicações de insumos, colheita ou frete.
+              Em planilhas com várias abas, cada aba é identificada e classificada separadamente.
+              Registros que já existem na safra são ignorados — reenviar o mesmo arquivo não
+              duplica nada.
             </p>
-            <div
-              onClick={() => arquivoRef.current?.click()}
-              onDragOver={(e) => e.preventDefault()}
-              onDrop={(e) => {
-                e.preventDefault();
-                const f = e.dataTransfer.files?.[0];
-                if (f) importarPlanilha(f);
+            <AssistenteImportacao
+              modulo="producao"
+              safras={safras}
+              safraInicial={safraId}
+              arquivoInicial={arquivoPendente}
+              onConcluido={() => {
+                mutarSafras();
+                mutate();
               }}
-              style={{
-                border: `2px dashed ${C.borda}`,
-                borderRadius: 12,
-                padding: "38px 20px",
-                textAlign: "center",
-                cursor: "pointer",
-                background: C.campo,
-              }}
-            >
-              <div style={{ fontSize: 13, fontWeight: 600, color: C.cinzaEscuro }}>
-                Clique ou arraste a planilha da safra
-              </div>
-              <div style={{ fontSize: 11.5, color: C.cinza, marginTop: 6 }}>.xlsx ou .xlsm</div>
-            </div>
+            />
 
             <div style={{ marginTop: 24 }}>
               <h2 style={h2Style}>Safras já carregadas</h2>
