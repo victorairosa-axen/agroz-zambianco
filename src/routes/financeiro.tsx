@@ -2,7 +2,7 @@
 // Abas: visão geral, extrato/classificação, contas a pagar (matriz + CAPAL),
 // contas a receber, orçamentos, financiamentos, notas fiscais e importações.
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import useSWR from "swr";
 import { toast } from "sonner";
@@ -54,6 +54,12 @@ interface ImportacaoRow {
   erros: number;
   created_at: string;
   detalhes: Record<string, unknown> | null;
+  duplicados?: number;
+  modulo?: string | null;
+  destino?: string | null;
+  matricula?: string | null;
+  usuario?: string | null;
+  status?: string | null;
 }
 interface CompraRow {
   grupo: string;
@@ -2363,13 +2369,19 @@ function FinanceiroFluxo() {
                 <table style={{ width: "100%", fontSize: 12, borderCollapse: "collapse" }}>
                   <tbody>
                     {(D.importacoes ?? []).map((i) => {
-                      const revisar = i.erros > 0 || i.importados < i.total_registros;
+                      const falhou = i.status === "falhou";
+                      const revisar =
+                        falhou || i.erros > 0 || i.importados + (i.duplicados ?? 0) < i.total_registros;
                       return (
                         <tr key={i.id} style={{ borderTop: "1px solid #F4F1EB" }}>
                           <td style={{ padding: "11px 20px" }}>
                             <div style={{ fontWeight: 600 }}>{i.arquivo_nome ?? "—"}</div>
                             <div style={{ fontSize: 11, color: C.cinza }}>
                               {new Date(i.created_at).toLocaleString("pt-BR")}
+                              {i.modulo ? ` · ${i.modulo === "producao" ? "Produção" : "Financeiro"}` : ""}
+                              {i.destino ? ` → ${i.destino}` : ""}
+                              {i.matricula ? ` · matrícula ${i.matricula}` : ""}
+                              {` · ${i.usuario ?? "usuário não identificado"}`}
                             </div>
                           </td>
                           <td
@@ -2382,6 +2394,8 @@ function FinanceiroFluxo() {
                             }}
                           >
                             {i.importados}/{i.total_registros} importadas
+                            {i.duplicados ? ` · ${i.duplicados} dup.` : ""}
+                            {i.erros ? ` · ${i.erros} rej.` : ""}
                           </td>
                           <td style={{ padding: "11px 20px", textAlign: "right" }}>
                             <span
@@ -2391,7 +2405,7 @@ function FinanceiroFluxo() {
                                   : seloStyle("#EDF3ED", C.verde)
                               }
                             >
-                              {revisar ? "Revisar" : "Concluído"}
+                              {falhou ? "Falhou" : revisar ? "Revisar" : "Concluído"}
                             </span>
                           </td>
                         </tr>
