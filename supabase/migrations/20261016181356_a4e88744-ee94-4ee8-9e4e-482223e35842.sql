@@ -1,0 +1,2 @@
+ALTER TABLE public.titulos_financeiros DROP CONSTRAINT IF EXISTS titulos_financeiros_situacao_check;
+ALTER TABLE public.titulos_financeiros ADD CONSTRAINT titulos_financeiros_situacao_check CHECK (situacao IN ('pendente','parcial','quitado','cancelado'));
