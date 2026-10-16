@@ -289,14 +289,14 @@ export type StatusLinha = "novo" | "revisao" | "existente" | "duplicado" | "inva
 
 export interface LinhaEnviada {
   linha: number;
-  aba?: string;
+  aba?: string | undefined;
   dados: Record<string, string | number | null>;
 }
 
 export interface LinhaValidada {
   linha: number;
-  aba?: string;
-  rotulo?: string;
+  aba?: string | undefined;
+  rotulo?: string | undefined;
   status: StatusLinha;
   motivos: string[];
   registro: Record<string, unknown>;
@@ -327,5 +327,5 @@ export interface ResultadoImportacao {
   revisao: number;
   excluidos: number;
   erro?: string;
-  rejeitadas: { linha: number; aba?: string; motivos: string[]; dados?: unknown }[];
+  rejeitadas: { linha: number; aba?: string | undefined; motivos: string[]; dados?: unknown }[];
 }

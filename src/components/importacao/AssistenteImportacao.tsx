@@ -25,7 +25,7 @@ interface Props {
   modulo: Modulo;
   contas?: { id: string; nome: string }[];
   safras?: { id: string; codigo: string }[];
-  safraInicial?: string;
+  safraInicial?: string | undefined;
   anoInicial?: number;
   onConcluido?: () => void;
   /** arquivo já escolhido em outro ponto da tela: abre direto nele */

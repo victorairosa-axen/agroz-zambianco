@@ -35,8 +35,8 @@ const int = (v: unknown) => {
 
 interface Item {
   linha: number;
-  aba?: string;
-  rotulo?: string;
+  aba?: string | undefined;
+  rotulo?: string | undefined;
   erros: string[];
   avisos: string[];
   registro: Record<string, unknown>;
