@@ -199,6 +199,7 @@ export const Route = createFileRoute("/financeiro")({
 function FinanceiroFluxo() {
   const navigate = useNavigate();
   const { aba } = Route.useSearch();
+  const [versaoTitulos, setVersaoTitulos] = useState(0);
   const irPara = (a: string) => navigate({ to: "/financeiro", search: { aba: a } });
 
   const {
