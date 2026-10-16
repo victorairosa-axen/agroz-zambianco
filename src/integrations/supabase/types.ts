@@ -897,39 +897,60 @@ export type Database = {
       importacoes: {
         Row: {
           arquivo_nome: string | null
+          chave_envio: string | null
           conta_id: string | null
           created_at: string
+          destino: string | null
           detalhes: Json | null
           duplicados: number
           erros: number
           id: string
           importados: number
+          matricula: string | null
+          modulo: string | null
+          status: string
           tipo: string
+          tipo_dado: string | null
           total_registros: number
+          usuario: string | null
         }
         Insert: {
           arquivo_nome?: string | null
+          chave_envio?: string | null
           conta_id?: string | null
           created_at?: string
+          destino?: string | null
           detalhes?: Json | null
           duplicados?: number
           erros?: number
           id?: string
           importados?: number
+          matricula?: string | null
+          modulo?: string | null
+          status?: string
           tipo: string
+          tipo_dado?: string | null
           total_registros?: number
+          usuario?: string | null
         }
         Update: {
           arquivo_nome?: string | null
+          chave_envio?: string | null
           conta_id?: string | null
           created_at?: string
+          destino?: string | null
           detalhes?: Json | null
           duplicados?: number
           erros?: number
           id?: string
           importados?: number
+          matricula?: string | null
+          modulo?: string | null
+          status?: string
           tipo?: string
+          tipo_dado?: string | null
           total_registros?: number
+          usuario?: string | null
         }
         Relationships: [
           {
