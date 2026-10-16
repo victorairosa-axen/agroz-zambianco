@@ -28,6 +28,8 @@ interface Props {
   safraInicial?: string;
   anoInicial?: number;
   onConcluido?: () => void;
+  /** arquivo já escolhido em outro ponto da tela: abre direto nele */
+  arquivoInicial?: File | null;
 }
 
 interface ConfigAba {
@@ -64,7 +66,7 @@ function baixarCsv(nome: string, linhas: string[][]) {
   URL.revokeObjectURL(url);
 }
 
-export function AssistenteImportacao({ modulo, contas = [], safras = [], safraInicial, anoInicial, onConcluido }: Props) {
+export function AssistenteImportacao({ modulo, contas = [], safras = [], safraInicial, anoInicial, onConcluido, arquivoInicial }: Props) {
   const tipos = tiposDoModulo(modulo);
   const inputRef = useRef<HTMLInputElement>(null);
   const [etapa, setEtapa] = useState(1);
@@ -96,6 +98,11 @@ export function AssistenteImportacao({ modulo, contas = [], safras = [], safraIn
   useEffect(() => {
     if (!conta && contas[0]) setConta(contas[0].id);
   }, [contas, conta]);
+
+  useEffect(() => {
+    if (arquivoInicial) escolher(arquivoInicial);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arquivoInicial]);
 
   function reiniciar() {
     setEtapa(1);
