@@ -9,6 +9,7 @@ import { ApiError, ok } from "@/lib/db.server";
 import { paraData, paraNumero } from "@/components/producao/formato";
 import { aplicarRegras, type LinhaExtrato } from "@/lib/fluxo.server";
 import { derivarDoses, proximaOrdem } from "@/lib/producao.server";
+import { classificarTitulo } from "@/lib/importacao/titulos";
 import {
   MESES_CHAVE,
   tipoPorId,
@@ -171,24 +172,18 @@ async function converter(
         if (temPago && pago == null) erros.push(`Valor pago inválido: "${d["valor_pago"]}"`);
         if (temPend && pend == null) erros.push(`Valor pendente inválido: "${d["valor_pendente"]}"`);
         const st = txt(d["status"]);
-        const stN = (st ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        const cls = classificarTitulo({ valor_titulo: valor_titulo ?? 0, pago, pendente: pend, status: st });
+        erros.push(...cls.erros);
+        avisos.push(...cls.avisos);
         const vt = valor_titulo ?? 0;
-        if (pago == null && pend == null) {
-          if (/(pago|quitad|liquidad|recebid|baixad)/.test(stN)) { pago = vt; pend = 0; }
-          else { pago = 0; pend = vt; avisos.push("Sem valor pago/pendente — considerado totalmente em aberto"); }
-        } else if (pago == null) pago = Math.max(0, vt - (pend ?? 0));
-        else if (pend == null) pend = Math.max(0, vt - pago);
-        if (pago! < 0 || pend! < 0) erros.push("Valores pago/pendente não podem ser negativos");
-        if (vt && Math.abs(pago! + pend! - vt) > 0.01) avisos.push("Pago + pendente difere do valor do título — mantidos como no arquivo");
         const contraparte = txt(d["contraparte"])?.toUpperCase() ?? null;
         const documento = txt(d["documento"])?.toUpperCase() ?? null;
         if (!contraparte && !documento) erros.push("Informe o documento ou o " + (tipo.id === "titulos_pagar" ? "fornecedor" : "cliente"));
-        const situacao = pend! <= 0.005 ? "quitado" : pago! > 0.005 ? "parcial" : "pendente";
         const reg = {
           tipo: tipo.id === "titulos_pagar" ? "pagar" : "receber",
           contraparte, documento, descricao: txt(d["descricao"]), data_emissao, data_vencimento,
-          valor_titulo: vt, valor_pago: Math.round(pago! * 100) / 100, valor_pendente: Math.round(pend! * 100) / 100,
-          status_original: st, situacao, matricula_origem: txt(d["matricula"]),
+          valor_titulo: vt, valor_pago: cls.valor_pago, valor_pendente: cls.valor_pendente,
+          status_original: st, situacao: cls.situacao, matricula_origem: txt(d["matricula"]),
         } as Record<string, unknown>;
         reg["chave"] = chaveTitulo(reg);
         push(reg, reg["chave"] as string, [documento, contraparte].filter(Boolean).join(" · "));

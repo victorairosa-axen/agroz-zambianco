@@ -25,7 +25,7 @@ export function TitulosImportados({ versao }: { versao: number }) {
   useEffect(() => {
     apiFetch<Titulo[]>(`/financeiro/titulos?tipo=${tipo}&visao=${visao}`).then(setRows).catch(() => setRows([]));
   }, [tipo, visao, versao]);
-  const total = rows.reduce((a, r) => a + Number(r.valor_pendente), 0);
+  const total = rows.filter((r) => r.situacao !== "cancelado").reduce((a, r) => a + Number(r.valor_pendente), 0);
   const btn = (ativo: boolean) =>
     `rounded-md border px-3 py-1 text-xs ${ativo ? "bg-primary text-primary-foreground" : "bg-background"}`;
   return (
