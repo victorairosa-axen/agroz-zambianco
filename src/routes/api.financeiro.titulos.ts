@@ -14,7 +14,7 @@ export const Route = createFileRoute("/api/financeiro/titulos")({
             .eq("tipo", p.get("tipo") === "receber" ? "receber" : "pagar")
             .order("data_vencimento", { ascending: true, nullsFirst: false })
             .limit(5000);
-          if (p.get("visao") !== "historico") q = q.neq("situacao", "quitado");
+          if (p.get("visao") !== "historico") q = q.in("situacao", ["pendente", "parcial"]);
           return json(ok(await q));
         }),
     },
