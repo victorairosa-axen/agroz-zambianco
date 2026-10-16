@@ -8,6 +8,7 @@ import useSWR from "swr";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { AssistenteImportacao } from "@/components/importacao/AssistenteImportacao";
+import { TitulosImportados } from "@/components/importacao/TitulosImportados";
 
 // ---------- tipos ----------
 
@@ -2311,15 +2312,21 @@ function FinanceiroFluxo() {
             <div style={{ ...cardStyle, padding: 20, overflow: "visible" }}>
               <h2 style={h2Style}>Importar arquivo</h2>
               <p style={{ ...subStyle, marginBottom: 16 }}>
-                Extrato bancário (XLSX, CSV, OFX), contas a pagar e quadro CAPAL por matrícula —
+                Extrato bancário (XLSX, CSV, OFX), previsão de contas a pagar, títulos a pagar/receber
+                e quadro CAPAL consolidado (várias matrículas no mesmo arquivo) —
                 o assistente identifica o conteúdo, valida e só grava após a sua confirmação
               </p>
               <AssistenteImportacao
                 modulo="financeiro"
                 contas={D.contas_bancarias ?? []}
                 anoInicial={D.ano ?? ANO_REF}
-                onConcluido={() => mutate()}
+                onConcluido={() => {
+                  mutate();
+                  setVersaoTitulos((v) => v + 1);
+                }}
               />
+              <h2 style={{ ...h2Style, marginTop: 24 }}>Títulos importados</h2>
+              <TitulosImportados versao={versaoTitulos} />
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
