@@ -2,11 +2,12 @@
 // Abas: visão geral, extrato/classificação, contas a pagar (matriz + CAPAL),
 // contas a receber, orçamentos, financiamentos, notas fiscais e importações.
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import useSWR from "swr";
 import { toast } from "sonner";
-import { apiFetch, apiUpload } from "@/lib/api";
+import { apiFetch } from "@/lib/api";
+import { AssistenteImportacao } from "@/components/importacao/AssistenteImportacao";
 
 // ---------- tipos ----------
 
@@ -53,6 +54,12 @@ interface ImportacaoRow {
   erros: number;
   created_at: string;
   detalhes: Record<string, unknown> | null;
+  duplicados?: number;
+  modulo?: string | null;
+  destino?: string | null;
+  matricula?: string | null;
+  usuario?: string | null;
+  status?: string | null;
 }
 interface CompraRow {
   grupo: string;
@@ -217,7 +224,6 @@ function FinanceiroFluxo() {
   const [compra, setCompra] = useState({ grupo: "CAPAL", valor: "", obs: "" });
   const [alertaCompra, setAlertaCompra] = useState<string | null>(null);
   const [salvando, setSalvando] = useState(false);
-  const arquivoImportRef = useRef<HTMLInputElement>(null);
 
   const MESES = D?.meses ?? [
     "JAN",
@@ -384,25 +390,6 @@ function FinanceiroFluxo() {
       }
     } catch (e) {
       setAlertaCompra((e as Error).message);
-    }
-  }
-
-  async function importarArquivo(file: File) {
-    const form = new FormData();
-    form.append("file", file);
-    toast.info(`Importando ${file.name}…`);
-    try {
-      const corpo = await apiUpload<{
-        importadas: number;
-        classificadas_automaticamente: number;
-        sem_categoria: number;
-      }>("/financeiro/fluxo/importar", form);
-      await mutate();
-      toast.success(
-        `${corpo.importadas} linhas importadas (${corpo.classificadas_automaticamente} classificadas automaticamente, ${corpo.sem_categoria} a revisar)`,
-      );
-    } catch (e) {
-      toast.error(`Importação falhou: ${(e as Error).message}`);
     }
   }
 
@@ -2319,101 +2306,20 @@ function FinanceiroFluxo() {
         {aba === "import" && (
           <div
             className="grid-resp-2"
-            style={{ "--colunas": "minmax(0,1.1fr) minmax(0,1fr)" } as React.CSSProperties}
+            style={{ "--colunas": "minmax(0,1fr)" } as React.CSSProperties}
           >
             <div style={{ ...cardStyle, padding: 20, overflow: "visible" }}>
               <h2 style={h2Style}>Importar arquivo</h2>
               <p style={{ ...subStyle, marginBottom: 16 }}>
-                Extrato bancário (XLSX, CSV, OFX) — as regras de classificação são aplicadas
-                automaticamente
+                Extrato bancário (XLSX, CSV, OFX), contas a pagar e quadro CAPAL por matrícula —
+                o assistente identifica o conteúdo, valida e só grava após a sua confirmação
               </p>
-              <input
-                ref={arquivoImportRef}
-                type="file"
-                accept=".xlsx,.csv,.ofx,.txt"
-                hidden
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) importarArquivo(f);
-                  e.target.value = "";
-                }}
+              <AssistenteImportacao
+                modulo="financeiro"
+                contas={D.contas_bancarias ?? []}
+                anoInicial={D.ano ?? ANO_REF}
+                onConcluido={() => mutate()}
               />
-              <div
-                onClick={() => arquivoImportRef.current?.click()}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={(e) => {
-                  e.preventDefault();
-                  const f = e.dataTransfer.files?.[0];
-                  if (f) importarArquivo(f);
-                }}
-                style={{
-                  border: "1.5px dashed #C6BFB4",
-                  borderRadius: 12,
-                  background: C.campo,
-                  padding: "34px 20px",
-                  textAlign: "center",
-                  cursor: "pointer",
-                }}
-              >
-                <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>
-                  Arraste o arquivo aqui
-                </div>
-                <div style={{ fontSize: 11.5, color: C.cinza }}>
-                  ou clique para selecionar · até 20 MB
-                </div>
-              </div>
-              <div style={{ marginTop: 18, display: "flex", flexDirection: "column", gap: 10 }}>
-                <div
-                  style={{
-                    fontSize: 9,
-                    letterSpacing: "0.16em",
-                    textTransform: "uppercase",
-                    color: C.cinza,
-                    fontWeight: 600,
-                  }}
-                >
-                  De → para (extrato bancário)
-                </div>
-                {[
-                  ["Data", "data_lancamento", "02/03/2026"],
-                  ["Lançamento", "historico", "Pix - Enviado"],
-                  ["Detalhes", "fornecedor", "ENGEDROP SOLUCOES"],
-                  ["Valor", "valor + sinal", "-1.802,16"],
-                  ["Tipo Lançamento", "tipo (entrada/saída)", "Saída"],
-                  ["Coluna F", "categoria", "DEFENSIVOS E INSUMOS"],
-                  ["DESCRIÇÃO", "observacao", "FOLHA DE PAGAMENTO"],
-                ].map(([col, campo, exemplo]) => (
-                  <div
-                    key={col}
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 10,
-                      padding: "9px 12px",
-                      border: `1px solid ${C.bordaSuave}`,
-                      borderRadius: 10,
-                      background: C.campo,
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontFamily: mono,
-                        fontSize: 11.5,
-                        color: C.cinzaEscuro,
-                        width: 120,
-                        flex: "0 0 120px",
-                      }}
-                    >
-                      {col}
-                    </span>
-                    <span style={{ color: "#B5ADA4" }}>→</span>
-                    <span style={{ fontSize: 12, fontWeight: 600 }}>{campo}</span>
-                    <span style={{ marginLeft: "auto", fontSize: 10.5, color: C.cinza }}>
-                      {exemplo}
-                    </span>
-                  </div>
-                ))}
-              </div>
             </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -2463,13 +2369,19 @@ function FinanceiroFluxo() {
                 <table style={{ width: "100%", fontSize: 12, borderCollapse: "collapse" }}>
                   <tbody>
                     {(D.importacoes ?? []).map((i) => {
-                      const revisar = i.erros > 0 || i.importados < i.total_registros;
+                      const falhou = i.status === "falhou";
+                      const revisar =
+                        falhou || i.erros > 0 || i.importados + (i.duplicados ?? 0) < i.total_registros;
                       return (
                         <tr key={i.id} style={{ borderTop: "1px solid #F4F1EB" }}>
                           <td style={{ padding: "11px 20px" }}>
                             <div style={{ fontWeight: 600 }}>{i.arquivo_nome ?? "—"}</div>
                             <div style={{ fontSize: 11, color: C.cinza }}>
                               {new Date(i.created_at).toLocaleString("pt-BR")}
+                              {i.modulo ? ` · ${i.modulo === "producao" ? "Produção" : "Financeiro"}` : ""}
+                              {i.destino ? ` → ${i.destino}` : ""}
+                              {i.matricula ? ` · matrícula ${i.matricula}` : ""}
+                              {` · ${i.usuario ?? "usuário não identificado"}`}
                             </div>
                           </td>
                           <td
@@ -2482,6 +2394,8 @@ function FinanceiroFluxo() {
                             }}
                           >
                             {i.importados}/{i.total_registros} importadas
+                            {i.duplicados ? ` · ${i.duplicados} dup.` : ""}
+                            {i.erros ? ` · ${i.erros} rej.` : ""}
                           </td>
                           <td style={{ padding: "11px 20px", textAlign: "right" }}>
                             <span
@@ -2491,7 +2405,7 @@ function FinanceiroFluxo() {
                                   : seloStyle("#EDF3ED", C.verde)
                               }
                             >
-                              {revisar ? "Revisar" : "Concluído"}
+                              {falhou ? "Falhou" : revisar ? "Revisar" : "Concluído"}
                             </span>
                           </td>
                         </tr>
