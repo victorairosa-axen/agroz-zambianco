@@ -9,6 +9,7 @@ import { ApiError, ok } from "@/lib/db.server";
 import { paraData, paraNumero } from "@/components/producao/formato";
 import { aplicarRegras, type LinhaExtrato } from "@/lib/fluxo.server";
 import { derivarDoses, proximaOrdem } from "@/lib/producao.server";
+import { classificarTitulo } from "@/lib/importacao/titulos";
 import {
   MESES_CHAVE,
   tipoPorId,
