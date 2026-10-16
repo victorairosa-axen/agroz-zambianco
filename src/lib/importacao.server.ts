@@ -143,8 +143,8 @@ async function converter(
       case "contas_receber_capal": {
         const ano = int(d["ano"]) ?? ctx.ano ?? null;
         if (!ano || ano < 2000 || ano > 2100) erros.push("Ano ausente ou inválido");
-        const grupo = tipo.id === "contas_pagar" ? up(d["grupo"]) : matricula!;
-        if (!grupo) erros.push("Grupo ausente");
+        const grupo = tipo.id === "contas_pagar" ? up(d["grupo"]) : txt(d["matricula"]) ?? matricula ?? null;
+        if (tipo.id === "contas_pagar" && !grupo) erros.push("Grupo ausente");
         for (const m of porMes(l, { linha: l.linha, erros, avisos })) {
           const e = [...erros];
           if (m.valor == null) e.push(`Valor inválido em ${MESES_CHAVE[m.mes - 1]?.toUpperCase() ?? "mês"}: "${m.bruto ?? ""}"`);
@@ -152,8 +152,46 @@ async function converter(
             tipo.id === "contas_pagar"
               ? { ano, grupo, natureza: txt(d["natureza"]), mes: m.mes, valor: m.valor }
               : { ano, matricula: grupo, mes: m.mes, valor: m.valor };
-          push(reg, `${ano}|${grupo}|${m.mes}`, `${grupo} · ${MESES_CHAVE[m.mes - 1]?.toUpperCase()}`, e);
+          push(reg, `${ano}|${grupo ?? ""}|${m.mes}`, `${grupo ?? "CONSOLIDADO"} · ${MESES_CHAVE[m.mes - 1]?.toUpperCase()}`, e);
         }
+        break;
+      }
+      case "titulos_pagar":
+      case "titulos_receber": {
+        const valor_titulo = num(d["valor_titulo"]);
+        if (valor_titulo == null || valor_titulo <= 0) erros.push(`Valor do título inválido: "${d["valor_titulo"] ?? ""}"`);
+        const data_emissao = d["data_emissao"] ? dat(d["data_emissao"]) : null;
+        if (d["data_emissao"] && !data_emissao) erros.push(`Emissão inválida: "${d["data_emissao"]}"`);
+        const data_vencimento = d["data_vencimento"] ? dat(d["data_vencimento"]) : null;
+        if (d["data_vencimento"] && !data_vencimento) erros.push(`Vencimento inválido: "${d["data_vencimento"]}"`);
+        const temPago = d["valor_pago"] != null && d["valor_pago"] !== "";
+        const temPend = d["valor_pendente"] != null && d["valor_pendente"] !== "";
+        let pago = temPago ? num(d["valor_pago"]) : null;
+        let pend = temPend ? num(d["valor_pendente"]) : null;
+        if (temPago && pago == null) erros.push(`Valor pago inválido: "${d["valor_pago"]}"`);
+        if (temPend && pend == null) erros.push(`Valor pendente inválido: "${d["valor_pendente"]}"`);
+        const st = txt(d["status"]);
+        const stN = (st ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        const vt = valor_titulo ?? 0;
+        if (pago == null && pend == null) {
+          if (/(pago|quitad|liquidad|recebid|baixad)/.test(stN)) { pago = vt; pend = 0; }
+          else { pago = 0; pend = vt; avisos.push("Sem valor pago/pendente — considerado totalmente em aberto"); }
+        } else if (pago == null) pago = Math.max(0, vt - (pend ?? 0));
+        else if (pend == null) pend = Math.max(0, vt - pago);
+        if (pago! < 0 || pend! < 0) erros.push("Valores pago/pendente não podem ser negativos");
+        if (vt && Math.abs(pago! + pend! - vt) > 0.01) avisos.push("Pago + pendente difere do valor do título — mantidos como no arquivo");
+        const contraparte = txt(d["contraparte"])?.toUpperCase() ?? null;
+        const documento = txt(d["documento"])?.toUpperCase() ?? null;
+        if (!contraparte && !documento) erros.push("Informe o documento ou o " + (tipo.id === "titulos_pagar" ? "fornecedor" : "cliente"));
+        const situacao = pend! <= 0.005 ? "quitado" : pago! > 0.005 ? "parcial" : "pendente";
+        const reg = {
+          tipo: tipo.id === "titulos_pagar" ? "pagar" : "receber",
+          contraparte, documento, descricao: txt(d["descricao"]), data_emissao, data_vencimento,
+          valor_titulo: vt, valor_pago: Math.round(pago! * 100) / 100, valor_pendente: Math.round(pend! * 100) / 100,
+          status_original: st, situacao, matricula_origem: txt(d["matricula"]),
+        } as Record<string, unknown>;
+        reg["chave"] = chaveTitulo(reg);
+        push(reg, reg["chave"] as string, [documento, contraparte].filter(Boolean).join(" · "));
         break;
       }
       case "glebas": {
@@ -294,6 +332,9 @@ async function converter(
 }
 
 const nrm = (s: unknown) => String(s ?? "").trim().toUpperCase().replace(/\s+/g, " ");
+/** Mesmo título = mesmo documento/contraparte/vencimento/valor/matrícula de origem (pagamentos não mudam a chave). */
+const chaveTitulo = (r: Record<string, unknown>) =>
+  [nrm(r["documento"]), nrm(r["contraparte"]), r["data_vencimento"] ?? "", Number(r["valor_titulo"]).toFixed(2), nrm(r["matricula_origem"])].join("|");
 const chaveExtrato = (r: Record<string, unknown>) =>
   [r["conta_id"] ?? "", r["data"], r["tipo"], Number(r["valor"]).toFixed(2), nrm(r["historico"]), nrm(r["fornecedor"])].join("|");
 const chaveAplicacao = (r: Record<string, unknown>) =>
@@ -332,8 +373,19 @@ async function chavesExistentes(
       break;
     case "contas_receber_capal":
       for (const r of ok(await sb.from("capal_matriculas").select("ano,matricula,mes")))
-        s.add(`${r.ano}|${r.matricula}|${r.mes}`);
+        s.add(`${r.ano}|${r.matricula ?? ""}|${r.mes}`);
       break;
+    case "titulos_pagar":
+    case "titulos_receber": {
+      const chaves = validos.map((i) => i.chave);
+      for (let k = 0; k < chaves.length; k += 200)
+        for (const r of ok(
+          await sb.from("titulos_financeiros").select("chave")
+            .eq("tipo", tipo.id === "titulos_pagar" ? "pagar" : "receber").in("chave", chaves.slice(k, k + 200)),
+        ))
+          s.add(r.chave as string);
+      break;
+    }
     case "glebas":
       for (const r of ok(await sb.from("producao_glebas").select("codigo").eq("producao_safra_id", ctx.safra_id!)))
         s.add(String(r.codigo).toUpperCase());
@@ -428,6 +480,8 @@ const TABELA: Record<string, string> = {
   extrato: "extrato_lancamentos",
   contas_pagar: "contas_pagar_previsao",
   contas_receber_capal: "capal_matriculas",
+  titulos_pagar: "titulos_financeiros",
+  titulos_receber: "titulos_financeiros",
   glebas: "producao_glebas",
   aplicacoes: "producao_aplicacoes",
   colheita: "producao_colheita",
@@ -502,6 +556,7 @@ export async function confirmar(sb: SupabaseClient, e: EntradaConfirmacao): Prom
   let erro: string | undefined;
   try {
     const registros = gravar.map((l) => ({ ...l.registro }));
+    if (tipo.id.startsWith("titulos_")) for (const r of registros) r["importacao_id"] = impId;
     if (tipo.id === "extrato") for (const r of registros) Object.assign(r, { origem: "importacao", importacao_id: impId });
     if (tipo.id === "aplicacoes") {
       const ordens: Record<string, number> = {};
