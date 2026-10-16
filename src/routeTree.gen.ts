@@ -41,6 +41,7 @@ import { Route as ApiFinanceiroCategoriasDespesaRouteImport } from './routes/api
 import { Route as ApiFinanceiroContasPagarRouteImport } from './routes/api.financeiro.contas-pagar'
 import { Route as ApiFinanceiroContasReceberRouteImport } from './routes/api.financeiro.contas-receber'
 import { Route as ApiFinanceiroLancamentosRouteImport } from './routes/api.financeiro.lancamentos'
+import { Route as ApiFinanceiroTitulosRouteImport } from './routes/api.financeiro.titulos'
 import { Route as ApiFrotaRecursoRouteImport } from './routes/api.frota.$recurso'
 import { Route as ApiFrotaRelatorioRouteImport } from './routes/api.frota.relatorio'
 import { Route as ApiFuncionariosIdRouteImport } from './routes/api.funcionarios.$id'
@@ -259,6 +260,11 @@ const ApiFinanceiroLancamentosRoute =
     path: '/api/financeiro/lancamentos',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiFinanceiroTitulosRoute = ApiFinanceiroTitulosRouteImport.update({
+  id: '/api/financeiro/titulos',
+  path: '/api/financeiro/titulos',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiFrotaRecursoRoute = ApiFrotaRecursoRouteImport.update({
   id: '/api/frota/$recurso',
   path: '/api/frota/$recurso',
@@ -562,6 +568,7 @@ export interface FileRoutesByFullPath {
   '/api/financeiro/contas-pagar': typeof ApiFinanceiroContasPagarRoute
   '/api/financeiro/contas-receber': typeof ApiFinanceiroContasReceberRoute
   '/api/financeiro/lancamentos': typeof ApiFinanceiroLancamentosRouteWithChildren
+  '/api/financeiro/titulos': typeof ApiFinanceiroTitulosRoute
   '/api/frota/$recurso': typeof ApiFrotaRecursoRouteWithChildren
   '/api/frota/relatorio': typeof ApiFrotaRelatorioRoute
   '/api/funcionarios/$id': typeof ApiFuncionariosIdRoute
@@ -646,6 +653,7 @@ export interface FileRoutesByTo {
   '/api/financeiro/contas-pagar': typeof ApiFinanceiroContasPagarRoute
   '/api/financeiro/contas-receber': typeof ApiFinanceiroContasReceberRoute
   '/api/financeiro/lancamentos': typeof ApiFinanceiroLancamentosRouteWithChildren
+  '/api/financeiro/titulos': typeof ApiFinanceiroTitulosRoute
   '/api/frota/$recurso': typeof ApiFrotaRecursoRouteWithChildren
   '/api/frota/relatorio': typeof ApiFrotaRelatorioRoute
   '/api/funcionarios/$id': typeof ApiFuncionariosIdRoute
@@ -731,6 +739,7 @@ export interface FileRoutesById {
   '/api/financeiro/contas-pagar': typeof ApiFinanceiroContasPagarRoute
   '/api/financeiro/contas-receber': typeof ApiFinanceiroContasReceberRoute
   '/api/financeiro/lancamentos': typeof ApiFinanceiroLancamentosRouteWithChildren
+  '/api/financeiro/titulos': typeof ApiFinanceiroTitulosRoute
   '/api/frota/$recurso': typeof ApiFrotaRecursoRouteWithChildren
   '/api/frota/relatorio': typeof ApiFrotaRelatorioRoute
   '/api/funcionarios/$id': typeof ApiFuncionariosIdRoute
@@ -817,6 +826,7 @@ export interface FileRouteTypes {
     | '/api/financeiro/contas-pagar'
     | '/api/financeiro/contas-receber'
     | '/api/financeiro/lancamentos'
+    | '/api/financeiro/titulos'
     | '/api/frota/$recurso'
     | '/api/frota/relatorio'
     | '/api/funcionarios/$id'
@@ -901,6 +911,7 @@ export interface FileRouteTypes {
     | '/api/financeiro/contas-pagar'
     | '/api/financeiro/contas-receber'
     | '/api/financeiro/lancamentos'
+    | '/api/financeiro/titulos'
     | '/api/frota/$recurso'
     | '/api/frota/relatorio'
     | '/api/funcionarios/$id'
@@ -985,6 +996,7 @@ export interface FileRouteTypes {
     | '/api/financeiro/contas-pagar'
     | '/api/financeiro/contas-receber'
     | '/api/financeiro/lancamentos'
+    | '/api/financeiro/titulos'
     | '/api/frota/$recurso'
     | '/api/frota/relatorio'
     | '/api/funcionarios/$id'
@@ -1065,6 +1077,7 @@ export interface RootRouteChildren {
   ApiFinanceiroContasPagarRoute: typeof ApiFinanceiroContasPagarRoute
   ApiFinanceiroContasReceberRoute: typeof ApiFinanceiroContasReceberRoute
   ApiFinanceiroLancamentosRoute: typeof ApiFinanceiroLancamentosRouteWithChildren
+  ApiFinanceiroTitulosRoute: typeof ApiFinanceiroTitulosRoute
   ApiFrotaRecursoRoute: typeof ApiFrotaRecursoRouteWithChildren
   ApiFrotaRelatorioRoute: typeof ApiFrotaRelatorioRoute
   ApiImportacaoConfirmarRoute: typeof ApiImportacaoConfirmarRoute
@@ -1313,6 +1326,13 @@ declare module '@tanstack/react-router' {
       path: '/api/financeiro/lancamentos'
       fullPath: '/api/financeiro/lancamentos'
       preLoaderRoute: typeof ApiFinanceiroLancamentosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/financeiro/titulos': {
+      id: '/api/financeiro/titulos'
+      path: '/api/financeiro/titulos'
+      fullPath: '/api/financeiro/titulos'
+      preLoaderRoute: typeof ApiFinanceiroTitulosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/frota/$recurso': {
@@ -1983,6 +2003,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiFinanceiroContasPagarRoute: ApiFinanceiroContasPagarRoute,
   ApiFinanceiroContasReceberRoute: ApiFinanceiroContasReceberRoute,
   ApiFinanceiroLancamentosRoute: ApiFinanceiroLancamentosRouteWithChildren,
+  ApiFinanceiroTitulosRoute: ApiFinanceiroTitulosRoute,
   ApiFrotaRecursoRoute: ApiFrotaRecursoRouteWithChildren,
   ApiFrotaRelatorioRoute: ApiFrotaRelatorioRoute,
   ApiImportacaoConfirmarRoute: ApiImportacaoConfirmarRoute,
