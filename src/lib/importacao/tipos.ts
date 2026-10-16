@@ -326,6 +326,6 @@ export interface ResultadoImportacao {
   rejeitados: number;
   revisao: number;
   excluidos: number;
-  erro?: string;
+  erro?: string | undefined;
   rejeitadas: { linha: number; aba?: string | undefined; motivos: string[]; dados?: unknown }[];
 }
