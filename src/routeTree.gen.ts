@@ -14,6 +14,7 @@ import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as EstoqueRouteImport } from './routes/estoque'
 import { Route as FinanceiroRouteImport } from './routes/financeiro'
 import { Route as FuncionariosRouteImport } from './routes/funcionarios'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as NfeRouteImport } from './routes/nfe'
 import { Route as PatrimonioRouteImport } from './routes/patrimonio'
 import { Route as ProducaoRouteImport } from './routes/producao'
@@ -116,6 +117,11 @@ const FinanceiroRoute = FinanceiroRouteImport.update({
 const FuncionariosRoute = FuncionariosRouteImport.update({
   id: '/funcionarios',
   path: '/funcionarios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NfeRoute = NfeRouteImport.update({
@@ -541,6 +547,7 @@ export interface FileRoutesByFullPath {
   '/estoque': typeof EstoqueRoute
   '/financeiro': typeof FinanceiroRoute
   '/funcionarios': typeof FuncionariosRoute
+  '/login': typeof LoginRoute
   '/nfe': typeof NfeRoute
   '/patrimonio': typeof PatrimonioRoute
   '/producao': typeof ProducaoRoute
@@ -626,6 +633,7 @@ export interface FileRoutesByTo {
   '/estoque': typeof EstoqueRoute
   '/financeiro': typeof FinanceiroRoute
   '/funcionarios': typeof FuncionariosRoute
+  '/login': typeof LoginRoute
   '/nfe': typeof NfeRoute
   '/patrimonio': typeof PatrimonioRoute
   '/producao': typeof ProducaoRoute
@@ -712,6 +720,7 @@ export interface FileRoutesById {
   '/estoque': typeof EstoqueRoute
   '/financeiro': typeof FinanceiroRoute
   '/funcionarios': typeof FuncionariosRoute
+  '/login': typeof LoginRoute
   '/nfe': typeof NfeRoute
   '/patrimonio': typeof PatrimonioRoute
   '/producao': typeof ProducaoRoute
@@ -799,6 +808,7 @@ export interface FileRouteTypes {
     | '/estoque'
     | '/financeiro'
     | '/funcionarios'
+    | '/login'
     | '/nfe'
     | '/patrimonio'
     | '/producao'
@@ -884,6 +894,7 @@ export interface FileRouteTypes {
     | '/estoque'
     | '/financeiro'
     | '/funcionarios'
+    | '/login'
     | '/nfe'
     | '/patrimonio'
     | '/producao'
@@ -969,6 +980,7 @@ export interface FileRouteTypes {
     | '/estoque'
     | '/financeiro'
     | '/funcionarios'
+    | '/login'
     | '/nfe'
     | '/patrimonio'
     | '/producao'
@@ -1055,6 +1067,7 @@ export interface RootRouteChildren {
   EstoqueRoute: typeof EstoqueRoute
   FinanceiroRoute: typeof FinanceiroRoute
   FuncionariosRoute: typeof FuncionariosRoute
+  LoginRoute: typeof LoginRoute
   NfeRoute: typeof NfeRoute
   PatrimonioRoute: typeof PatrimonioRoute
   ProducaoRoute: typeof ProducaoRoute
@@ -1137,6 +1150,13 @@ declare module '@tanstack/react-router' {
       path: '/funcionarios'
       fullPath: '/funcionarios'
       preLoaderRoute: typeof FuncionariosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/nfe': {
@@ -1981,6 +2001,7 @@ const rootRouteChildren: RootRouteChildren = {
   EstoqueRoute: EstoqueRoute,
   FinanceiroRoute: FinanceiroRoute,
   FuncionariosRoute: FuncionariosRoute,
+  LoginRoute: LoginRoute,
   NfeRoute: NfeRoute,
   PatrimonioRoute: PatrimonioRoute,
   ProducaoRoute: ProducaoRoute,

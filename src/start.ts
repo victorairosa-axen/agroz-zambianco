@@ -24,6 +24,21 @@ const csrfMiddleware = createCsrfMiddleware({
   filter: (ctx) => ctx.handlerType === "serverFn",
 });
 
+// Toda rota /api/* exige login (token de sessão do Supabase), exceto as rotas
+// de ingestão dos coletores, que conferem o próprio token. Ver src/lib/auth.server.ts.
+const apiAuthMiddleware = createMiddleware().server(async ({ pathname, request, next }) => {
+  const { rotaExigeLogin, exigirUsuario } = await import("./lib/auth.server");
+  if (!rotaExigeLogin(pathname)) return next();
+  const { ApiError, json } = await import("./lib/db.server");
+  try {
+    await exigirUsuario(request);
+  } catch (e) {
+    if (e instanceof ApiError) return json({ detail: e.detail }, e.status);
+    throw e;
+  }
+  return next();
+});
+
 export const startInstance = createStart(() => ({
-  requestMiddleware: [errorMiddleware, csrfMiddleware],
+  requestMiddleware: [errorMiddleware, csrfMiddleware, apiAuthMiddleware],
 }));

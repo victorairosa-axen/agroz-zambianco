@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getSupabase, getSupabaseAdmin, json, handle, ok, body, ApiError } from "@/lib/db.server";
+import { exigirPapel } from "@/lib/auth.server";
 
 interface UsuarioCreate {
   nome: string;
@@ -18,6 +19,7 @@ export const Route = createFileRoute("/api/usuarios")({
         }),
       POST: ({ request }) =>
         handle(async () => {
+          await exigirPapel(request, ["admin"]);
           const data = await body<UsuarioCreate>(request);
           if (!data.nome || !data.email || !data.senha)
             throw new ApiError(400, "nome, email e senha são obrigatórios");

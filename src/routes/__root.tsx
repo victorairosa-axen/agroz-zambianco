@@ -4,6 +4,7 @@ import {
   Link,
   createRootRouteWithContext,
   useRouter,
+  useLocation,
   HeadContent,
   Scripts,
   type ErrorComponentProps,
@@ -16,6 +17,7 @@ import { Sidebar } from "@/components/layout/Sidebar";
 import { TopBar } from "@/components/layout/TopBar";
 import { Toaster } from "@/components/ui/sonner";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { useSessaoObrigatoria } from "@/lib/sessao";
 
 function NotFoundComponent() {
   return (
@@ -123,6 +125,27 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   // No celular o menu vira gaveta; a partir de lg ele fica fixo à esquerda.
   const [menuAberto, setMenuAberto] = useState(false);
+  // Todas as telas exigem login, menos a própria tela de login.
+  const { pathname } = useLocation();
+  const telaDeLogin = pathname === "/login";
+  const sessao = useSessaoObrigatoria(!telaDeLogin);
+
+  if (telaDeLogin) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <Outlet />
+        <Toaster />
+      </QueryClientProvider>
+    );
+  }
+
+  if (sessao.estado !== "com") {
+    return (
+      <div className="flex h-screen items-center justify-center bg-background font-sans text-sm text-muted-foreground">
+        Verificando acesso…
+      </div>
+    );
+  }
 
   return (
     <QueryClientProvider client={queryClient}>

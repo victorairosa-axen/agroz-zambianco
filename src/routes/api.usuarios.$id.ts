@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getSupabase, getSupabaseAdmin, json, handle, ok, body, ApiError } from "@/lib/db.server";
+import { exigirPapel, exigirUsuario } from "@/lib/auth.server";
 
 interface UsuarioUpdate {
   nome?: string;
@@ -22,6 +23,12 @@ export const Route = createFileRoute("/api/usuarios/$id")({
         handle(async () => {
           const data = await body<UsuarioUpdate>(request);
           const { senha, ...perfil } = data;
+          // admin altera qualquer usuário; os demais só o próprio nome e a própria senha
+          const quem = await exigirUsuario(request);
+          if (quem.papel !== "admin") {
+            if (quem.id !== params.id || perfil.papel !== undefined || perfil.ativo !== undefined)
+              throw new ApiError(403, "Ação permitida só para: admin");
+          }
           if (!senha && !Object.keys(perfil).length)
             throw new ApiError(400, "Nenhum campo para atualizar");
           const admin = getSupabaseAdmin();
@@ -42,8 +49,9 @@ export const Route = createFileRoute("/api/usuarios/$id")({
           if (!atual) throw new ApiError(404, "Usuário não encontrado");
           return json(atual);
         }),
-      DELETE: ({ params }) =>
+      DELETE: ({ params, request }) =>
         handle(async () => {
+          await exigirPapel(request, ["admin"]);
           // Desativa o perfil e remove o acesso no Auth (perfil permanece para histórico).
           const admin = getSupabaseAdmin();
           const rows = ok(
