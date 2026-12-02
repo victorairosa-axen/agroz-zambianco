@@ -15,9 +15,12 @@ import {
   linhasExtrato,
   linhasPosicoes,
   linhasTitulos,
+  novoContadorPosicoes,
   problemasDoLote,
   statusFinal,
   titulosBaixadosPorAusencia,
+  titulosConferemComSaldos,
+  type ContadorPosicoes,
   type LinhaPosicaoCapal,
   type LoteCapal,
   type TipoPosicao,
@@ -284,14 +287,19 @@ async function gravarDocumentosEPosicoes(
     documento_id: string | null;
     coleta_id: string | null;
   })[] = [];
+  // um contador por tipo: as páginas de compras não repetem chave no mesmo upsert
+  const contadores = new Map<string, ContadorPosicoes>();
   for (const d of lote.documentos) {
     if (!TIPOS_POSICAO.includes(d.tipo as TipoPosicao) || d.conteudo_json == null) continue;
     if (lote.coleta.erros_por_tipo?.[d.tipo]) continue;
+    const contador = contadores.get(d.tipo) ?? novoContadorPosicoes();
+    contadores.set(d.tipo, contador);
     for (const p of linhasPosicoes(
       lote.matricula,
       d.tipo as TipoPosicao,
       d.conteudo_json,
       lote.periodo.fim,
+      contador,
     ))
       posicoes.push({
         ...p,
@@ -432,6 +440,8 @@ export async function sincronizarCapal(sb: SupabaseClient, entrada: unknown) {
           conferencia: {
             extrato: lote.extrato ? lote.extrato.saldo_confere : null,
             titulos: lote.titulos_pagar ? lote.titulos_pagar.total_confere : null,
+            // títulos em aberto × "a pagar" da posição de saldos (vencido + a vencer)
+            titulos_x_saldos: titulosConferemComSaldos(lote),
           },
         },
         importacao_id: importacaoId,

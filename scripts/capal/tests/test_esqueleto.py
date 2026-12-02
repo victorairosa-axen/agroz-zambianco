@@ -2,11 +2,12 @@
 
 import json
 from datetime import date
+from decimal import Decimal
 
 import coletar_capal
 from capal import esqueleto
 from capal.coletor import CONCLUIDA, coletar
-from capal.lote import montar_lote
+from capal.lote import a_pagar_dos_saldos, montar_lote, resumo_sem_valores, titulos_conferem_com_saldos
 from capal.tipos import Credencial, DocumentoBruto, TipoDado
 
 # dados de exemplo, não são da CAPAL
@@ -109,6 +110,52 @@ def test_lote_junta_as_fatias_de_contas_a_pagar():
     assert (t["inicio"], t["fim"]) == ("2026-12-01", "2027-02-28")
     assert t["total_confere"] is True
     assert lote["coleta"]["status"] == CONCLUIDA
+
+
+def _lote(docs, erros=None):
+    return montar_lote(
+        matricula="1",
+        inicio=date(2026, 11, 1),
+        fim=date(2026, 12, 1),
+        iniciada_em=date(2026, 12, 1),
+        concluida_em=date(2026, 12, 1),
+        status=CONCLUIDA,
+        tipos=[TipoDado.TITULOS_PAGAR, TipoDado.SALDOS],
+        documentos=docs,
+        erro=None,
+        erros_por_tipo=erros or {},
+    )
+
+
+# forma da posição de saldos vista no esqueleto de 02/12/2026; valores de exemplo
+def _saldos(vencido, a_vencer):
+    return {"data": "01/12/2026", "contaMovimento": 1.0, "valorVencidoTotal": vencido, "valorAVencerTotal": a_vencer}
+
+
+def test_em_aberto_confere_com_o_a_pagar_da_posicao_de_saldos():
+    fatia = [_titulo("A1", "05/12/2026", 10.0), {"numDoc": None, "descrTipo": "TOTAL", "valPendente": 10.0}]
+    lote = _lote([_doc(TipoDado.TITULOS_PAGAR, fatia), _doc(TipoDado.SALDOS, _saldos(4.0, 6.0))])
+    assert titulos_conferem_com_saldos(lote) is True
+    assert "em aberto × saldos confere" in resumo_sem_valores(lote)
+
+
+def test_sem_titulos_e_saldos_com_a_pagar_nao_confere_e_nao_mostra_valor():
+    vazia = [{"numDoc": None, "descrTipo": "TOTAL", "valPendente": 0.0}]
+    lote = _lote([_doc(TipoDado.TITULOS_PAGAR, vazia), _doc(TipoDado.SALDOS, _saldos(0, 123.45))])
+    assert a_pagar_dos_saldos(lote) == Decimal("123.45")
+    resumo = resumo_sem_valores(lote)
+    assert "em aberto × saldos NÃO confere" in resumo and "123" not in resumo
+
+
+def test_sem_saldos_ou_com_erro_nao_cruza():
+    fatia = [{"numDoc": None, "descrTipo": "TOTAL", "valPendente": 0.0}]
+    assert titulos_conferem_com_saldos(_lote([_doc(TipoDado.TITULOS_PAGAR, fatia)])) is None
+    com_erro = _lote(
+        [_doc(TipoDado.TITULOS_PAGAR, fatia), _doc(TipoDado.SALDOS, _saldos(0, 0))],
+        {str(TipoDado.SALDOS): "falhou"},
+    )
+    assert titulos_conferem_com_saldos(com_erro) is None
+    assert "saldos" not in resumo_sem_valores(com_erro)
 
 
 class ClienteComSonda:

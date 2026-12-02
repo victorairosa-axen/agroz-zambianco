@@ -120,8 +120,9 @@ export function SubAbas<T extends string>({
 
 /** Mostra os campos de um item da CAPAL cujo formato ainda não foi mapeado. */
 export function CamposBrutos({ dados }: { dados: Record<string, unknown> }) {
+  // "_lista" e afins são marcas do leitor, não campos da CAPAL
   const pares = Object.entries(dados).filter(
-    ([, v]) => v !== null && v !== "" && typeof v !== "object",
+    ([k, v]) => !k.startsWith("_") && v !== null && v !== "" && typeof v !== "object",
   );
   return (
     <span className="text-[11px] text-muted-foreground">

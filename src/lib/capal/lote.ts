@@ -414,36 +414,234 @@ const P_VALOR =
   /^(valor|valortotal|total|vlr|vlrtotal|valorliquido|limite|saldo(valor|financeiro))$/;
 const P_DATA = /^(data|dt)(romaneio|emissao|entrada|movimento|compra|venda|entrega)?$/;
 
-export function linhasPosicoes(
+/** Contagem compartilhada entre os documentos de um mesmo tipo (ex.: páginas de
+ *  compras): evita duas linhas com a mesma chave no mesmo upsert. */
+export interface ContadorPosicoes {
+  usados: Map<string, number>;
+  ordem: number;
+}
+export const novoContadorPosicoes = (): ContadorPosicoes => ({ usados: new Map(), ordem: 0 });
+
+type CamposPosicao = Omit<LinhaPosicaoCapal, "matricula" | "tipo" | "chave" | "ordem">;
+
+function montarLinha(
   matricula: string,
   tipo: TipoPosicao,
-  conteudo: unknown,
+  contador: ContadorPosicoes,
+  base: string,
+  campos: CamposPosicao,
+): LinhaPosicaoCapal {
+  const chaveUnica = `${campos.data_referencia}|${base}`;
+  const n = (contador.usados.get(chaveUnica) ?? 0) + 1;
+  contador.usados.set(chaveUnica, n);
+  return {
+    matricula,
+    tipo,
+    chave: n === 1 ? base : `${base}#${n}`,
+    ordem: contador.ordem++,
+    ...campos,
+  };
+}
+
+const listaDeObjetos = (v: unknown): Objeto[] => (Array.isArray(v) ? v.filter(ehObjeto) : []);
+
+/** Leitura genérica: nomes de campo prováveis (romaneios, saldo de grãos e formatos novos). */
+function posicoesGenericas(
+  matricula: string,
+  tipo: TipoPosicao,
+  itens: Objeto[],
   diaDaColeta: string,
+  contador: ContadorPosicoes,
+  prefixo = "",
+  extras: Objeto = {},
 ): LinhaPosicaoCapal[] {
-  const usados = new Map<string, number>();
   const comData = tipo === "romaneios" || tipo === "compras";
-  return itensDaResposta(conteudo).map((item, ordem) => {
+  return itens.map((item) => {
     const num = texto(campo(item, P_NUMERO));
-    const ref = (comData && data(campo(item, P_DATA))) || diaDaColeta;
-    const base = num ?? hashItem(item);
-    const chaveUnica = `${ref}|${base}`;
-    const n = (usados.get(chaveUnica) ?? 0) + 1;
-    usados.set(chaveUnica, n);
-    return {
-      matricula,
-      tipo,
-      data_referencia: ref,
-      chave: n === 1 ? base : `${base}#${n}`,
-      ordem,
+    return montarLinha(matricula, tipo, contador, prefixo + (num ?? hashItem(item)), {
+      data_referencia: (comData && data(campo(item, P_DATA))) || diaDaColeta,
       numero: num,
       produto: texto(campo(item, P_PRODUTO)),
       safra: texto(campo(item, P_SAFRA)),
       quantidade: numero(campo(item, P_QUANTIDADE)),
       unidade: texto(campo(item, P_UNIDADE)),
       valor: numero(campo(item, P_VALOR)),
-      dados: item,
-    };
+      dados: { ...item, ...extras },
+    });
   });
+}
+
+// Saldos e limites (PW0007/saldos_nova, formato visto em 02/12/2026): um objeto
+// com os saldos na raiz, a data da posição em "data" e algumas listas.
+export const ROTULOS_SALDOS: Record<string, string> = {
+  contaMovimento: "Conta movimento",
+  contaProducao: "Conta produção",
+  contaCapital: "Conta capital",
+  contaSafra: "Conta safra",
+  contaOfertaEstruturada: "Oferta estruturada",
+  limCredMov: "Limite de crédito (movimento)",
+  limCredPrazo: "Limite de crédito (prazo)",
+  limCredTotal: "Limite de crédito (total)",
+  valorVencidoTotal: "Contas a pagar vencidas",
+  valorAVencerTotal: "Contas a pagar a vencer",
+};
+/** Lista de apoio (tipos de conta), não é posição. */
+const LISTAS_IGNORADAS = new Set(["listaTipoConta"]);
+
+const ehSaldosDaRaiz = (c: unknown): c is Objeto =>
+  ehObjeto(c) && Object.keys(ROTULOS_SALDOS).some((k) => k in c);
+
+function posicoesDeSaldos(
+  matricula: string,
+  raiz: Objeto,
+  diaDaColeta: string,
+  contador: ContadorPosicoes,
+): LinhaPosicaoCapal[] {
+  const ref = data(raiz["data"]) ?? diaDaColeta;
+  const conhecidos = Object.keys(ROTULOS_SALDOS).filter((k) => k in raiz);
+  // campo numérico novo na raiz também entra, com o próprio nome
+  const novos = Object.keys(raiz).filter(
+    (k) => !(k in ROTULOS_SALDOS) && typeof raiz[k] === "number",
+  );
+  const linhas = [...conhecidos, ...novos].map((k) =>
+    montarLinha(matricula, "saldos", contador, k, {
+      data_referencia: ref,
+      numero: null,
+      produto: ROTULOS_SALDOS[k] ?? k,
+      safra: null,
+      quantidade: null,
+      unidade: null,
+      valor: numero(raiz[k]),
+      dados: { campo: k },
+    }),
+  );
+  // listas com itens (contas a pagar, conta produção, opções de venda): linha genérica
+  const listas: [string, Objeto[]][] = [];
+  for (const [k, v] of Object.entries(raiz)) {
+    if (Array.isArray(v) && !LISTAS_IGNORADAS.has(k)) listas.push([k, listaDeObjetos(v)]);
+    else if (ehObjeto(v))
+      for (const [k2, v2] of Object.entries(v))
+        if (Array.isArray(v2)) listas.push([`${k}.${k2}`, listaDeObjetos(v2)]);
+  }
+  for (const [nome, itens] of listas)
+    linhas.push(
+      ...posicoesGenericas(matricula, "saldos", itens, ref, contador, `${nome}:`, {
+        _lista: nome,
+      }),
+    );
+  return linhas;
+}
+
+// Vendas futuras (PW0008/saldos): saldos por produto em duas listas.
+export const LISTAS_VENDAS = {
+  listaSaldosVendaFutura: "venda_futura",
+  listaSaldosProducao: "producao",
+} as const;
+const ehVendasFuturas = (c: unknown): c is Objeto =>
+  ehObjeto(c) && Object.keys(LISTAS_VENDAS).some((k) => Array.isArray(c[k]));
+
+function posicoesDeVendas(
+  matricula: string,
+  raiz: Objeto,
+  diaDaColeta: string,
+  contador: ContadorPosicoes,
+): LinhaPosicaoCapal[] {
+  const ref = data(raiz["data"]) ?? diaDaColeta;
+  return Object.entries(LISTAS_VENDAS).flatMap(([lista, nome]) =>
+    listaDeObjetos(raiz[lista]).map((item) => {
+      const cod = texto(item["codItem"]);
+      return montarLinha(
+        matricula,
+        "vendas_futuras",
+        contador,
+        `${nome}:${cod ?? hashItem(item)}`,
+        {
+          data_referencia: ref,
+          numero: cod,
+          produto: texto(item["descricao"] ?? item["descrItem"]),
+          safra: null,
+          // saldo total; sem ele, o primeiro "qt..." que vier preenchido
+          quantidade: numero(item["qtSaldoTot"]) ?? numero(campo(item, /^qt/)),
+          unidade: null,
+          valor: null,
+          dados: { ...item, _lista: nome },
+        },
+      );
+    }),
+  );
+}
+
+// Compras (PW0010/consulta-paginado): itens de nota em "resultados", 30 por página.
+const ehCompras = (c: unknown): c is Objeto =>
+  ehObjeto(c) && Array.isArray(c["resultados"]) && "paginasTotais" in c;
+
+function posicoesDeCompras(
+  matricula: string,
+  raiz: Objeto,
+  diaDaColeta: string,
+  contador: ContadorPosicoes,
+): LinhaPosicaoCapal[] {
+  return listaDeObjetos(raiz["resultados"]).map((item) => {
+    const nf = texto(item["numNf"] ?? item["nota"]);
+    const partes = [nf, texto(item["codSerieNf"]), texto(item["codItem"])];
+    const base = partes.every((p) => p === null)
+      ? hashItem(item)
+      : partes.map((p) => p ?? "").join("|");
+    return montarLinha(matricula, "compras", contador, base, {
+      data_referencia: data(item["data"]) ?? diaDaColeta,
+      numero: nf,
+      produto: texto(item["descrItem"]),
+      safra: null,
+      quantidade: numero(item["quantidade"]),
+      unidade: texto(item["codUm"]),
+      valor: numero(item["valor"]),
+      dados: item,
+    });
+  });
+}
+
+/** Linhas de posição de um documento. Formatos confirmados no esqueleto de 02/12/2026
+ *  (saldos, vendas futuras, compras) têm leitura própria; os demais usam a genérica. */
+export function linhasPosicoes(
+  matricula: string,
+  tipo: TipoPosicao,
+  conteudo: unknown,
+  diaDaColeta: string,
+  contador: ContadorPosicoes = novoContadorPosicoes(),
+): LinhaPosicaoCapal[] {
+  if (tipo === "saldos" && ehSaldosDaRaiz(conteudo))
+    return posicoesDeSaldos(matricula, conteudo, diaDaColeta, contador);
+  if (tipo === "vendas_futuras" && ehVendasFuturas(conteudo))
+    return posicoesDeVendas(matricula, conteudo, diaDaColeta, contador);
+  if (tipo === "compras" && ehCompras(conteudo))
+    return posicoesDeCompras(matricula, conteudo, diaDaColeta, contador);
+  return posicoesGenericas(matricula, tipo, itensDaResposta(conteudo), diaDaColeta, contador);
+}
+
+/** Contas a pagar informadas na posição de saldos (vencidas + a vencer), ou null. */
+export function aPagarDosSaldos(conteudo: unknown): number | null {
+  if (!ehObjeto(conteudo)) return null;
+  const partes = ["valorVencidoTotal", "valorAVencerTotal"].map((k) => numero(conteudo[k]));
+  return partes.every((p) => p === null)
+    ? null
+    : r2(partes.reduce<number>((s, p) => s + (p ?? 0), 0));
+}
+
+/** Os títulos em aberto do lote fecham com o "a pagar" da posição de saldos?
+ *  null quando falta um dos lados (sem saldos, sem leitura de títulos ou tipo com erro).
+ *  A janela de títulos é ±1 ano: título vencido há mais tempo faz não fechar. */
+export function titulosConferemComSaldos(lote: LoteCapal): boolean | null {
+  const erros = lote.coleta.erros_por_tipo ?? {};
+  if (!lote.titulos_pagar || erros["titulos_pagar"] || erros["saldos"]) return null;
+  const saldos = lote.documentos.filter((d) => d.tipo === "saldos" && d.conteudo_json != null);
+  const informado = saldos.length
+    ? aPagarDosSaldos(saldos[saldos.length - 1]!.conteudo_json)
+    : null;
+  if (informado === null) return null;
+  const pendente = r2(
+    lote.titulos_pagar.titulos.reduce((s, t) => s + (decimal(t.pendente) ?? 0), 0),
+  );
+  return Math.abs(pendente - informado) < 0.005;
 }
 
 /** Situação final: falha de gravação rebaixa a coleta para parcial. */

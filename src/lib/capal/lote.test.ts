@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  aPagarDosSaldos,
   compararTitulos,
   hashItem,
   itensDaResposta,
   linhasExtrato,
   linhasPosicoes,
   linhasTitulos,
+  novoContadorPosicoes,
   problemasDoLote,
   statusFinal,
   titulosBaixadosPorAusencia,
+  titulosConferemComSaldos,
   type LoteCapal,
 } from "./lote";
 
@@ -291,6 +294,239 @@ describe("posições", () => {
   it("resposta vazia não gera linha", () => {
     expect(itensDaResposta([])).toEqual([]);
     expect(linhasPosicoes("1", "compras", null, "2026-12-02")).toEqual([]);
+    // romaneios e saldo de grãos vieram assim no esqueleto de 02/12/2026
+    expect(linhasPosicoes("1", "romaneios", [], "2026-12-02")).toEqual([]);
+    expect(linhasPosicoes("1", "saldo_graos", [], "2026-12-02")).toEqual([]);
+  });
+});
+
+// Formas copiadas do esqueleto da matrícula de teste (02/12/2026); valores de exemplo.
+const SALDOS = {
+  data: "01/12/2026",
+  hora: "08:00",
+  listaTipoConta: [
+    { codigo: "1", descricao: "Movimento" },
+    { codigo: "2", descricao: "Produção" },
+  ],
+  contaMovimento: 100.5,
+  contaProducao: 0,
+  listaContaProducao: [],
+  contaCapital: 20,
+  contaOfertaEstruturada: 0,
+  existeOfertaEstruturada: false,
+  contaSafra: -3,
+  limCredMov: 50,
+  limCredPrazo: 60,
+  limCredTotal: 110,
+  listaSaldoContasPagar: [],
+  valorVencidoTotal: 10,
+  valorAVencerTotal: 15.25,
+  saldosOpcaoVenda: { data: "01/12/2026", listaOpcaoVenda: [] },
+  saldosOpcaoVendaAnf: { data: "01/12/2026", listaOpcaoVenda: [] },
+};
+const VENDAS = {
+  data: "01/12/2026",
+  listaSaldosProducao: [],
+  listaSaldosVendaFutura: [
+    {
+      codItem: "123",
+      veItem: null,
+      descricao: "SOJA EXEMPLO",
+      qtVendaFutura: 1000,
+      qtBloqBanco: null,
+      qtVazio: null,
+      qtFixado: 400,
+      qtDisponivel: 600,
+      qtSaldoTot: 1000,
+      descrCultura: "SOJA",
+    },
+  ],
+};
+const itemCompra = (numNf: number, codItem: string) => ({
+  data: "15/11/2026",
+  codItem,
+  veItem: "",
+  descrItem: "ADUBO EXEMPLO",
+  codUm: "KG",
+  natOper: "5.102",
+  numNf,
+  codSerieNf: "1",
+  nota: String(numNf),
+  cabecas: 0,
+  quantidade: 500,
+  valor: 1234.5,
+  codGrItemMat: "10",
+  descrGrItemMat: "",
+  codCultura: 0,
+  descrCultura: "",
+});
+const compras = (pagina: number, resultados: unknown[]) => ({
+  pagina,
+  resultados,
+  paginasTotais: 2,
+  resultadosTotais: 3,
+});
+
+describe("posições no formato real da CAPAL", () => {
+  it("saldos: uma linha por saldo ou limite, com a data da posição", () => {
+    const linhas = linhasPosicoes("1234", "saldos", SALDOS, "2026-12-02");
+    expect(linhas.map((l) => l.chave)).toEqual([
+      "contaMovimento",
+      "contaProducao",
+      "contaCapital",
+      "contaSafra",
+      "contaOfertaEstruturada",
+      "limCredMov",
+      "limCredPrazo",
+      "limCredTotal",
+      "valorVencidoTotal",
+      "valorAVencerTotal",
+    ]);
+    expect(linhas[0]).toMatchObject({
+      data_referencia: "2026-12-01",
+      produto: "Conta movimento",
+      valor: 100.5,
+      numero: null,
+      dados: { campo: "contaMovimento" },
+    });
+    expect(linhas.find((l) => l.chave === "contaSafra")!.valor).toBe(-3);
+    // a lista de tipos de conta não vira posição; booleano e hora também não
+    expect(linhas.some((l) => /listaTipoConta|existe|hora/.test(l.chave))).toBe(false);
+  });
+
+  it("saldos: campo numérico novo e lista com itens também entram", () => {
+    const linhas = linhasPosicoes(
+      "1234",
+      "saldos",
+      { ...SALDOS, contaNova: 7, listaSaldoContasPagar: [{ numDoc: "9", valor: 4 }] },
+      "2026-12-02",
+    );
+    expect(linhas.find((l) => l.chave === "contaNova")).toMatchObject({
+      produto: "contaNova",
+      valor: 7,
+    });
+    expect(linhas.find((l) => l.chave.startsWith("listaSaldoContasPagar:"))).toMatchObject({
+      valor: 4,
+      dados: { _lista: "listaSaldoContasPagar" },
+    });
+  });
+
+  it("vendas futuras: produto, código e saldo total", () => {
+    const [a, ...resto] = linhasPosicoes("1234", "vendas_futuras", VENDAS, "2026-12-02");
+    expect(resto).toEqual([]);
+    expect(a).toMatchObject({
+      chave: "venda_futura:123",
+      data_referencia: "2026-12-01",
+      numero: "123",
+      produto: "SOJA EXEMPLO",
+      quantidade: 1000,
+      valor: null,
+      dados: { qtFixado: 400, qtDisponivel: 600, descrCultura: "SOJA", _lista: "venda_futura" },
+    });
+  });
+
+  it("vendas futuras: a lista de produção entra separada, sem saldo total usa o primeiro qt", () => {
+    const linhas = linhasPosicoes(
+      "1234",
+      "vendas_futuras",
+      { ...VENDAS, listaSaldosProducao: [{ codItem: "123", descricao: "SOJA", qtDisponivel: 70 }] },
+      "2026-12-02",
+    );
+    expect(linhas.map((l) => l.chave)).toEqual(["venda_futura:123", "producao:123"]);
+    expect(linhas[1]).toMatchObject({ quantidade: 70, dados: { _lista: "producao" } });
+  });
+
+  it("compras: item de nota com data, produto, unidade, quantidade e valor", () => {
+    const [a] = linhasPosicoes("1234", "compras", compras(1, [itemCompra(55, "7")]), "2026-12-02");
+    expect(a).toMatchObject({
+      chave: "55|1|7",
+      data_referencia: "2026-11-15",
+      numero: "55",
+      produto: "ADUBO EXEMPLO",
+      unidade: "KG",
+      quantidade: 500,
+      valor: 1234.5,
+    });
+  });
+
+  it("compras: páginas com o mesmo contador não repetem chave nem ordem", () => {
+    const contador = novoContadorPosicoes();
+    const p1 = linhasPosicoes(
+      "1234",
+      "compras",
+      compras(1, [itemCompra(55, "7"), itemCompra(55, "8")]),
+      "2026-12-02",
+      contador,
+    );
+    const p2 = linhasPosicoes(
+      "1234",
+      "compras",
+      compras(2, [itemCompra(55, "7")]),
+      "2026-12-02",
+      contador,
+    );
+    const todas = [...p1, ...p2];
+    expect(todas.map((l) => l.chave)).toEqual(["55|1|7", "55|1|8", "55|1|7#2"]);
+    expect(todas.map((l) => l.ordem)).toEqual([0, 1, 2]);
+  });
+});
+
+describe("títulos × saldos", () => {
+  const comSaldos = (pendentes: string[], saldos: unknown = SALDOS) =>
+    lote({
+      documentos: [
+        {
+          tipo: "saldos",
+          inicio: "2026-12-01",
+          fim: "2026-12-01",
+          hash: "cd".repeat(32),
+          content_type: "application/json",
+          conteudo_json: saldos,
+        },
+      ],
+      titulos_pagar: {
+        inicio: "2025-12-01",
+        fim: "2027-12-01",
+        total_informado: null,
+        total_confere: true,
+        titulos: pendentes.map((p, i) => ({
+          documento: `D${i}`,
+          codigo_tipo: null,
+          descricao: null,
+          emissao: null,
+          vencimento: "2026-12-10",
+          valor: p,
+          valor_pago: "0.00",
+          pendente: p,
+        })),
+      },
+    });
+
+  it("a pagar da posição de saldos é vencido + a vencer", () => {
+    expect(aPagarDosSaldos(SALDOS)).toBe(25.25);
+    expect(aPagarDosSaldos({ contaMovimento: 1 })).toBeNull();
+    expect(aPagarDosSaldos([])).toBeNull();
+  });
+
+  it("confere quando os pendentes somam o a pagar dos saldos", () => {
+    expect(titulosConferemComSaldos(comSaldos(["20.00", "5.25"]))).toBe(true);
+  });
+
+  it("sem título e com a pagar nos saldos: não confere (leitura perdeu títulos)", () => {
+    expect(titulosConferemComSaldos(comSaldos([]))).toBe(false);
+  });
+
+  it("sem título e a pagar zerado: confere", () => {
+    const zerado = { ...SALDOS, valorVencidoTotal: 0, valorAVencerTotal: 0 };
+    expect(titulosConferemComSaldos(comSaldos([], zerado))).toBe(true);
+  });
+
+  it("sem saldos, sem títulos ou com erro no tipo: null", () => {
+    expect(titulosConferemComSaldos(lote())).toBeNull();
+    const l = comSaldos(["1.00"]);
+    expect(titulosConferemComSaldos({ ...l, titulos_pagar: null })).toBeNull();
+    l.coleta.erros_por_tipo = { saldos: "falhou" };
+    expect(titulosConferemComSaldos(l)).toBeNull();
   });
 });
 

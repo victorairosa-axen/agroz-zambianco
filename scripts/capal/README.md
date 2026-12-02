@@ -63,6 +63,9 @@ parcial ou o envio ao app falhou · `2` configuração ausente ou inválida
 (nada foi coletado). A rotina deve avisar quando o código for diferente de 0.
 
 A saída mostra só quantidades e se as somas fecham; nunca valores nem senha.
+"em aberto × saldos" compara a soma dos títulos lidos com o vencido + a vencer
+da posição de saldos da CAPAL: "NÃO confere" com 0 títulos indica que a leitura
+de contas a pagar perdeu títulos (ou que há vencido de mais de 1 ano).
 
 ## Testes (sem rede)
 

@@ -18,7 +18,11 @@ interface ContaComSaldo extends ContaCapal {
   vencido: number;
   ultima_resumo:
     | (ContaCapal["ultima_resumo"] & {
-        conferencia?: { extrato: boolean | null; titulos: boolean | null };
+        conferencia?: {
+          extrato: boolean | null;
+          titulos: boolean | null;
+          titulos_x_saldos?: boolean | null;
+        };
       })
     | null;
 }
@@ -396,12 +400,11 @@ function Titulos({ chave, contas }: { chave: string; contas: ContaComSaldo[] }) 
   if (error) return <Erro erro={error} />;
   if (isLoading || !data) return <Vazio>Carregando…</Vazio>;
   const pendente = data.linhas.reduce((s, t) => s + Number(t.valor_pendente), 0);
-  const conf = contas.map((c) => c.ultima_resumo?.conferencia?.titulos);
-  const confere = conf.some((c) => c === false)
-    ? false
-    : conf.some((c) => c === true)
-      ? true
-      : null;
+  const juntar = (conf: (boolean | null | undefined)[]) =>
+    conf.some((c) => c === false) ? false : conf.some((c) => c === true) ? true : null;
+  const confere = juntar(contas.map((c) => c.ultima_resumo?.conferencia?.titulos));
+  // em aberto na leitura × vencido + a vencer da posição de saldos, na última coleta
+  const confereSaldos = juntar(contas.map((c) => c.ultima_resumo?.conferencia?.titulos_x_saldos));
   const pm = data.previsto_mes;
   return (
     <div className="grid gap-4 p-4 lg:grid-cols-[1fr_260px]">
@@ -483,6 +486,19 @@ function Titulos({ chave, contas }: { chave: string; contas: ContaComSaldo[] }) 
           {confere === false && (
             <Selo classe="text-destructive bg-destructive/10">Total não fecha com a CAPAL</Selo>
           )}
+          {confereSaldos === true && (
+            <Selo classe="text-agro-green bg-agro-green/10">
+              Em aberto bate com Saldos e limites
+            </Selo>
+          )}
+          {confereSaldos === false && (
+            <Selo
+              classe="text-agro-amber bg-agro-amber/10"
+              titulo="Os títulos lidos (1 ano antes a 1 ano depois) não somam o vencido + a vencer da posição de saldos da CAPAL"
+            >
+              Em aberto difere de Saldos e limites
+            </Selo>
+          )}
           {data.limite_atingido && (
             <span className="text-agro-amber">Mostrando os primeiros 5.000 títulos.</span>
           )}
@@ -533,7 +549,8 @@ function Saldos({ chave }: { chave: string }) {
               <td className={cn(td, "font-mono")}>{p.matricula}</td>
               <td className={td}>
                 {p.produto && <div className="font-semibold">{p.produto}</div>}
-                <CamposBrutos dados={p.dados} />
+                {/* saldo da raiz traz só { campo }; item de lista mostra os campos */}
+                {!("campo" in p.dados) && <CamposBrutos dados={p.dados} />}
               </td>
               <td className={cn(td, num)}>{fmt(p.valor)}</td>
             </tr>

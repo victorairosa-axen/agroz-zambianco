@@ -160,43 +160,53 @@ function VendasFuturas() {
   if (!data.linhas.length) return <Vazio>Sem vendas futuras na última posição.</Vazio>;
   return (
     <div className="rolagem-x overflow-auto">
-      <table className="w-full min-w-[760px]">
+      <table className="w-full min-w-[860px]">
         <thead className="bg-muted text-left">
           <tr>
-            <th className={th}>Contrato</th>
+            <th className={th}>Saldo de</th>
             <th className={th}>Produto</th>
-            <th className={th}>Safra</th>
+            <th className={th}>Cultura</th>
             <th className={th}>Matrícula</th>
-            <th className={cn(th, "text-right")}>Quantidade</th>
-            <th className={cn(th, "text-right")}>Valor</th>
-            <th className={th}>Demais campos</th>
+            <th className={cn(th, "text-right")}>Venda futura</th>
+            <th className={cn(th, "text-right")}>Fixado</th>
+            <th className={cn(th, "text-right")}>Disponível</th>
+            <th className={cn(th, "text-right")}>Saldo total</th>
           </tr>
         </thead>
         <tbody>
           {data.linhas.map((p) => (
             <tr key={p.id} className="border-b border-border align-top hover:bg-muted/30">
-              <td className={cn(td, "font-mono")}>{p.numero ?? "—"}</td>
-              <td className={td}>{p.produto ?? "—"}</td>
-              <td className={cn(td, "font-mono")}>{p.safra ?? "—"}</td>
-              <td className={cn(td, "font-mono")}>{p.matricula}</td>
-              <td className={cn(td, num)}>
-                {fmt(p.quantidade, 0)} {p.unidade ?? ""}
-              </td>
-              <td className={cn(td, num)}>{fmt(p.valor)}</td>
+              <td className={td}>{ROTULO_LISTA_VENDAS[String(p.dados["_lista"])] ?? "—"}</td>
               <td className={td}>
-                <CamposBrutos dados={p.dados} />
+                <div className="font-semibold">{p.produto ?? "—"}</div>
+                {p.numero && (
+                  <div className="font-mono text-[11px] text-muted-foreground">cód. {p.numero}</div>
+                )}
               </td>
+              <td className={td}>{textoDe(p.dados["descrCultura"])}</td>
+              <td className={cn(td, "font-mono")}>{p.matricula}</td>
+              <td className={cn(td, num)}>{fmt(numeroDe(p.dados["qtVendaFutura"]), 0)}</td>
+              <td className={cn(td, num)}>{fmt(numeroDe(p.dados["qtFixado"]), 0)}</td>
+              <td className={cn(td, num)}>{fmt(numeroDe(p.dados["qtDisponivel"]), 0)}</td>
+              <td className={cn(td, num, "font-semibold")}>{fmt(p.quantidade, 0)}</td>
             </tr>
           ))}
         </tbody>
       </table>
       <p className="px-4 py-2 text-[11px] text-muted-foreground">
-        Posição de {dataBr(data.linhas[0]?.data_referencia)}. Entregue e a entregar aparecem em
-        &quot;Demais campos&quot; até o formato da consulta ser confirmado com dado real.
+        Posição de {dataBr(data.linhas[0]?.data_referencia)}, por produto, como a CAPAL informa (a
+        unidade não vem na consulta).
       </p>
     </div>
   );
 }
+
+const ROTULO_LISTA_VENDAS: Record<string, string> = {
+  venda_futura: "Venda futura",
+  producao: "Produção",
+};
+const textoDe = (v: unknown) => (v == null || v === "" ? "—" : String(v));
+const numeroDe = (v: unknown) => (typeof v === "number" ? v : null);
 
 function Entregas({ safraId }: { safraId: string }) {
   const { data, error, isLoading } = useSWR<RespRomaneios>(

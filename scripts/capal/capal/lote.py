@@ -153,6 +153,42 @@ def montar_lote(
     }
 
 
+def _decimal(valor: Any) -> Decimal | None:
+    if isinstance(valor, bool) or not isinstance(valor, (int, float, str)):
+        return None
+    try:
+        return Decimal(str(valor))
+    except ArithmeticError:
+        return None
+
+
+def a_pagar_dos_saldos(lote: dict[str, Any]) -> Decimal | None:
+    """Vencido + a vencer da posição de saldos (PW0007/saldos_nova), ou None."""
+    saldos = [
+        d for d in lote["documentos"] if d["tipo"] == str(TipoDado.SALDOS) and isinstance(d["conteudo_json"], dict)
+    ]
+    if not saldos:
+        return None
+    raiz = saldos[-1]["conteudo_json"]
+    partes = [_decimal(raiz.get(k)) for k in ("valorVencidoTotal", "valorAVencerTotal")]
+    if all(p is None for p in partes):
+        return None
+    return sum((p for p in partes if p is not None), Decimal("0"))
+
+
+def titulos_conferem_com_saldos(lote: dict[str, Any]) -> bool | None:
+    """Os títulos em aberto lidos somam o "a pagar" da posição de saldos? (mesma regra do app)"""
+    erros = lote["coleta"]["erros_por_tipo"]
+    titulos = lote.get("titulos_pagar")
+    if not titulos or str(TipoDado.TITULOS_PAGAR) in erros or str(TipoDado.SALDOS) in erros:
+        return None
+    informado = a_pagar_dos_saldos(lote)
+    if informado is None:
+        return None
+    pendente = sum((Decimal(t["pendente"]) for t in titulos["titulos"]), Decimal("0"))
+    return abs(pendente - informado) < Decimal("0.005")
+
+
 def resumo_sem_valores(lote: dict[str, Any]) -> str:
     """Conferência para o terminal: quantidades e se as somas fecham, sem valores."""
     partes = [f"{len(lote['documentos'])} documentos"]
@@ -164,4 +200,7 @@ def resumo_sem_valores(lote: dict[str, Any]) -> str:
     if lote.get("titulos_pagar"):
         t = lote["titulos_pagar"]
         partes.append(f"{len(t['titulos'])} títulos (total {'confere' if t['total_confere'] else 'NÃO confere'})")
+    cruzamento = titulos_conferem_com_saldos(lote)
+    if cruzamento is not None:
+        partes.append(f"em aberto × saldos {'confere' if cruzamento else 'NÃO confere'}")
     return ", ".join(partes)
