@@ -2,13 +2,13 @@
 da CAPAL (valores fictícios)."""
 
 import json
-from datetime import date
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 import httpx
 import pytest
 
-from capal.cliente import ClienteKugel, ErroCapal, FalhaAutenticacao
+from capal.cliente import ClienteKugel, ErroCapal, FalhaAutenticacao, fatias, janela_de_vencimentos
 from capal.coletor import CONCLUIDA, FALHA, coletar
 from capal.extrato import ler_extrato
 from capal.tipos import Credencial, TipoDado
@@ -102,6 +102,19 @@ CONTAS_PAGAR = [
     {**VAZIO, "descrTipo": "TOTAL DO DIA 11/12/2026", "valorTitulo": 1500.5, "valPendente": 1000.5},
     {**VAZIO, "descrTipo": "TOTAL", "valorTitulo": 2300.5, "valPendente": 1800.5},
 ]
+
+
+def _contas_da_fatia(pedido: httpx.Request) -> httpx.Response:
+    """Como o servidor: só os títulos com vencimento na fatia pedida, mais a linha TOTAL."""
+    ler = lambda chave: datetime.strptime(pedido.url.params[chave], "%d/%m/%Y").date()  # noqa: E731
+    de, ate = ler("dtVencInicio"), ler("dtVencFim")
+    titulos = [
+        t for t in CONTAS_PAGAR if t["numDoc"] and de <= datetime.strptime(t["dtVenc"], "%d/%m/%Y").date() <= ate
+    ]
+    if not titulos:
+        return httpx.Response(200, json=[])
+    total = {**VAZIO, "descrTipo": "TOTAL", "valPendente": sum(t["valPendente"] for t in titulos)}
+    return httpx.Response(200, json=[*titulos, total])
 
 
 def _servidor(rotas: dict | None = None, *, login=None):
@@ -205,14 +218,36 @@ def test_extrato_consulta_a_conta_movimento_com_datas_no_formato_brasileiro():
     assert doc.origem == "/appassociados/PW0006/consulta"
 
 
-def test_contas_a_pagar_olha_um_ano_de_vencimentos_a_frente():
-    cliente, pedidos = _cliente({"/PW0007/contaspag_nova": httpx.Response(200, json=CONTAS_PAGAR)})
+def test_contas_a_pagar_vao_em_fatias_de_30_dias_de_um_ano_atras_a_um_ano_a_frente():
+    cliente, pedidos = _cliente({"/PW0007/contaspag_nova": httpx.Response(200, json=[])})
 
-    (doc,) = cliente.baixar(TipoDado.TITULOS_PAGAR, INICIO, FIM)
+    docs = cliente.baixar(TipoDado.TITULOS_PAGAR, INICIO, FIM)
+
+    consultas = _consultas(pedidos)
+    assert len(consultas) == len(docs) == 25  # 731 dias em fatias de 30
+    assert dict(consultas[0].url.params) == {"dtVencInicio": "23/11/2025", "dtVencFim": "22/12/2025"}
+    assert dict(consultas[-1].url.params) == {"dtVencInicio": "13/11/2027", "dtVencFim": "23/11/2027"}
+    assert consultas[0].url.query == b"dtVencInicio=23/11/2025&dtVencFim=22/12/2025"
+    for anterior, seguinte in zip(docs, docs[1:], strict=False):
+        assert seguinte.inicio == anterior.fim + timedelta(days=1)  # sem buraco nem sobreposição
+    assert all((d.fim - d.inicio).days < 30 for d in docs)
+
+
+def test_janela_de_vencimentos_respeita_inicio_mais_antigo():
+    assert janela_de_vencimentos(date(2025, 1, 1), FIM) == (date(2025, 1, 1), date(2027, 11, 23))
+    assert fatias(date(2026, 1, 1), date(2026, 1, 1)) == [(date(2026, 1, 1), date(2026, 1, 1))]
+    with pytest.raises(ValueError):
+        fatias(FIM, INICIO)
+
+
+def test_sonda_consulta_a_janela_inteira_numa_vez_so():
+    cliente, pedidos = _cliente({"/PW0007/contaspag_nova": httpx.Response(200, json=[])})
+
+    doc = cliente.sondar_titulos_janela_unica(INICIO, FIM)
 
     (pedido,) = _consultas(pedidos)
-    assert dict(pedido.url.params) == {"dtVencInicio": "24/10/2026", "dtVencFim": "23/11/2027"}
-    assert (doc.inicio, doc.fim) == (INICIO, date(2027, 11, 23))
+    assert dict(pedido.url.params) == {"dtVencInicio": "23/11/2025", "dtVencFim": "23/11/2027"}
+    assert (doc.inicio, doc.fim) == (date(2025, 11, 23), date(2027, 11, 23))
 
 
 def test_romaneios_consultam_o_periodo_com_os_parametros_do_portal():
@@ -311,7 +346,7 @@ def test_falha_de_rede_vira_erro_capal_sem_expor_a_url():
 def test_coleta_completa_de_todos_os_tipos_contra_o_servidor_falso():
     rotas = {
         "/PW0006/consulta": httpx.Response(200, json=EXTRATO),
-        "/PW0007/contaspag_nova": httpx.Response(200, json=CONTAS_PAGAR),
+        "/PW0007/contaspag_nova": _contas_da_fatia,
         "/PW0010/consulta-paginado": _pagina_de_compras({1: ["23/11/2026"]}, total=1),
     }
     transporte, pedidos = _servidor(rotas)
@@ -329,9 +364,11 @@ def test_coleta_completa_de_todos_os_tipos_contra_o_servidor_falso():
     assert (r.status, r.erros_por_tipo, r.ok) == (CONCLUIDA, {}, True)
     assert pedidos[-1].url.path.endswith("/logout/")
     (lote,) = enviados
-    assert len(lote["documentos"]) == len(TipoDado)
+    assert len(lote["documentos"]) == len(TipoDado) - 1 + 25  # contas a pagar em 25 fatias
     assert len(lote["extrato"]["lancamentos"]) == 2 and lote["extrato"]["saldo_confere"]
-    assert len(lote["titulos_pagar"]["titulos"]) == 2 and lote["titulos_pagar"]["total_confere"]
+    titulos = lote["titulos_pagar"]
+    assert len(titulos["titulos"]) == 2 and titulos["total_confere"]
+    assert (titulos["inicio"], titulos["fim"], titulos["total_informado"]) == ("2025-11-23", "2027-11-23", "1800.50")
     assert SENHA not in json.dumps(lote)
 
     negado, _ = _servidor(login=httpx.Response(401, text="Usuário/senha inválido!"))

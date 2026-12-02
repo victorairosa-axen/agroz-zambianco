@@ -1,0 +1,175 @@
+"""Diagnóstico --esqueleto: estrutura sem valores, fatias de títulos e sonda."""
+
+import json
+from datetime import date
+
+import coletar_capal
+from capal import esqueleto
+from capal.coletor import CONCLUIDA, coletar
+from capal.lote import montar_lote
+from capal.tipos import Credencial, DocumentoBruto, TipoDado
+
+# dados de exemplo, não são da CAPAL
+SENHA = "s3nh4-secreta"
+ROMANEIOS = {
+    "dados": [
+        {"nrRomaneio": 7701, "dtRomaneio": "15/11/2026", "produto": "SOJA EXEMPLO", "pesoLiquido": "1.234,5"},
+        {"nrRomaneio": 7702, "dtRomaneio": "16/11/2026", "produto": "MILHO EXEMPLO", "pesoLiquido": None},
+    ]
+}
+VALORES_QUE_NAO_PODEM_VAZAR = ["7701", "15/11/2026", "SOJA EXEMPLO", "1.234,5", "MILHO"]
+
+
+def _doc(tipo, conteudo, inicio=date(2026, 12, 1), fim=date(2026, 12, 1)):
+    return DocumentoBruto(tipo=tipo, inicio=inicio, fim=fim, conteudo=json.dumps(conteudo).encode(), origem="/x")
+
+
+def test_forma_do_texto_nunca_devolve_o_conteudo():
+    assert esqueleto.forma_do_texto("15/11/2026") == "data dd/mm/aaaa"
+    assert esqueleto.forma_do_texto("2026-11-15T00:00:00") == "data-hora iso"
+    assert esqueleto.forma_do_texto("1.234,50") == "número em texto (vírgula decimal)"
+    assert esqueleto.forma_do_texto("1234.5") == "número em texto (ponto decimal)"
+    assert esqueleto.forma_do_texto("0042") == "inteiro em texto"
+    assert esqueleto.forma_do_texto("  ") == "texto vazio"
+    assert esqueleto.forma_do_texto("SOJA EXEMPLO") == "texto"
+
+
+def test_estrutura_tem_chaves_e_formas_sem_valores():
+    resumo = esqueleto.resumo_documento(_doc(TipoDado.ROMANEIOS, ROMANEIOS))
+    texto = json.dumps(resumo, ensure_ascii=False)
+    assert all(v not in texto for v in VALORES_QUE_NAO_PODEM_VAZAR)
+    item, contagem = resumo["estrutura"]["dados"]
+    assert item == {
+        "nrRomaneio": "numero",
+        "dtRomaneio": "data dd/mm/aaaa",
+        "produto": "texto",
+        "pesoLiquido": "null|número em texto (vírgula decimal)",
+    }
+    assert contagem == "... 2 item(ns)"
+    assert resumo["itens_na_primeira_lista"] == 2
+
+
+def test_contas_a_pagar_contam_titulos_e_linha_total():
+    corpo = [
+        {"numDoc": "A1", "descrTipo": "X", "valPendente": 10.0},
+        {"numDoc": None, "descrTipo": "TOTAL", "valPendente": 10.0},
+    ]
+    resumo = esqueleto.resumo_documento(_doc(TipoDado.TITULOS_PAGAR, corpo))
+    assert resumo["contas_a_pagar"] == {"linhas": 2, "titulos": 1, "tem_linha_total": True}
+    assert esqueleto.resumo_documento(_doc(TipoDado.TITULOS_PAGAR, []))["contas_a_pagar"]["titulos"] == 0
+
+
+def test_gravar_faz_um_arquivo_por_tipo_e_um_para_a_sonda(tmp_path):
+    docs = [_doc(TipoDado.ROMANEIOS, ROMANEIOS), _doc(TipoDado.SALDOS, {"limite": 1.0})]
+    arquivos = esqueleto.gravar(tmp_path / "saida", "8060", docs, [_doc(TipoDado.TITULOS_PAGAR, [])])
+    assert sorted(a.name for a in arquivos) == [
+        "8060-romaneios.json",
+        "8060-saldos.json",
+        "8060-sonda-titulos-janela-unica.json",
+    ]
+    tudo = "".join(a.read_text(encoding="utf-8") for a in arquivos)
+    assert all(v not in tudo for v in VALORES_QUE_NAO_PODEM_VAZAR)
+
+
+def _titulo(doc, venc, pendente):
+    return {
+        "numDoc": doc,
+        "descrTipo": "EXEMPLO",
+        "dtVenc": venc,
+        "valorTitulo": pendente,
+        "valorPago": 0,
+        "valPendente": pendente,
+    }
+
+
+def test_lote_junta_as_fatias_de_contas_a_pagar():
+    fatia1 = [_titulo("A1", "05/12/2026", 10.0), {"numDoc": None, "descrTipo": "TOTAL", "valPendente": 10.0}]
+    fatia2 = [_titulo("B2", "10/01/2027", 5.5), {"numDoc": None, "descrTipo": "TOTAL", "valPendente": 5.5}]
+    docs = [
+        _doc(TipoDado.TITULOS_PAGAR, fatia1, date(2026, 12, 1), date(2026, 12, 30)),
+        _doc(TipoDado.TITULOS_PAGAR, [], date(2026, 12, 31), date(2027, 1, 29)),  # fatia vazia
+        _doc(TipoDado.TITULOS_PAGAR, fatia2, date(2027, 1, 30), date(2027, 2, 28)),
+    ]
+    # o mesmo título repetido em duas respostas entra uma vez só
+    docs.append(_doc(TipoDado.TITULOS_PAGAR, fatia1, date(2026, 12, 1), date(2026, 12, 30)))
+    lote = montar_lote(
+        matricula="1",
+        inicio=date(2026, 11, 1),
+        fim=date(2026, 12, 1),
+        iniciada_em=date(2026, 12, 1),
+        concluida_em=date(2026, 12, 1),
+        status=CONCLUIDA,
+        tipos=[TipoDado.TITULOS_PAGAR],
+        documentos=docs,
+        erro=None,
+        erros_por_tipo={},
+    )
+    t = lote["titulos_pagar"]
+    assert [x["documento"] for x in t["titulos"]] == ["A1", "B2"]
+    assert (t["inicio"], t["fim"]) == ("2026-12-01", "2027-02-28")
+    assert t["total_confere"] is True
+    assert lote["coleta"]["status"] == CONCLUIDA
+
+
+class ClienteComSonda:
+    def autenticar(self, credencial):
+        pass
+
+    def baixar(self, tipo, inicio, fim):
+        return [_doc(tipo, {"x": 1})]
+
+    def sondar_titulos_janela_unica(self, inicio, fim):
+        return _doc(TipoDado.TITULOS_PAGAR, [])
+
+    def encerrar(self):
+        pass
+
+
+def test_coletor_guarda_documentos_e_sonda_so_quando_pedido():
+    cred = [Credencial(matricula="8060", usuario="8060", senha=SENHA)]
+    (normal,) = coletar(cred, ClienteComSonda, [TipoDado.SALDOS], date(2026, 11, 1), date(2026, 12, 1))
+    assert (normal.documentos, normal.sondas) == ([], [])
+
+    (diag,) = coletar(
+        cred,
+        ClienteComSonda,
+        [TipoDado.SALDOS],
+        date(2026, 11, 1),
+        date(2026, 12, 1),
+        guardar_documentos=True,
+        sonda=coletar_capal._sonda_titulos,
+    )
+    assert (len(diag.documentos), len(diag.sondas), diag.status) == (1, 1, CONCLUIDA)
+
+
+def test_sonda_com_erro_nao_muda_a_coleta():
+    def quebra(cliente, inicio, fim):
+        raise RuntimeError(f"senha {SENHA}")
+
+    cred = [Credencial(matricula="8060", usuario="8060", senha=SENHA)]
+    (r,) = coletar(cred, ClienteComSonda, [TipoDado.SALDOS], date(2026, 11, 1), date(2026, 12, 1), sonda=quebra)
+    assert (r.status, r.sondas) == (CONCLUIDA, [])
+
+
+def test_comando_esqueleto_nao_envia_e_grava_a_pasta(tmp_path, monkeypatch, capsys):
+    monkeypatch.setenv("CAPAL_CREDENCIAIS", json.dumps({"8060": {"senha": SENHA}}))
+    chamadas = {}
+
+    def coletar_falso(credenciais, criar, tipos, inicio, fim, enviar=None, guardar_documentos=False, sonda=None):
+        chamadas.update(enviar=enviar, guardar=guardar_documentos, sonda=sonda)
+        from capal.coletor import ResultadoMatricula
+
+        return [
+            ResultadoMatricula(
+                matricula="8060", conferencia="1 documentos", documentos=[_doc(TipoDado.ROMANEIOS, ROMANEIOS)]
+            )
+        ]
+
+    monkeypatch.setattr(coletar_capal, "coletar", coletar_falso)
+    pasta = tmp_path / "esqueleto"
+    assert coletar_capal.main(["coletar", "--esqueleto", str(pasta), "--matriculas", "8060"]) == 0
+    assert chamadas["enviar"] is None and chamadas["guardar"] is True
+    assert chamadas["sonda"] is coletar_capal._sonda_titulos
+    assert (pasta / "8060-romaneios.json").exists()
+    saida = capsys.readouterr().out
+    assert SENHA not in saida and "nada será enviado" in saida

@@ -28,9 +28,15 @@ FORMATO_DATA = "%d/%m/%Y"
 EXTRATO_CONTA_MOVIMENTO = "M"
 ATIVIDADE_ROMANEIOS = "A"
 
-# Contas a pagar são consultadas por vencimento: a janela avança além do fim
-# para trazer o que vence nos próximos meses (base da previsão do Financeiro).
+# Contas a pagar são consultadas por vencimento. A janela volta um ano antes do
+# fim (títulos vencidos e ainda abertos) e avança um ano depois (o que vence nos
+# próximos meses, base da previsão do Financeiro). O portal consulta 30 dias por
+# vez; uma consulta única de 13 meses devolveu zero títulos no teste de fumaça de
+# 2026-12-02 (causa a confirmar com `--esqueleto`), então a janela vai em fatias
+# de 30 dias sem sobreposição.
+VENCIDOS_ATRAS = timedelta(days=365)
 HORIZONTE_VENCIMENTOS = timedelta(days=365)
+FATIA_VENCIMENTOS = timedelta(days=30)
 
 # Compras vêm paginadas, das mais recentes para as mais antigas.
 MAXIMO_PAGINAS_COMPRAS = 60
@@ -57,6 +63,24 @@ class ClienteCapal(Protocol):
 
 def _data(dia: date) -> str:
     return dia.strftime(FORMATO_DATA)
+
+
+def janela_de_vencimentos(inicio: date, fim: date) -> tuple[date, date]:
+    """Do vencido mais antigo que interessa ao último vencimento futuro consultado."""
+    return min(inicio, fim - VENCIDOS_ATRAS), fim + HORIZONTE_VENCIMENTOS
+
+
+def fatias(inicio: date, fim: date, tamanho: timedelta = FATIA_VENCIMENTOS) -> list[tuple[date, date]]:
+    """Divide [inicio, fim] em períodos consecutivos de até ``tamanho`` dias, sem sobreposição."""
+    if inicio > fim:
+        raise ValueError("período inválido: início depois do fim")
+    partes = []
+    atual = inicio
+    while atual <= fim:
+        ultimo = min(atual + tamanho - timedelta(days=1), fim)
+        partes.append((atual, ultimo))
+        atual = ultimo + timedelta(days=1)
+    return partes
 
 
 class ClienteKugel:
@@ -115,9 +139,7 @@ class ClienteKugel:
                 parametros = {"tipo": EXTRATO_CONTA_MOVIMENTO, "inicio": _data(inicio), "fim": _data(fim)}
                 return [self._consultar(tipo, "/PW0006/consulta", inicio, fim, parametros)]
             case TipoDado.TITULOS_PAGAR:
-                limite = fim + HORIZONTE_VENCIMENTOS
-                parametros = {"dtVencInicio": _data(inicio), "dtVencFim": _data(limite)}
-                return [self._consultar(tipo, "/PW0007/contaspag_nova", inicio, limite, parametros)]
+                return [self._consultar_titulos(a, b) for a, b in fatias(*janela_de_vencimentos(inicio, fim))]
             case TipoDado.ROMANEIOS:
                 parametros = {
                     "atividade": ATIVIDADE_ROMANEIOS,
@@ -136,6 +158,19 @@ class ClienteKugel:
             case TipoDado.VENDAS_FUTURAS:
                 return [self._consultar(tipo, "/PW0008/saldos", fim, fim, None)]
         raise ErroCapal(f"consulta '{tipo}' não existe no cliente CAPAL")
+
+    def _consultar_titulos(self, inicio: date, fim: date) -> DocumentoBruto:
+        parametros = {"dtVencInicio": _data(inicio), "dtVencFim": _data(fim)}
+        return self._consultar(TipoDado.TITULOS_PAGAR, "/PW0007/contaspag_nova", inicio, fim, parametros)
+
+    def sondar_titulos_janela_unica(self, inicio: date, fim: date) -> DocumentoBruto:
+        """Diagnóstico: a janela inteira das fatias numa consulta só (o formato antigo).
+
+        Comparar o número de títulos das duas formas mostra se o servidor corta
+        janelas longas. Não entra no lote enviado ao app."""
+        if not self._autenticado:
+            raise ErroCapal("sessão não aberta: chame autenticar() antes de consultar")
+        return self._consultar_titulos(*janela_de_vencimentos(inicio, fim))
 
     def _baixar_compras(self, inicio: date, fim: date) -> list[DocumentoBruto]:
         """Percorre as páginas de compras até passar do início do período."""

@@ -47,7 +47,12 @@ No app (Lovable › Settings › Secrets): `CAPAL_SYNC_TOKEN` (o mesmo valor),
 | `uv run python coletar_capal.py --erp-url <url> coletar` | Rotina diária: todas as contas ativas, últimos 35 dias |
 | `… coletar --matriculas 8060 --inicio 2026-01-01` | Primeira carga ou recarga de um período |
 | `… coletar --sem-enviar` | Teste de fumaça: login, consultas e conferência, **nada vai ao app** |
+| `… coletar --esqueleto <pasta>` | Diagnóstico: grava por tipo só as chaves e o formato dos campos (nenhum valor), mais uma consulta de contas a pagar em janela única para comparar com as fatias. Implica `--sem-enviar` |
 | `… testar-pendentes` | Atende o botão "Testar acesso" da tela Ajustes |
+
+Contas a pagar: a janela de vencimentos vai de 1 ano antes a 1 ano depois do
+fim do período, consultada em fatias de 30 dias (como o portal), cerca de 25
+consultas por matrícula.
 
 `ERP_URL` no ambiente substitui `--erp-url`. Para o teste de fumaça antes de
 haver contas no app, `CAPAL_CREDENCIAIS='{"<matrícula>": {"senha": "…"}}'`

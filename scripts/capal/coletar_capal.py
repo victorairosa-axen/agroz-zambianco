@@ -5,6 +5,7 @@ Comandos
     uv run python coletar_capal.py coletar                 # rotina diária: todas as contas ativas
     uv run python coletar_capal.py coletar --matriculas 8060 --inicio 2026-01-01
     uv run python coletar_capal.py coletar --sem-enviar    # teste de fumaça: baixa e confere, não envia
+    uv run python coletar_capal.py coletar --esqueleto <pasta>  # diagnóstico: só chaves e formatos, sem valores
     uv run python coletar_capal.py testar-pendentes        # atende o "Testar acesso" da tela Ajustes
     uv run python coletar_capal.py gerar-chaves            # uma vez: cria o par de chaves do cofre
     uv run python coletar_capal.py configurar-token        # uma vez: guarda o CAPAL_SYNC_TOKEN
@@ -33,7 +34,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from capal import cofre  # noqa: E402
+from capal import cofre, esqueleto  # noqa: E402
 from capal.app import ClienteApp, ErroApp, credenciais_das_contas  # noqa: E402
 from capal.cliente import ClienteKugel  # noqa: E402
 from capal.coletor import coletar, verificar_acesso  # noqa: E402
@@ -59,7 +60,16 @@ def _app(args: argparse.Namespace) -> ClienteApp:
     return ClienteApp(args.erp_url or os.environ.get("ERP_URL", ""), _token())
 
 
+def _sonda_titulos(cliente: object, inicio: date, fim: date) -> list:
+    """Diagnóstico: contas a pagar numa consulta única, para comparar com as fatias."""
+    sondar = getattr(cliente, "sondar_titulos_janela_unica", None)
+    return [sondar(inicio, fim)] if sondar else []
+
+
 def cmd_coletar(args: argparse.Namespace) -> int:
+    if args.esqueleto and not args.sem_enviar:
+        print("--esqueleto é diagnóstico: nada será enviado ao app (o mesmo que --sem-enviar).")
+        args.sem_enviar = True
     hoje = date.today()
     inicio = args.inicio or hoje - timedelta(days=JANELA_PADRAO_DIAS)
     fim = args.fim or hoje
@@ -85,12 +95,24 @@ def cmd_coletar(args: argparse.Namespace) -> int:
         print("✗ nenhuma conta CAPAL ativa: cadastre em Ajustes › Contas CAPAL")
         return SAIDA_CONFIG
 
-    enviar = None if args.sem_enviar else app.enviar_lote  # type: ignore[union-attr]
-    resultados = coletar(credenciais, ClienteKugel, tipos, inicio, fim, enviar=enviar)
+    enviar = None if args.sem_enviar or args.esqueleto else app.enviar_lote  # type: ignore[union-attr]
+    # o diagnóstico só acrescenta parâmetros quando pedido: a rotina diária segue igual
+    diagnostico = (
+        {
+            "guardar_documentos": True,
+            "sonda": _sonda_titulos if TipoDado.TITULOS_PAGAR in tipos else None,
+        }
+        if args.esqueleto
+        else {}
+    )
+    resultados = coletar(credenciais, ClienteKugel, tipos, inicio, fim, enviar=enviar, **diagnostico)
     for r in resultados:
         marca = "✓" if r.ok else "✗"
         detalhe = r.erro or r.erro_envio or "; ".join(f"{t}: {e}" for t, e in r.erros_por_tipo.items())
         print(f"{marca} matrícula {r.matricula:<8} {r.status:<10} {r.conferencia}  {detalhe}".rstrip())
+        if args.esqueleto:
+            arquivos = esqueleto.gravar(args.esqueleto, r.matricula, r.documentos, r.sondas)
+            print(f"    esqueleto (sem valores): {len(arquivos)} arquivo(s) em {args.esqueleto}")
         if r.resposta_app:
             novos = r.resposta_app.get("novos") or {}
             print("    gravado no app: " + ", ".join(f"{k} {v}" for k, v in novos.items()))
@@ -152,7 +174,16 @@ def cmd_configurar_token(_args: argparse.Namespace) -> int:
     return SAIDA_OK
 
 
+def _saida_em_utf8() -> None:
+    """Com a saída redirecionada (rotina), o Windows usa cp1252 e quebra em "✓" ou "−"."""
+    for fluxo in (sys.stdout, sys.stderr):
+        reconfigurar = getattr(fluxo, "reconfigure", None)
+        if reconfigurar:
+            reconfigurar(encoding="utf-8", errors="replace")
+
+
 def main(argv: list[str] | None = None) -> int:
+    _saida_em_utf8()
     p = argparse.ArgumentParser(description="Coletor CAPAL do Agro ERP")
     p.add_argument("--erp-url", default=None, help="endereço do app (padrão: variável ERP_URL)")
     sub = p.add_subparsers(dest="comando", required=True)
@@ -163,6 +194,13 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--inicio", type=date.fromisoformat, default=None, help=f"padrão: hoje − {JANELA_PADRAO_DIAS} dias")
     c.add_argument("--fim", type=date.fromisoformat, default=None, help="padrão: hoje")
     c.add_argument("--sem-enviar", action="store_true", help="teste de fumaça: baixa e confere, não envia ao app")
+    c.add_argument(
+        "--esqueleto",
+        type=Path,
+        default=None,
+        metavar="PASTA",
+        help="diagnóstico: grava por tipo só chaves e formatos dos campos (nenhum valor); implica --sem-enviar",
+    )
     c.set_defaults(func=cmd_coletar)
 
     t = sub.add_parser("testar-pendentes", help='atende os pedidos de "Testar acesso" da tela Ajustes')

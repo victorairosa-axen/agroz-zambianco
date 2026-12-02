@@ -33,6 +33,9 @@ class ResultadoMatricula:
     conferencia: str = ""
     resposta_app: dict[str, Any] | None = None
     erro_envio: str | None = None
+    # só com guardar_documentos (diagnóstico --esqueleto): ficam na memória, não vão ao app
+    documentos: list[DocumentoBruto] = field(default_factory=list)
+    sondas: list[DocumentoBruto] = field(default_factory=list)
 
     @property
     def ok(self) -> bool:
@@ -43,6 +46,10 @@ def descrever(erro: Exception, credencial: Credencial) -> str:
     """Mensagem de erro para log e para o app, sem jamais carregar a senha."""
     texto = f"{type(erro).__name__}: {erro}"
     return texto.replace(credencial.senha, "***") if credencial.senha else texto
+
+
+# Consulta extra de diagnóstico, feita na mesma sessão; o resultado não entra no lote.
+Sonda = Callable[[ClienteCapal, date, date], list[DocumentoBruto]]
 
 
 def _agora() -> datetime:
@@ -57,10 +64,15 @@ def coletar(
     fim: date,
     enviar: Callable[[dict[str, Any]], dict[str, Any]] | None = None,
     agora: Callable[[], datetime] = _agora,
+    guardar_documentos: bool = False,
+    sonda: Sonda | None = None,
 ) -> list[ResultadoMatricula]:
     if inicio > fim:
         raise ValueError("período inválido: início depois do fim")
-    return [_coletar_matricula(c, criar_cliente, tipos, inicio, fim, enviar, agora) for c in credenciais]
+    return [
+        _coletar_matricula(c, criar_cliente, tipos, inicio, fim, enviar, agora, guardar_documentos, sonda)
+        for c in credenciais
+    ]
 
 
 def _coletar_matricula(
@@ -71,6 +83,8 @@ def _coletar_matricula(
     fim: date,
     enviar: Callable[[dict[str, Any]], dict[str, Any]] | None,
     agora: Callable[[], datetime],
+    guardar_documentos: bool = False,
+    sonda: Sonda | None = None,
 ) -> ResultadoMatricula:
     resultado = ResultadoMatricula(matricula=credencial.matricula)
     iniciada = agora()
@@ -94,6 +108,11 @@ def _coletar_matricula(
                     )
             if resultado.erros_por_tipo:
                 resultado.status = FALHA if len(resultado.erros_por_tipo) == len(tipos) else PARCIAL
+            if sonda is not None:
+                try:
+                    resultado.sondas = sonda(cliente, inicio, fim)
+                except Exception as erro:  # diagnóstico não muda o resultado da coleta
+                    logger.warning("CAPAL %s: sonda falhou — %s", credencial.matricula, descrever(erro, credencial))
     finally:
         try:
             cliente.encerrar()
@@ -115,6 +134,8 @@ def _coletar_matricula(
     resultado.status = lote["coleta"]["status"]
     resultado.erros_por_tipo = lote["coleta"]["erros_por_tipo"]
     resultado.conferencia = resumo_sem_valores(lote)
+    if guardar_documentos:
+        resultado.documentos = documentos
 
     if enviar is not None:
         try:

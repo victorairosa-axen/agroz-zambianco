@@ -16,6 +16,7 @@ from __future__ import annotations
 import base64
 import json
 from datetime import date, datetime
+from decimal import Decimal
 from typing import Any
 
 from capal.extrato import ler_extrato
@@ -79,14 +80,19 @@ def _titulos(docs: list[DocumentoBruto]) -> dict[str, Any] | None:
     do_tipo = [d for d in docs if d.tipo == TipoDado.TITULOS_PAGAR]
     if not do_tipo:
         return None
-    contas = ler_contas_pagar(do_tipo[-1].conteudo)
+    # uma resposta por fatia de vencimentos; cada fatia traz o seu "TOTAL"
+    fatias = [ler_contas_pagar(d.conteudo) for d in do_tipo]
+    titulos = list({(t.documento, t.vencimento, t.valor): t for c in fatias for t in c.titulos}.values())
+    totais = [c.total_informado for c in fatias if c.total_informado is not None]
+    # fatia sem título e sem linha TOTAL é uma fatia vazia, não uma soma que não fecha
+    confere = all(c.total_confere or (not c.titulos and c.total_informado is None) for c in fatias)
     return {
         # janela de vencimentos consultada: título aberto da matrícula nessa janela
         # que sumiu da resposta foi baixado na CAPAL
-        "inicio": do_tipo[-1].inicio.isoformat(),
-        "fim": do_tipo[-1].fim.isoformat(),
-        "total_informado": None if contas.total_informado is None else str(contas.total_informado),
-        "total_confere": contas.total_confere,
+        "inicio": min(d.inicio for d in do_tipo).isoformat(),
+        "fim": max(d.fim for d in do_tipo).isoformat(),
+        "total_informado": str(sum(totais, Decimal("0.00"))) if totais else None,
+        "total_confere": confere,
         "titulos": [
             {
                 "documento": t.documento,
@@ -98,7 +104,7 @@ def _titulos(docs: list[DocumentoBruto]) -> dict[str, Any] | None:
                 "valor_pago": str(t.valor_pago),
                 "pendente": str(t.pendente),
             }
-            for t in contas.titulos
+            for t in titulos
         ],
     }
 

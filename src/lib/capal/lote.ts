@@ -92,7 +92,8 @@ const MATRICULA = /^[0-9]{1,10}$/;
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 const HASH = /^[0-9a-f]{16,128}$/i;
 const DECIMAL = /^-?\d+(\.\d+)?$/;
-const LIMITE_DOCUMENTOS = 50;
+// 25 fatias de contas a pagar + até 60 páginas de compras + os demais tipos
+const LIMITE_DOCUMENTOS = 120;
 const LIMITE_LINHAS = 20000;
 
 export const contaIdDaMatricula = (matricula: string) => `capal-${matricula}`;
