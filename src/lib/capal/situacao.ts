@@ -31,12 +31,11 @@ export function situacaoDaMatricula(s: StatusMatricula, agora: Date = new Date()
   if (!s.tem_senha) return "sem_senha";
   if (!s.ultima_status) return "sem_coleta";
   const t = agora.getTime();
-  if (
-    s.ultima_status === "em_andamento" &&
-    s.ultima_iniciada_em &&
-    t - Date.parse(s.ultima_iniciada_em) < LIMITE_COLETANDO_MIN * 60_000
-  )
-    return "coletando";
+  if (s.ultima_status === "em_andamento") {
+    const inicio = s.ultima_iniciada_em ? Date.parse(s.ultima_iniciada_em) : NaN;
+    // aberta há mais de 15 min: a execução foi interrompida
+    return t - inicio < LIMITE_COLETANDO_MIN * 60_000 ? "coletando" : "falha";
+  }
   if (s.ultima_status === "falha") return "falha";
   const boa = s.ultima_boa_em ? Date.parse(s.ultima_boa_em) : NaN;
   if (Number.isNaN(boa) || t - boa > LIMITE_EM_DIA_HORAS * HORA) return "atrasada";

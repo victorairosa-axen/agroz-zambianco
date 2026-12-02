@@ -17,6 +17,7 @@ const ABAS_FINANCEIRO = [
   { name: "Extrato e classificação", aba: "extrato" },
   { name: "Contas a pagar", aba: "pagar" },
   { name: "Contas a receber", aba: "receber" },
+  { name: "CAPAL", aba: "capal" },
   { name: "Orçamentos", aba: "orcamento" },
   { name: "Financiamentos", aba: "financ" },
   { name: "Notas fiscais", aba: "notas" },
@@ -29,6 +30,7 @@ const ABAS_PRODUCAO = [
   { name: "Orçamento e preparo", aba: "orcamento" },
   { name: "Coleta", aba: "coleta" },
   { name: "Frete", aba: "frete" },
+  { name: "Grãos CAPAL", aba: "capal" },
   { name: "Cronograma financeiro", aba: "cronograma" },
   { name: "Importações", aba: "import" },
 ];

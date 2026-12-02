@@ -97,7 +97,7 @@ describe("situacaoDaMatricula", () => {
     expect(s({ ultima_status: "parcial" })).toBe("parcial");
     expect(s({ ultima_boa_em: "2026-12-01T09:00:00Z" })).toBe("atrasada");
     expect(s({ ultima_status: "em_andamento", ultima_iniciada_em: "2026-12-02T10:00:00Z" })).toBe(
-      "em_dia",
+      "falha",
     );
   });
 });

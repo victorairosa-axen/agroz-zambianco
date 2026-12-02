@@ -31,8 +31,14 @@ import { Route as ApiSafrasRouteImport } from './routes/api.safras'
 import { Route as ApiTalhoesRouteImport } from './routes/api.talhoes'
 import { Route as ApiUsuariosRouteImport } from './routes/api.usuarios'
 import { Route as ApiCapalChavePublicaRouteImport } from './routes/api.capal.chave-publica'
+import { Route as ApiCapalColetasRouteImport } from './routes/api.capal.coletas'
 import { Route as ApiCapalContasRouteImport } from './routes/api.capal.contas'
+import { Route as ApiCapalExtratoRouteImport } from './routes/api.capal.extrato'
+import { Route as ApiCapalPosicoesRouteImport } from './routes/api.capal.posicoes'
+import { Route as ApiCapalRomaneiosRouteImport } from './routes/api.capal.romaneios'
 import { Route as ApiCapalSincronizarRouteImport } from './routes/api.capal.sincronizar'
+import { Route as ApiCapalStatusRouteImport } from './routes/api.capal.status'
+import { Route as ApiCapalTitulosRouteImport } from './routes/api.capal.titulos'
 import { Route as ApiCultivosIdRouteImport } from './routes/api.cultivos.$id'
 import { Route as ApiDashboardEvolucaoOrcamentoRouteImport } from './routes/api.dashboard.evolucao-orcamento'
 import { Route as ApiDashboardGastosPorCategoriaRouteImport } from './routes/api.dashboard.gastos-por-categoria'
@@ -212,14 +218,44 @@ const ApiCapalChavePublicaRoute = ApiCapalChavePublicaRouteImport.update({
   path: '/api/capal/chave-publica',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCapalColetasRoute = ApiCapalColetasRouteImport.update({
+  id: '/api/capal/coletas',
+  path: '/api/capal/coletas',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCapalContasRoute = ApiCapalContasRouteImport.update({
   id: '/api/capal/contas',
   path: '/api/capal/contas',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCapalExtratoRoute = ApiCapalExtratoRouteImport.update({
+  id: '/api/capal/extrato',
+  path: '/api/capal/extrato',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCapalPosicoesRoute = ApiCapalPosicoesRouteImport.update({
+  id: '/api/capal/posicoes',
+  path: '/api/capal/posicoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCapalRomaneiosRoute = ApiCapalRomaneiosRouteImport.update({
+  id: '/api/capal/romaneios',
+  path: '/api/capal/romaneios',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiCapalSincronizarRoute = ApiCapalSincronizarRouteImport.update({
   id: '/api/capal/sincronizar',
   path: '/api/capal/sincronizar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCapalStatusRoute = ApiCapalStatusRouteImport.update({
+  id: '/api/capal/status',
+  path: '/api/capal/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCapalTitulosRoute = ApiCapalTitulosRouteImport.update({
+  id: '/api/capal/titulos',
+  path: '/api/capal/titulos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCultivosIdRoute = ApiCultivosIdRouteImport.update({
@@ -613,8 +649,14 @@ export interface FileRoutesByFullPath {
   '/api/talhoes': typeof ApiTalhoesRouteWithChildren
   '/api/usuarios': typeof ApiUsuariosRouteWithChildren
   '/api/capal/chave-publica': typeof ApiCapalChavePublicaRoute
+  '/api/capal/coletas': typeof ApiCapalColetasRoute
   '/api/capal/contas': typeof ApiCapalContasRouteWithChildren
+  '/api/capal/extrato': typeof ApiCapalExtratoRoute
+  '/api/capal/posicoes': typeof ApiCapalPosicoesRoute
+  '/api/capal/romaneios': typeof ApiCapalRomaneiosRoute
   '/api/capal/sincronizar': typeof ApiCapalSincronizarRoute
+  '/api/capal/status': typeof ApiCapalStatusRoute
+  '/api/capal/titulos': typeof ApiCapalTitulosRoute
   '/api/cultivos/$id': typeof ApiCultivosIdRoute
   '/api/dashboard/evolucao-orcamento': typeof ApiDashboardEvolucaoOrcamentoRoute
   '/api/dashboard/gastos-por-categoria': typeof ApiDashboardGastosPorCategoriaRoute
@@ -707,8 +749,14 @@ export interface FileRoutesByTo {
   '/api/talhoes': typeof ApiTalhoesRouteWithChildren
   '/api/usuarios': typeof ApiUsuariosRouteWithChildren
   '/api/capal/chave-publica': typeof ApiCapalChavePublicaRoute
+  '/api/capal/coletas': typeof ApiCapalColetasRoute
   '/api/capal/contas': typeof ApiCapalContasRouteWithChildren
+  '/api/capal/extrato': typeof ApiCapalExtratoRoute
+  '/api/capal/posicoes': typeof ApiCapalPosicoesRoute
+  '/api/capal/romaneios': typeof ApiCapalRomaneiosRoute
   '/api/capal/sincronizar': typeof ApiCapalSincronizarRoute
+  '/api/capal/status': typeof ApiCapalStatusRoute
+  '/api/capal/titulos': typeof ApiCapalTitulosRoute
   '/api/cultivos/$id': typeof ApiCultivosIdRoute
   '/api/dashboard/evolucao-orcamento': typeof ApiDashboardEvolucaoOrcamentoRoute
   '/api/dashboard/gastos-por-categoria': typeof ApiDashboardGastosPorCategoriaRoute
@@ -802,8 +850,14 @@ export interface FileRoutesById {
   '/api/talhoes': typeof ApiTalhoesRouteWithChildren
   '/api/usuarios': typeof ApiUsuariosRouteWithChildren
   '/api/capal/chave-publica': typeof ApiCapalChavePublicaRoute
+  '/api/capal/coletas': typeof ApiCapalColetasRoute
   '/api/capal/contas': typeof ApiCapalContasRouteWithChildren
+  '/api/capal/extrato': typeof ApiCapalExtratoRoute
+  '/api/capal/posicoes': typeof ApiCapalPosicoesRoute
+  '/api/capal/romaneios': typeof ApiCapalRomaneiosRoute
   '/api/capal/sincronizar': typeof ApiCapalSincronizarRoute
+  '/api/capal/status': typeof ApiCapalStatusRoute
+  '/api/capal/titulos': typeof ApiCapalTitulosRoute
   '/api/cultivos/$id': typeof ApiCultivosIdRoute
   '/api/dashboard/evolucao-orcamento': typeof ApiDashboardEvolucaoOrcamentoRoute
   '/api/dashboard/gastos-por-categoria': typeof ApiDashboardGastosPorCategoriaRoute
@@ -898,8 +952,14 @@ export interface FileRouteTypes {
     | '/api/talhoes'
     | '/api/usuarios'
     | '/api/capal/chave-publica'
+    | '/api/capal/coletas'
     | '/api/capal/contas'
+    | '/api/capal/extrato'
+    | '/api/capal/posicoes'
+    | '/api/capal/romaneios'
     | '/api/capal/sincronizar'
+    | '/api/capal/status'
+    | '/api/capal/titulos'
     | '/api/cultivos/$id'
     | '/api/dashboard/evolucao-orcamento'
     | '/api/dashboard/gastos-por-categoria'
@@ -992,8 +1052,14 @@ export interface FileRouteTypes {
     | '/api/talhoes'
     | '/api/usuarios'
     | '/api/capal/chave-publica'
+    | '/api/capal/coletas'
     | '/api/capal/contas'
+    | '/api/capal/extrato'
+    | '/api/capal/posicoes'
+    | '/api/capal/romaneios'
     | '/api/capal/sincronizar'
+    | '/api/capal/status'
+    | '/api/capal/titulos'
     | '/api/cultivos/$id'
     | '/api/dashboard/evolucao-orcamento'
     | '/api/dashboard/gastos-por-categoria'
@@ -1086,8 +1152,14 @@ export interface FileRouteTypes {
     | '/api/talhoes'
     | '/api/usuarios'
     | '/api/capal/chave-publica'
+    | '/api/capal/coletas'
     | '/api/capal/contas'
+    | '/api/capal/extrato'
+    | '/api/capal/posicoes'
+    | '/api/capal/romaneios'
     | '/api/capal/sincronizar'
+    | '/api/capal/status'
+    | '/api/capal/titulos'
     | '/api/cultivos/$id'
     | '/api/dashboard/evolucao-orcamento'
     | '/api/dashboard/gastos-por-categoria'
@@ -1181,8 +1253,14 @@ export interface RootRouteChildren {
   ApiTalhoesRoute: typeof ApiTalhoesRouteWithChildren
   ApiUsuariosRoute: typeof ApiUsuariosRouteWithChildren
   ApiCapalChavePublicaRoute: typeof ApiCapalChavePublicaRoute
+  ApiCapalColetasRoute: typeof ApiCapalColetasRoute
   ApiCapalContasRoute: typeof ApiCapalContasRouteWithChildren
+  ApiCapalExtratoRoute: typeof ApiCapalExtratoRoute
+  ApiCapalPosicoesRoute: typeof ApiCapalPosicoesRoute
+  ApiCapalRomaneiosRoute: typeof ApiCapalRomaneiosRoute
   ApiCapalSincronizarRoute: typeof ApiCapalSincronizarRoute
+  ApiCapalStatusRoute: typeof ApiCapalStatusRoute
+  ApiCapalTitulosRoute: typeof ApiCapalTitulosRoute
   ApiDashboardEvolucaoOrcamentoRoute: typeof ApiDashboardEvolucaoOrcamentoRoute
   ApiDashboardGastosPorCategoriaRoute: typeof ApiDashboardGastosPorCategoriaRoute
   ApiDashboardIndicadoresRoute: typeof ApiDashboardIndicadoresRoute
@@ -1374,6 +1452,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCapalChavePublicaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/capal/coletas': {
+      id: '/api/capal/coletas'
+      path: '/api/capal/coletas'
+      fullPath: '/api/capal/coletas'
+      preLoaderRoute: typeof ApiCapalColetasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/capal/contas': {
       id: '/api/capal/contas'
       path: '/api/capal/contas'
@@ -1381,11 +1466,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCapalContasRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/capal/extrato': {
+      id: '/api/capal/extrato'
+      path: '/api/capal/extrato'
+      fullPath: '/api/capal/extrato'
+      preLoaderRoute: typeof ApiCapalExtratoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/capal/posicoes': {
+      id: '/api/capal/posicoes'
+      path: '/api/capal/posicoes'
+      fullPath: '/api/capal/posicoes'
+      preLoaderRoute: typeof ApiCapalPosicoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/capal/romaneios': {
+      id: '/api/capal/romaneios'
+      path: '/api/capal/romaneios'
+      fullPath: '/api/capal/romaneios'
+      preLoaderRoute: typeof ApiCapalRomaneiosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/capal/sincronizar': {
       id: '/api/capal/sincronizar'
       path: '/api/capal/sincronizar'
       fullPath: '/api/capal/sincronizar'
       preLoaderRoute: typeof ApiCapalSincronizarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/capal/status': {
+      id: '/api/capal/status'
+      path: '/api/capal/status'
+      fullPath: '/api/capal/status'
+      preLoaderRoute: typeof ApiCapalStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/capal/titulos': {
+      id: '/api/capal/titulos'
+      path: '/api/capal/titulos'
+      fullPath: '/api/capal/titulos'
+      preLoaderRoute: typeof ApiCapalTitulosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/cultivos/$id': {
@@ -2203,8 +2323,14 @@ const rootRouteChildren: RootRouteChildren = {
   ApiTalhoesRoute: ApiTalhoesRouteWithChildren,
   ApiUsuariosRoute: ApiUsuariosRouteWithChildren,
   ApiCapalChavePublicaRoute: ApiCapalChavePublicaRoute,
+  ApiCapalColetasRoute: ApiCapalColetasRoute,
   ApiCapalContasRoute: ApiCapalContasRouteWithChildren,
+  ApiCapalExtratoRoute: ApiCapalExtratoRoute,
+  ApiCapalPosicoesRoute: ApiCapalPosicoesRoute,
+  ApiCapalRomaneiosRoute: ApiCapalRomaneiosRoute,
   ApiCapalSincronizarRoute: ApiCapalSincronizarRoute,
+  ApiCapalStatusRoute: ApiCapalStatusRoute,
+  ApiCapalTitulosRoute: ApiCapalTitulosRoute,
   ApiDashboardEvolucaoOrcamentoRoute: ApiDashboardEvolucaoOrcamentoRoute,
   ApiDashboardGastosPorCategoriaRoute: ApiDashboardGastosPorCategoriaRoute,
   ApiDashboardIndicadoresRoute: ApiDashboardIndicadoresRoute,

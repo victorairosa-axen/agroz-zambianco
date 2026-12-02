@@ -424,7 +424,16 @@ export async function sincronizarCapal(sb: SupabaseClient, entrada: unknown) {
         status,
         concluida_em: lote.coleta.concluida_em,
         erro: [lote.coleta.erro, ...r.erros].filter(Boolean).join(" · ").slice(0, 2000) || null,
-        resumo: { novos: r.novos, atualizados: r.atualizados, repetidos: r.repetidos },
+        resumo: {
+          novos: r.novos,
+          atualizados: r.atualizados,
+          repetidos: r.repetidos,
+          // o que o leitor conferiu perto da fonte (selos "saldo confere" e "total confere")
+          conferencia: {
+            extrato: lote.extrato ? lote.extrato.saldo_confere : null,
+            titulos: lote.titulos_pagar ? lote.titulos_pagar.total_confere : null,
+          },
+        },
         importacao_id: importacaoId,
       })
       .eq("id", coletaId);
