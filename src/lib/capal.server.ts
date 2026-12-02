@@ -1,0 +1,441 @@
+/** Sincronização CAPAL no servidor: token do coletor, contas para o coletor e
+ *  gravação do lote (extrato, títulos com baixa, posições, documentos brutos).
+ *
+ *  As regras puras estão em `@/lib/capal/lote` (testadas). Aqui só o banco.
+ *  Tudo é idempotente: reenviar o mesmo lote não duplica nada. */
+
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { ApiError, getSupabaseAdmin } from "@/lib/db.server";
+import { segredosBatem } from "@/lib/auth/regras";
+import { aplicarRegras, type LinhaExtrato } from "@/lib/fluxo.server";
+import {
+  TIPOS_POSICAO,
+  compararTitulos,
+  contaIdDaMatricula,
+  linhasExtrato,
+  linhasPosicoes,
+  linhasTitulos,
+  problemasDoLote,
+  statusFinal,
+  titulosBaixadosPorAusencia,
+  type LinhaPosicaoCapal,
+  type LoteCapal,
+  type TipoPosicao,
+  type TituloGravado,
+} from "@/lib/capal/lote";
+
+const env = () =>
+  (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
+
+/** Token compartilhado com o coletor. Sem ele, as rotas do coletor ficam fechadas. */
+export function tokenColetor(): string {
+  const token = env()["CAPAL_SYNC_TOKEN"];
+  if (!token) {
+    throw new ApiError(
+      503,
+      "Coleta CAPAL desativada: configure o secret CAPAL_SYNC_TOKEN no servidor e no coletor",
+    );
+  }
+  return token;
+}
+
+export function exigirTokenColetor(request: Request): void {
+  const esperado = tokenColetor();
+  const recebido =
+    request.headers.get("x-capal-token") ??
+    request.headers.get("authorization")?.replace(/^Bearer\s+/i, "") ??
+    "";
+  if (!segredosBatem(recebido, esperado))
+    throw new ApiError(401, "Token de sincronização inválido");
+}
+
+/** Chave pública que o navegador usa para cifrar a senha (SPKI em base64). */
+export function chavePublicaCapal(): string | null {
+  const bruto = (env()["CAPAL_CHAVE_PUBLICA"] ?? "")
+    .replace(/-----[^-]+-----/g, "")
+    .replace(/\s+/g, "");
+  return bruto || null;
+}
+
+/** Cliente de serviço: a senha cifrada e as tabelas da coleta só abrem para a service role. */
+export function clienteServicoCapal(): SupabaseClient {
+  try {
+    return getSupabaseAdmin();
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 503)
+      throw new ApiError(
+        503,
+        "Coleta CAPAL requer a service role no servidor: configure o secret SERVICE_ROLE_KEY",
+      );
+    throw e;
+  }
+}
+
+function erroDb(contexto: string, error: { message: string } | null): void {
+  if (error) throw new ApiError(500, `${contexto}: ${error.message}`);
+}
+
+// ---------- rotas do coletor ----------
+
+export async function contasParaColetor(sb: SupabaseClient) {
+  const { data, error } = await sb
+    .from("capal_contas")
+    .select("matricula, usuario, ativa, senha_cifrada, teste_solicitado_em")
+    .not("senha_cifrada", "is", null)
+    .order("matricula");
+  erroDb("Contas CAPAL", error);
+  return { contas: data ?? [] };
+}
+
+export async function registrarTeste(
+  sb: SupabaseClient,
+  entrada: { matricula?: unknown; ok?: unknown; erro?: unknown },
+) {
+  const matricula = String(entrada.matricula ?? "");
+  if (!/^[0-9]{1,10}$/.test(matricula)) throw new ApiError(422, "Matrícula inválida");
+  const ok = entrada.ok === true;
+  const { data, error } = await sb
+    .from("capal_contas")
+    .update({
+      ultimo_teste_em: new Date().toISOString(),
+      ultimo_teste_ok: ok,
+      ultimo_teste_erro: ok ? null : String(entrada.erro ?? "falhou").slice(0, 500),
+      teste_solicitado_em: null,
+    })
+    .eq("matricula", matricula)
+    .select("matricula");
+  erroDb("Resultado do teste", error);
+  if (!data?.length) throw new ApiError(404, "Matrícula não cadastrada em Ajustes › Contas CAPAL");
+  return { matricula, ok };
+}
+
+// ---------- gravação do lote ----------
+
+async function sha256(texto: string): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(texto));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Conta do extrato da matrícula (contas_bancarias), criada na primeira coleta. */
+async function garantirConta(
+  sb: SupabaseClient,
+  matricula: string,
+  atual: string | null,
+): Promise<string> {
+  if (atual) return atual;
+  const id = contaIdDaMatricula(matricula);
+  const { error } = await sb
+    .from("contas_bancarias")
+    .upsert(
+      { id, nome: `CAPAL ${matricula}`, apelido: "CAPAL" },
+      { onConflict: "id", ignoreDuplicates: true },
+    );
+  erroDb("Conta da matrícula", error);
+  erroDb(
+    "Ligação da conta",
+    (await sb.from("capal_contas").update({ conta_id: id }).eq("matricula", matricula)).error,
+  );
+  return id;
+}
+
+interface Resumo {
+  novos: Record<string, number>;
+  atualizados: Record<string, number>;
+  repetidos: Record<string, number>;
+  avisos: string[];
+  erros: string[];
+}
+
+async function gravarExtrato(
+  sb: SupabaseClient,
+  lote: LoteCapal,
+  contaId: string,
+  importacaoId: string,
+  r: Resumo,
+) {
+  if (!lote.extrato) return;
+  if (lote.extrato.saldo_confere === false) {
+    r.erros.push("extrato não gravado: o saldo informado não fecha com os lançamentos");
+    return;
+  }
+  const linhas = linhasExtrato(lote, contaId);
+  const existentes = new Set<string>();
+  for (let i = 0; i < linhas.length; i += 200) {
+    const { data, error } = await sb
+      .from("extrato_lancamentos")
+      .select("ref_externa")
+      .in(
+        "ref_externa",
+        linhas.slice(i, i + 200).map((l) => l.ref_externa),
+      );
+    erroDb("Extrato existente", error);
+    for (const d of data ?? []) existentes.add(d.ref_externa as string);
+  }
+  const novas = linhas.filter((l) => !existentes.has(l.ref_externa));
+  if (novas.length) {
+    const { data: regras, error } = await sb
+      .from("regras_classificacao")
+      .select("contem,categoria")
+      .order("prioridade");
+    erroDb("Regras de classificação", error);
+    aplicarRegras(
+      novas as unknown as LinhaExtrato[],
+      (regras ?? []) as { contem: string; categoria: string }[],
+    );
+  }
+  for (let i = 0; i < novas.length; i += 500) {
+    const parte = novas.slice(i, i + 500).map((l) => ({ ...l, importacao_id: importacaoId }));
+    erroDb("Gravação do extrato", (await sb.from("extrato_lancamentos").insert(parte)).error);
+  }
+  r.novos["lançamentos"] = novas.length;
+  r.repetidos["lançamentos"] = linhas.length - novas.length;
+}
+
+async function gravarTitulos(sb: SupabaseClient, lote: LoteCapal, importacaoId: string, r: Resumo) {
+  const bloco = lote.titulos_pagar;
+  if (!bloco) return;
+  if (bloco.total_confere === false) {
+    r.erros.push("títulos não gravados: o total informado não fecha com a lista");
+    return;
+  }
+  const linhas = linhasTitulos(lote);
+  const { data: gravados, error } = await sb
+    .from("titulos_financeiros")
+    .select("chave, valor_pago, valor_pendente, situacao, data_vencimento, valor_titulo")
+    .eq("tipo", "pagar")
+    .like("chave", `capal|${lote.matricula}|%`);
+  erroDb("Títulos existentes", error);
+  const atuais = (gravados ?? []) as (TituloGravado & { valor_titulo: number })[];
+  const { inserir, atualizar, iguais } = compararTitulos(linhas, atuais);
+  const gravar = [...inserir, ...atualizar].map((t) => ({ ...t, importacao_id: importacaoId }));
+  for (let i = 0; i < gravar.length; i += 500)
+    erroDb(
+      "Gravação dos títulos",
+      (
+        await sb
+          .from("titulos_financeiros")
+          .upsert(gravar.slice(i, i + 500), { onConflict: "tipo,chave" })
+      ).error,
+    );
+
+  // só baixa por ausência quando a consulta de títulos veio sem erro
+  let baixados = 0;
+  if (!lote.coleta.erros_por_tipo?.["titulos_pagar"]) {
+    const sumiram = titulosBaixadosPorAusencia(atuais, linhas, {
+      inicio: bloco.inicio,
+      fim: bloco.fim,
+    });
+    const valorDe = new Map(atuais.map((a) => [a.chave, Number(a.valor_titulo ?? 0)]));
+    const hoje = lote.periodo.fim;
+    for (const chave of sumiram) {
+      const { error: e } = await sb
+        .from("titulos_financeiros")
+        .update({
+          situacao: "quitado",
+          valor_pago: valorDe.get(chave) ?? 0,
+          valor_pendente: 0,
+          status_original: `CAPAL: baixado (saiu da lista em ${hoje})`,
+          importacao_id: importacaoId,
+        })
+        .eq("tipo", "pagar")
+        .eq("chave", chave);
+      erroDb("Baixa de título", e);
+      baixados++;
+    }
+  }
+  r.novos["títulos"] = inserir.length;
+  r.atualizados["títulos"] = atualizar.length;
+  r.atualizados["títulos baixados"] = baixados;
+  r.repetidos["títulos"] = iguais;
+}
+
+async function gravarDocumentosEPosicoes(
+  sb: SupabaseClient,
+  lote: LoteCapal,
+  coletaId: string | null,
+  r: Resumo,
+) {
+  const docs = lote.documentos.map((d) => ({
+    coleta_id: coletaId,
+    matricula: lote.matricula,
+    tipo: d.tipo,
+    periodo_inicio: d.inicio,
+    periodo_fim: d.fim,
+    content_type: d.content_type || "application/octet-stream",
+    origem: d.origem ?? null,
+    hash: d.hash,
+    tamanho: d.tamanho ?? 0,
+    conteudo_json: d.conteudo_json ?? null,
+    conteudo_base64: d.conteudo_json == null ? (d.conteudo_base64 ?? null) : null,
+  }));
+  const ids = new Map<string, string>();
+  if (docs.length) {
+    const { data, error } = await sb
+      .from("capal_documentos")
+      .upsert(docs, { onConflict: "matricula,tipo,periodo_inicio,periodo_fim,hash" })
+      .select("id, tipo, hash");
+    erroDb("Documentos brutos", error);
+    for (const d of data ?? []) ids.set(`${d.tipo}|${d.hash}`, d.id as string);
+  }
+  r.novos["documentos"] = docs.length;
+
+  const posicoes: (LinhaPosicaoCapal & {
+    documento_id: string | null;
+    coleta_id: string | null;
+  })[] = [];
+  for (const d of lote.documentos) {
+    if (!TIPOS_POSICAO.includes(d.tipo as TipoPosicao) || d.conteudo_json == null) continue;
+    if (lote.coleta.erros_por_tipo?.[d.tipo]) continue;
+    for (const p of linhasPosicoes(
+      lote.matricula,
+      d.tipo as TipoPosicao,
+      d.conteudo_json,
+      lote.periodo.fim,
+    ))
+      posicoes.push({
+        ...p,
+        documento_id: ids.get(`${d.tipo}|${d.hash}`) ?? null,
+        coleta_id: coletaId,
+      });
+  }
+  for (let i = 0; i < posicoes.length; i += 500)
+    erroDb(
+      "Posições",
+      (
+        await sb.from("capal_posicoes").upsert(posicoes.slice(i, i + 500), {
+          onConflict: "matricula,tipo,data_referencia,chave",
+        })
+      ).error,
+    );
+  r.novos["posições"] = posicoes.length;
+}
+
+/** Grava um lote do coletor. Cada parte que falha vira erro da coleta (parcial),
+ *  sem desfazer as outras partes já gravadas. */
+export async function sincronizarCapal(sb: SupabaseClient, entrada: unknown) {
+  const problemas = problemasDoLote(entrada);
+  if (problemas.length) throw new ApiError(422, `Lote inválido: ${problemas.join("; ")}`);
+  const lote = entrada as LoteCapal;
+
+  const { data: conta, error: eConta } = await sb
+    .from("capal_contas")
+    .select("matricula, conta_id")
+    .eq("matricula", lote.matricula)
+    .maybeSingle();
+  erroDb("Conta CAPAL", eConta);
+  if (!conta)
+    throw new ApiError(422, `Matrícula ${lote.matricula} não cadastrada em Ajustes › Contas CAPAL`);
+
+  const { data: coleta, error: eColeta } = await sb
+    .from("capal_coletas")
+    .insert({
+      matricula: lote.matricula,
+      status: "em_andamento",
+      iniciada_em: lote.coleta.iniciada_em,
+      periodo_inicio: lote.periodo.inicio,
+      periodo_fim: lote.periodo.fim,
+      tipos: lote.coleta.tipos ?? [],
+      erros_por_tipo: lote.coleta.erros_por_tipo ?? {},
+      erro: lote.coleta.erro ?? null,
+    })
+    .select("id")
+    .single();
+  erroDb("Registro da coleta", eColeta);
+  const coletaId = (coleta?.id as string | undefined) ?? null;
+
+  const r: Resumo = { novos: {}, atualizados: {}, repetidos: {}, avisos: [], erros: [] };
+  const tentar = async <T>(parte: string, fn: () => Promise<T>): Promise<T | null> => {
+    try {
+      return await fn();
+    } catch (e) {
+      r.erros.push(`${parte}: ${e instanceof Error ? e.message : String(e)}`);
+      return null;
+    }
+  };
+
+  await tentar("documentos e posições", () => gravarDocumentosEPosicoes(sb, lote, coletaId, r));
+
+  let importacaoId: string | null = null;
+  if (lote.extrato || lote.titulos_pagar) {
+    importacaoId = await tentar("registro da importação", async (): Promise<string> => {
+      const hashes = lote.documentos
+        .map((d) => d.hash)
+        .sort()
+        .join(",");
+      const chave = `capal|${lote.matricula}|${await sha256(`${lote.periodo.inicio}|${lote.periodo.fim}|${hashes}`)}`;
+      const anterior = await sb
+        .from("importacoes")
+        .select("id")
+        .eq("chave_envio", chave)
+        .maybeSingle();
+      erroDb("Importação anterior", anterior.error);
+      if (anterior.data) return anterior.data.id as string;
+      const nova = await sb
+        .from("importacoes")
+        .insert({
+          tipo: "webhook",
+          arquivo_nome: `CAPAL ${lote.matricula} ${lote.periodo.inicio} a ${lote.periodo.fim}`,
+          total_registros:
+            (lote.extrato?.lancamentos.length ?? 0) + (lote.titulos_pagar?.titulos.length ?? 0),
+          modulo: "financeiro",
+          tipo_dado: "capal",
+          destino: "extrato_lancamentos, titulos_financeiros",
+          matricula: lote.matricula,
+          usuario: "coletor CAPAL",
+          status: "processando",
+          chave_envio: chave,
+          detalhes: { origem: "coletor_capal", coleta_id: coletaId },
+        })
+        .select("id")
+        .single();
+      erroDb("Registro da importação", nova.error);
+      return nova.data?.id as string;
+    });
+  }
+
+  if (importacaoId) {
+    const impId: string = importacaoId;
+    const contaId = await tentar("conta da matrícula", () =>
+      garantirConta(sb, lote.matricula, conta.conta_id as string | null),
+    );
+    if (contaId) await tentar("extrato", () => gravarExtrato(sb, lote, contaId, impId, r));
+    await tentar("títulos", () => gravarTitulos(sb, lote, impId, r));
+    const importados =
+      (r.novos["lançamentos"] ?? 0) + (r.novos["títulos"] ?? 0) + (r.atualizados["títulos"] ?? 0);
+    const duplicados = (r.repetidos["lançamentos"] ?? 0) + (r.repetidos["títulos"] ?? 0);
+    await sb
+      .from("importacoes")
+      .update({
+        importados,
+        duplicados,
+        erros: r.erros.length,
+        status: r.erros.length ? "falhou" : "concluida",
+        detalhes: { origem: "coletor_capal", coleta_id: coletaId, resumo: r },
+      })
+      .eq("id", impId);
+  }
+
+  const status = statusFinal(lote.coleta.status, r.erros.length);
+  if (coletaId) {
+    await sb
+      .from("capal_coletas")
+      .update({
+        status,
+        concluida_em: lote.coleta.concluida_em,
+        erro: [lote.coleta.erro, ...r.erros].filter(Boolean).join(" · ").slice(0, 2000) || null,
+        resumo: { novos: r.novos, atualizados: r.atualizados, repetidos: r.repetidos },
+        importacao_id: importacaoId,
+      })
+      .eq("id", coletaId);
+  }
+
+  return {
+    matricula: lote.matricula,
+    coleta_id: coletaId,
+    status,
+    novos: r.novos,
+    atualizados: r.atualizados,
+    repetidos: r.repetidos,
+    erros: r.erros,
+  };
+}

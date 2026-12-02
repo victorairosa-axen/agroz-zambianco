@@ -29,6 +29,7 @@ import { Route as ApiOrcamentosRouteImport } from './routes/api.orcamentos'
 import { Route as ApiSafrasRouteImport } from './routes/api.safras'
 import { Route as ApiTalhoesRouteImport } from './routes/api.talhoes'
 import { Route as ApiUsuariosRouteImport } from './routes/api.usuarios'
+import { Route as ApiCapalSincronizarRouteImport } from './routes/api.capal.sincronizar'
 import { Route as ApiCultivosIdRouteImport } from './routes/api.cultivos.$id'
 import { Route as ApiDashboardEvolucaoOrcamentoRouteImport } from './routes/api.dashboard.evolucao-orcamento'
 import { Route as ApiDashboardGastosPorCategoriaRouteImport } from './routes/api.dashboard.gastos-por-categoria'
@@ -66,6 +67,8 @@ import { Route as ApiSafrasIdRouteImport } from './routes/api.safras.$id'
 import { Route as ApiTalhoesIdRouteImport } from './routes/api.talhoes.$id'
 import { Route as ApiUsuariosIdRouteImport } from './routes/api.usuarios.$id'
 import { Route as PatrimonioMaquinasIdRouteImport } from './routes/patrimonio_.maquinas.$id'
+import { Route as ApiCapalColetorContasRouteImport } from './routes/api.capal.coletor.contas'
+import { Route as ApiCapalColetorTesteRouteImport } from './routes/api.capal.coletor.teste'
 import { Route as ApiFinanceiroFluxoComprasRouteImport } from './routes/api.financeiro.fluxo.compras'
 import { Route as ApiFinanceiroFluxoDadosRouteImport } from './routes/api.financeiro.fluxo.dados'
 import { Route as ApiFinanceiroFluxoExtratoRouteImport } from './routes/api.financeiro.fluxo.extrato'
@@ -192,6 +195,11 @@ const ApiTalhoesRoute = ApiTalhoesRouteImport.update({
 const ApiUsuariosRoute = ApiUsuariosRouteImport.update({
   id: '/api/usuarios',
   path: '/api/usuarios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCapalSincronizarRoute = ApiCapalSincronizarRouteImport.update({
+  id: '/api/capal/sincronizar',
+  path: '/api/capal/sincronizar',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCultivosIdRoute = ApiCultivosIdRouteImport.update({
@@ -387,6 +395,16 @@ const PatrimonioMaquinasIdRoute = PatrimonioMaquinasIdRouteImport.update({
   path: '/patrimonio/maquinas/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCapalColetorContasRoute = ApiCapalColetorContasRouteImport.update({
+  id: '/api/capal/coletor/contas',
+  path: '/api/capal/coletor/contas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCapalColetorTesteRoute = ApiCapalColetorTesteRouteImport.update({
+  id: '/api/capal/coletor/teste',
+  path: '/api/capal/coletor/teste',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiFinanceiroFluxoComprasRoute =
   ApiFinanceiroFluxoComprasRouteImport.update({
     id: '/api/financeiro/fluxo/compras',
@@ -562,6 +580,7 @@ export interface FileRoutesByFullPath {
   '/api/safras': typeof ApiSafrasRouteWithChildren
   '/api/talhoes': typeof ApiTalhoesRouteWithChildren
   '/api/usuarios': typeof ApiUsuariosRouteWithChildren
+  '/api/capal/sincronizar': typeof ApiCapalSincronizarRoute
   '/api/cultivos/$id': typeof ApiCultivosIdRoute
   '/api/dashboard/evolucao-orcamento': typeof ApiDashboardEvolucaoOrcamentoRoute
   '/api/dashboard/gastos-por-categoria': typeof ApiDashboardGastosPorCategoriaRoute
@@ -599,6 +618,8 @@ export interface FileRoutesByFullPath {
   '/api/talhoes/$id': typeof ApiTalhoesIdRoute
   '/api/usuarios/$id': typeof ApiUsuariosIdRoute
   '/patrimonio/maquinas/$id': typeof PatrimonioMaquinasIdRoute
+  '/api/capal/coletor/contas': typeof ApiCapalColetorContasRoute
+  '/api/capal/coletor/teste': typeof ApiCapalColetorTesteRoute
   '/api/financeiro/fluxo/compras': typeof ApiFinanceiroFluxoComprasRoute
   '/api/financeiro/fluxo/dados': typeof ApiFinanceiroFluxoDadosRoute
   '/api/financeiro/fluxo/extrato': typeof ApiFinanceiroFluxoExtratoRouteWithChildren
@@ -648,6 +669,7 @@ export interface FileRoutesByTo {
   '/api/safras': typeof ApiSafrasRouteWithChildren
   '/api/talhoes': typeof ApiTalhoesRouteWithChildren
   '/api/usuarios': typeof ApiUsuariosRouteWithChildren
+  '/api/capal/sincronizar': typeof ApiCapalSincronizarRoute
   '/api/cultivos/$id': typeof ApiCultivosIdRoute
   '/api/dashboard/evolucao-orcamento': typeof ApiDashboardEvolucaoOrcamentoRoute
   '/api/dashboard/gastos-por-categoria': typeof ApiDashboardGastosPorCategoriaRoute
@@ -685,6 +707,8 @@ export interface FileRoutesByTo {
   '/api/talhoes/$id': typeof ApiTalhoesIdRoute
   '/api/usuarios/$id': typeof ApiUsuariosIdRoute
   '/patrimonio/maquinas/$id': typeof PatrimonioMaquinasIdRoute
+  '/api/capal/coletor/contas': typeof ApiCapalColetorContasRoute
+  '/api/capal/coletor/teste': typeof ApiCapalColetorTesteRoute
   '/api/financeiro/fluxo/compras': typeof ApiFinanceiroFluxoComprasRoute
   '/api/financeiro/fluxo/dados': typeof ApiFinanceiroFluxoDadosRoute
   '/api/financeiro/fluxo/extrato': typeof ApiFinanceiroFluxoExtratoRouteWithChildren
@@ -735,6 +759,7 @@ export interface FileRoutesById {
   '/api/safras': typeof ApiSafrasRouteWithChildren
   '/api/talhoes': typeof ApiTalhoesRouteWithChildren
   '/api/usuarios': typeof ApiUsuariosRouteWithChildren
+  '/api/capal/sincronizar': typeof ApiCapalSincronizarRoute
   '/api/cultivos/$id': typeof ApiCultivosIdRoute
   '/api/dashboard/evolucao-orcamento': typeof ApiDashboardEvolucaoOrcamentoRoute
   '/api/dashboard/gastos-por-categoria': typeof ApiDashboardGastosPorCategoriaRoute
@@ -772,6 +797,8 @@ export interface FileRoutesById {
   '/api/talhoes/$id': typeof ApiTalhoesIdRoute
   '/api/usuarios/$id': typeof ApiUsuariosIdRoute
   '/patrimonio_/maquinas/$id': typeof PatrimonioMaquinasIdRoute
+  '/api/capal/coletor/contas': typeof ApiCapalColetorContasRoute
+  '/api/capal/coletor/teste': typeof ApiCapalColetorTesteRoute
   '/api/financeiro/fluxo/compras': typeof ApiFinanceiroFluxoComprasRoute
   '/api/financeiro/fluxo/dados': typeof ApiFinanceiroFluxoDadosRoute
   '/api/financeiro/fluxo/extrato': typeof ApiFinanceiroFluxoExtratoRouteWithChildren
@@ -823,6 +850,7 @@ export interface FileRouteTypes {
     | '/api/safras'
     | '/api/talhoes'
     | '/api/usuarios'
+    | '/api/capal/sincronizar'
     | '/api/cultivos/$id'
     | '/api/dashboard/evolucao-orcamento'
     | '/api/dashboard/gastos-por-categoria'
@@ -860,6 +888,8 @@ export interface FileRouteTypes {
     | '/api/talhoes/$id'
     | '/api/usuarios/$id'
     | '/patrimonio/maquinas/$id'
+    | '/api/capal/coletor/contas'
+    | '/api/capal/coletor/teste'
     | '/api/financeiro/fluxo/compras'
     | '/api/financeiro/fluxo/dados'
     | '/api/financeiro/fluxo/extrato'
@@ -909,6 +939,7 @@ export interface FileRouteTypes {
     | '/api/safras'
     | '/api/talhoes'
     | '/api/usuarios'
+    | '/api/capal/sincronizar'
     | '/api/cultivos/$id'
     | '/api/dashboard/evolucao-orcamento'
     | '/api/dashboard/gastos-por-categoria'
@@ -946,6 +977,8 @@ export interface FileRouteTypes {
     | '/api/talhoes/$id'
     | '/api/usuarios/$id'
     | '/patrimonio/maquinas/$id'
+    | '/api/capal/coletor/contas'
+    | '/api/capal/coletor/teste'
     | '/api/financeiro/fluxo/compras'
     | '/api/financeiro/fluxo/dados'
     | '/api/financeiro/fluxo/extrato'
@@ -995,6 +1028,7 @@ export interface FileRouteTypes {
     | '/api/safras'
     | '/api/talhoes'
     | '/api/usuarios'
+    | '/api/capal/sincronizar'
     | '/api/cultivos/$id'
     | '/api/dashboard/evolucao-orcamento'
     | '/api/dashboard/gastos-por-categoria'
@@ -1032,6 +1066,8 @@ export interface FileRouteTypes {
     | '/api/talhoes/$id'
     | '/api/usuarios/$id'
     | '/patrimonio_/maquinas/$id'
+    | '/api/capal/coletor/contas'
+    | '/api/capal/coletor/teste'
     | '/api/financeiro/fluxo/compras'
     | '/api/financeiro/fluxo/dados'
     | '/api/financeiro/fluxo/extrato'
@@ -1082,6 +1118,7 @@ export interface RootRouteChildren {
   ApiSafrasRoute: typeof ApiSafrasRouteWithChildren
   ApiTalhoesRoute: typeof ApiTalhoesRouteWithChildren
   ApiUsuariosRoute: typeof ApiUsuariosRouteWithChildren
+  ApiCapalSincronizarRoute: typeof ApiCapalSincronizarRoute
   ApiDashboardEvolucaoOrcamentoRoute: typeof ApiDashboardEvolucaoOrcamentoRoute
   ApiDashboardGastosPorCategoriaRoute: typeof ApiDashboardGastosPorCategoriaRoute
   ApiDashboardIndicadoresRoute: typeof ApiDashboardIndicadoresRoute
@@ -1104,6 +1141,8 @@ export interface RootRouteChildren {
   ApiProducaoImportarRoute: typeof ApiProducaoImportarRoute
   ApiProducaoSafrasRoute: typeof ApiProducaoSafrasRouteWithChildren
   PatrimonioMaquinasIdRoute: typeof PatrimonioMaquinasIdRoute
+  ApiCapalColetorContasRoute: typeof ApiCapalColetorContasRoute
+  ApiCapalColetorTesteRoute: typeof ApiCapalColetorTesteRoute
   ApiFinanceiroFluxoComprasRoute: typeof ApiFinanceiroFluxoComprasRoute
   ApiFinanceiroFluxoDadosRoute: typeof ApiFinanceiroFluxoDadosRoute
   ApiFinanceiroFluxoExtratoRoute: typeof ApiFinanceiroFluxoExtratoRouteWithChildren
@@ -1255,6 +1294,13 @@ declare module '@tanstack/react-router' {
       path: '/api/usuarios'
       fullPath: '/api/usuarios'
       preLoaderRoute: typeof ApiUsuariosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/capal/sincronizar': {
+      id: '/api/capal/sincronizar'
+      path: '/api/capal/sincronizar'
+      fullPath: '/api/capal/sincronizar'
+      preLoaderRoute: typeof ApiCapalSincronizarRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/cultivos/$id': {
@@ -1514,6 +1560,20 @@ declare module '@tanstack/react-router' {
       path: '/patrimonio/maquinas/$id'
       fullPath: '/patrimonio/maquinas/$id'
       preLoaderRoute: typeof PatrimonioMaquinasIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/capal/coletor/contas': {
+      id: '/api/capal/coletor/contas'
+      path: '/api/capal/coletor/contas'
+      fullPath: '/api/capal/coletor/contas'
+      preLoaderRoute: typeof ApiCapalColetorContasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/capal/coletor/teste': {
+      id: '/api/capal/coletor/teste'
+      path: '/api/capal/coletor/teste'
+      fullPath: '/api/capal/coletor/teste'
+      preLoaderRoute: typeof ApiCapalColetorTesteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/financeiro/fluxo/compras': {
@@ -2016,6 +2076,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSafrasRoute: ApiSafrasRouteWithChildren,
   ApiTalhoesRoute: ApiTalhoesRouteWithChildren,
   ApiUsuariosRoute: ApiUsuariosRouteWithChildren,
+  ApiCapalSincronizarRoute: ApiCapalSincronizarRoute,
   ApiDashboardEvolucaoOrcamentoRoute: ApiDashboardEvolucaoOrcamentoRoute,
   ApiDashboardGastosPorCategoriaRoute: ApiDashboardGastosPorCategoriaRoute,
   ApiDashboardIndicadoresRoute: ApiDashboardIndicadoresRoute,
@@ -2038,6 +2099,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiProducaoImportarRoute: ApiProducaoImportarRoute,
   ApiProducaoSafrasRoute: ApiProducaoSafrasRouteWithChildren,
   PatrimonioMaquinasIdRoute: PatrimonioMaquinasIdRoute,
+  ApiCapalColetorContasRoute: ApiCapalColetorContasRoute,
+  ApiCapalColetorTesteRoute: ApiCapalColetorTesteRoute,
   ApiFinanceiroFluxoComprasRoute: ApiFinanceiroFluxoComprasRoute,
   ApiFinanceiroFluxoDadosRoute: ApiFinanceiroFluxoDadosRoute,
   ApiFinanceiroFluxoExtratoRoute: ApiFinanceiroFluxoExtratoRouteWithChildren,
