@@ -5,6 +5,7 @@ import {
   FileText,
   Map,
   Package,
+  Settings,
   ShieldCheck,
   Sprout,
   Tractor,
@@ -40,6 +41,7 @@ const NAV_ITEMS = [
   { name: "Estoque", href: "/estoque", icon: Package },
   { name: "NF-e Recebidas", href: "/nfe", icon: FileText },
   { name: "Usuários", href: "/usuarios", icon: ShieldCheck },
+  { name: "Ajustes", href: "/ajustes", icon: Settings },
 ] as const;
 
 export function Sidebar({ aoNavegar }: { aoNavegar?: () => void } = {}) {

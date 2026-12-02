@@ -23,6 +23,7 @@ import {
   type TipoPosicao,
   type TituloGravado,
 } from "@/lib/capal/lote";
+import { MATRICULA_VALIDA, idDaChave, validarConta, type EntradaConta } from "@/lib/capal/contas";
 
 const env = () =>
   (globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env ?? {};
@@ -438,4 +439,91 @@ export async function sincronizarCapal(sb: SupabaseClient, entrada: unknown) {
     repetidos: r.repetidos,
     erros: r.erros,
   };
+}
+
+// ---------- Ajustes › Contas CAPAL (usuário logado; nunca devolve a senha) ----------
+
+/** Colunas que as telas podem ver. A senha cifrada fica de fora de propósito. */
+const COLUNAS_CONTA =
+  "matricula, titular, usuario, ativa, tem_senha, chave_id, conta_id, teste_solicitado_em, ultimo_teste_em, ultimo_teste_ok, ultimo_teste_erro, created_at, updated_at";
+
+export async function chaveAtual(): Promise<{ chave: string | null; chave_id: string | null }> {
+  const chave = chavePublicaCapal();
+  return { chave, chave_id: chave ? await idDaChave(chave) : null };
+}
+
+function matriculaDaRota(m: string): string {
+  if (!MATRICULA_VALIDA.test(m)) throw new ApiError(422, "Matrícula inválida");
+  return m;
+}
+
+export async function listarContas(sb: SupabaseClient) {
+  const { data, error } = await sb.from("vw_capal_status").select("*").order("matricula");
+  erroDb("Contas CAPAL", error);
+  const { chave_id } = await chaveAtual();
+  // senha cifrada com outra chave não abre no coletor: a tela pede para digitar de novo
+  return {
+    chave_configurada: !!chave_id,
+    contas: (data ?? []).map((c) => ({
+      ...c,
+      senha_chave_antiga: !!(c.tem_senha && chave_id && c.chave_id !== chave_id),
+    })),
+  };
+}
+
+export async function criarConta(sb: SupabaseClient, entrada: EntradaConta) {
+  const { chave_id } = await chaveAtual();
+  const { conta, erros } = validarConta(entrada, { nova: true, chaveIdAtual: chave_id });
+  if (erros.length) throw new ApiError(422, erros.join("; "));
+  const { data, error } = await sb
+    .from("capal_contas")
+    .insert({ ativa: true, ...conta })
+    .select(COLUNAS_CONTA)
+    .single();
+  if (error?.code === "23505")
+    throw new ApiError(409, `Matrícula ${conta.matricula} já cadastrada`);
+  erroDb("Cadastro da conta", error);
+  return data;
+}
+
+export async function alterarConta(sb: SupabaseClient, matricula: string, entrada: EntradaConta) {
+  const { chave_id } = await chaveAtual();
+  const { conta, erros } = validarConta(entrada, { nova: false, chaveIdAtual: chave_id });
+  if (erros.length) throw new ApiError(422, erros.join("; "));
+  if (!Object.keys(conta).length) throw new ApiError(422, "Nada para alterar");
+  const { data, error } = await sb
+    .from("capal_contas")
+    .update(conta)
+    .eq("matricula", matriculaDaRota(matricula))
+    .select(COLUNAS_CONTA)
+    .maybeSingle();
+  erroDb("Alteração da conta", error);
+  if (!data) throw new ApiError(404, "Matrícula não cadastrada");
+  return data;
+}
+
+/** Remove só o acesso. Histórico de coletas, extrato e títulos continuam. */
+export async function removerConta(sb: SupabaseClient, matricula: string) {
+  const { data, error } = await sb
+    .from("capal_contas")
+    .delete()
+    .eq("matricula", matriculaDaRota(matricula))
+    .select("matricula");
+  erroDb("Remoção da conta", error);
+  if (!data?.length) throw new ApiError(404, "Matrícula não cadastrada");
+  return { removida: matricula };
+}
+
+/** Marca o pedido de teste; o coletor atende com `testar-pendentes` e grava o resultado. */
+export async function pedirTeste(sb: SupabaseClient, matricula: string) {
+  const { data, error } = await sb
+    .from("capal_contas")
+    .update({ teste_solicitado_em: new Date().toISOString() })
+    .eq("matricula", matriculaDaRota(matricula))
+    .select(COLUNAS_CONTA)
+    .maybeSingle();
+  erroDb("Pedido de teste", error);
+  if (!data) throw new ApiError(404, "Matrícula não cadastrada");
+  if (!data.tem_senha) throw new ApiError(422, "Cadastre a senha antes de testar");
+  return data;
 }
