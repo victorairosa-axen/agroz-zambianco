@@ -1,0 +1,206 @@
+"""Cliente do sistema da CAPAL (aplicativo "Área do cooperado", ERP Kugel).
+
+``ClienteCapal`` é o contrato que o coletor usa. ``ClienteKugel`` fala com a API
+que o aplicativo Flutter consome em ``/kugel-web/appassociados``. A API não é
+documentada: tudo aqui foi mapeado a partir de uma captura do portal e do código
+do próprio aplicativo (``main.dart.js``).
+
+Sessão: ``POST /login/`` devolve um ``token``, enviado puro (sem "Bearer") no
+cabeçalho ``Authorization`` de todas as chamadas seguintes. A matrícula não vai
+em nenhuma consulta — o servidor a deduz do token.
+"""
+
+import json
+import os
+from datetime import date, datetime, timedelta
+from typing import Any, Protocol
+
+import httpx
+
+from capal.tipos import Credencial, DocumentoBruto, TipoDado
+
+URL_PADRAO = "https://webservice.capal.coop.br/kugel-web"
+RAIZ_API = "/appassociados"
+FORMATO_DATA = "%d/%m/%Y"
+
+# Códigos que o portal envia. Outras contas (P produção, S safra, O oferta
+# estruturada) e outras atividades de romaneio existem mas não foram capturadas.
+EXTRATO_CONTA_MOVIMENTO = "M"
+ATIVIDADE_ROMANEIOS = "A"
+
+# Contas a pagar são consultadas por vencimento: a janela avança além do fim
+# para trazer o que vence nos próximos meses (base da previsão do Financeiro).
+HORIZONTE_VENCIMENTOS = timedelta(days=365)
+
+# Compras vêm paginadas, das mais recentes para as mais antigas.
+MAXIMO_PAGINAS_COMPRAS = 60
+
+
+class ErroCapal(Exception):  # noqa: N818
+    """Falha ao falar com o sistema da CAPAL."""
+
+
+class FalhaAutenticacao(ErroCapal):  # noqa: N818
+    """Matrícula ou senha recusadas, ou sessão expirada."""
+
+
+class ClienteCapal(Protocol):
+    def autenticar(self, credencial: Credencial) -> None:
+        """Abre a sessão da matrícula. Levanta ``FalhaAutenticacao`` se recusada."""
+
+    def baixar(self, tipo: TipoDado, inicio: date, fim: date) -> list[DocumentoBruto]:
+        """Baixa os documentos brutos de ``tipo`` no período, para a sessão aberta."""
+
+    def encerrar(self) -> None:
+        """Fecha a sessão e libera a conexão."""
+
+
+def _data(dia: date) -> str:
+    return dia.strftime(FORMATO_DATA)
+
+
+class ClienteKugel:
+    """Implementação HTTP contra o servidor Kugel da CAPAL. Um cliente por matrícula."""
+
+    def __init__(
+        self,
+        url_base: str | None = None,
+        timeout: float = 30.0,
+        transport: httpx.BaseTransport | None = None,
+    ) -> None:
+        self.url_base = (url_base or os.environ.get("CAPAL_BASE_URL") or URL_PADRAO).rstrip("/")
+        self._http = httpx.Client(
+            base_url=self.url_base + RAIZ_API,
+            timeout=timeout,
+            transport=transport,
+            headers={"Accept": "*/*", "Content-Type": "application/json", "Referer": self.url_base + "/"},
+        )
+        self._autenticado = False
+
+    # --- sessão ---------------------------------------------------------
+
+    def autenticar(self, credencial: Credencial) -> None:
+        corpo = {"codUsuario": credencial.usuario, "senha": credencial.senha}
+        resposta = self._enviar("POST", "/login/", json=corpo)
+        if resposta.status_code in (401, 403):
+            raise FalhaAutenticacao(f"matrícula {credencial.matricula}: usuário ou senha recusados pela CAPAL")
+        if resposta.status_code != 200:
+            raise ErroCapal(f"/login/: HTTP {resposta.status_code}")
+        try:
+            token = resposta.json().get("token")
+        except (ValueError, AttributeError):
+            token = None
+        if not token:
+            raise FalhaAutenticacao(f"matrícula {credencial.matricula}: login não devolveu token")
+        self._http.headers["Authorization"] = str(token)
+        self._autenticado = True
+
+    def encerrar(self) -> None:
+        try:
+            if self._autenticado:
+                self._http.post("/logout/", json=None)
+        except httpx.HTTPError:
+            pass  # o token expira sozinho; falha no logout não invalida a coleta
+        finally:
+            self._autenticado = False
+            self._http.close()
+
+    # --- consultas ------------------------------------------------------
+
+    def baixar(self, tipo: TipoDado, inicio: date, fim: date) -> list[DocumentoBruto]:
+        if not self._autenticado:
+            raise ErroCapal("sessão não aberta: chame autenticar() antes de baixar()")
+        match tipo:
+            case TipoDado.EXTRATO:
+                parametros = {"tipo": EXTRATO_CONTA_MOVIMENTO, "inicio": _data(inicio), "fim": _data(fim)}
+                return [self._consultar(tipo, "/PW0006/consulta", inicio, fim, parametros)]
+            case TipoDado.TITULOS_PAGAR:
+                limite = fim + HORIZONTE_VENCIMENTOS
+                parametros = {"dtVencInicio": _data(inicio), "dtVencFim": _data(limite)}
+                return [self._consultar(tipo, "/PW0007/contaspag_nova", inicio, limite, parametros)]
+            case TipoDado.ROMANEIOS:
+                parametros = {
+                    "atividade": ATIVIDADE_ROMANEIOS,
+                    "inicio": _data(inicio),
+                    "fim": _data(fim),
+                    "codStatusDoc": "",
+                }
+                return [self._consultar(tipo, "/PW0005/consulta", inicio, fim, parametros)]
+            case TipoDado.COMPRAS:
+                return self._baixar_compras(inicio, fim)
+            # As três abaixo são a posição do dia, sem período: datadas pelo fim da janela.
+            case TipoDado.SALDOS:
+                return [self._consultar(tipo, "/PW0007/saldos_nova", fim, fim, None)]
+            case TipoDado.SALDO_GRAOS:
+                return [self._consultar(tipo, "/PW0002/estoque/consulta", fim, fim, None)]
+            case TipoDado.VENDAS_FUTURAS:
+                return [self._consultar(tipo, "/PW0008/saldos", fim, fim, None)]
+        raise ErroCapal(f"consulta '{tipo}' não existe no cliente CAPAL")
+
+    def _baixar_compras(self, inicio: date, fim: date) -> list[DocumentoBruto]:
+        """Percorre as páginas de compras até passar do início do período."""
+        documentos = []
+        for pagina in range(1, MAXIMO_PAGINAS_COMPRAS + 1):
+            doc = self._consultar(TipoDado.COMPRAS, "/PW0010/consulta-paginado", inicio, fim, {"pagina": str(pagina)})
+            documentos.append(doc)
+            corpo = _json(doc)
+            resultados = corpo.get("resultados") or []
+            datas = [_ler_data(item.get("data")) for item in resultados]
+            mais_antiga = min((d for d in datas if d), default=None)
+            if not resultados or pagina >= int(corpo.get("paginasTotais") or 0):
+                break
+            if mais_antiga and mais_antiga < inicio:
+                break
+        return documentos
+
+    # --- transporte -----------------------------------------------------
+
+    def _enviar(self, metodo: str, caminho: str, **kwargs: Any) -> httpx.Response:
+        try:
+            return self._http.request(metodo, caminho, **kwargs)
+        except httpx.HTTPError as erro:
+            # A mensagem não inclui a exceção original: ela pode trazer a URL com parâmetros.
+            raise ErroCapal(f"{caminho}: falha de conexão ({type(erro).__name__})") from None
+
+    def _consultar(
+        self, tipo: TipoDado, caminho: str, inicio: date, fim: date, parametros: dict[str, str] | None
+    ) -> DocumentoBruto:
+        resposta = self._enviar("GET", caminho + _consulta(parametros))
+        if resposta.status_code in (401, 403):
+            raise FalhaAutenticacao(f"{caminho}: sessão recusada (HTTP {resposta.status_code})")
+        if resposta.status_code != 200:
+            raise ErroCapal(f"{caminho}: HTTP {resposta.status_code}")
+        content_type = resposta.headers.get("content-type", "")
+        if "json" not in content_type.lower():
+            raise ErroCapal(f"{caminho}: resposta não é JSON ({content_type or 'sem tipo'})")
+        origem = RAIZ_API + caminho
+        if parametros and "pagina" in parametros:
+            origem += f"?pagina={parametros['pagina']}"
+        return DocumentoBruto(
+            tipo=tipo, inicio=inicio, fim=fim, conteudo=resposta.content, content_type=content_type, origem=origem
+        )
+
+
+def _consulta(parametros: dict[str, str] | None) -> str:
+    """Query string como o portal envia: datas com barras literais, sem codificar.
+
+    Os valores são sempre datas, códigos de uma letra ou números de página.
+    """
+    if not parametros:
+        return ""
+    return "?" + "&".join(f"{chave}={valor}" for chave, valor in parametros.items())
+
+
+def _json(doc: DocumentoBruto) -> dict:
+    try:
+        corpo = json.loads(doc.conteudo)
+    except ValueError:
+        return {}
+    return corpo if isinstance(corpo, dict) else {}
+
+
+def _ler_data(texto: Any) -> date | None:
+    try:
+        return datetime.strptime(str(texto), FORMATO_DATA).date()
+    except ValueError:
+        return None
