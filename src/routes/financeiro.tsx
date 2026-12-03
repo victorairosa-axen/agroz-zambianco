@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { AssistenteImportacao } from "@/components/importacao/AssistenteImportacao";
 import { TitulosImportados } from "@/components/importacao/TitulosImportados";
+import { FinanceiroCapal } from "@/components/capal/FinanceiroCapal";
 
 // ---------- tipos ----------
 
@@ -171,6 +172,7 @@ const ABAS: [string, string][] = [
   ["extrato", "Extrato e classificação"],
   ["pagar", "Contas a pagar"],
   ["receber", "Contas a receber"],
+  ["capal", "CAPAL"],
   ["orcamento", "Orçamentos"],
   ["financ", "Financiamentos"],
   ["notas", "Notas fiscais"],
@@ -181,6 +183,7 @@ const TITULOS: Record<string, string> = {
   extrato: "Extrato e classificação",
   pagar: "Contas a pagar",
   receber: "Contas a receber",
+  capal: "CAPAL — conta movimento e títulos",
   orcamento: "Orçamentos",
   financ: "Financiamentos",
   notas: "Notas fiscais",
@@ -756,7 +759,7 @@ function FinanceiroFluxo() {
           style={{
             ...cardStyle,
             padding: "14px 18px",
-            display: "flex",
+            display: aba === "capal" ? "none" : "flex",
             flexWrap: "wrap",
             alignItems: "flex-end",
             gap: 14,
@@ -1764,6 +1767,9 @@ function FinanceiroFluxo() {
             </div>
           </>
         )}
+
+        {/* ============ CAPAL ============ */}
+        {aba === "capal" && <FinanceiroCapal />}
 
         {/* ============ ORÇAMENTOS ============ */}
         {aba === "orcamento" && (

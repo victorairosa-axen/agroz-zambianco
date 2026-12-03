@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getSupabase, json, handle, ok, query } from "@/lib/db.server";
 import { MESES } from "@/lib/fluxo.server";
+import { contaEntraNoFluxo, filtroDoFluxoGeral } from "@/lib/capal/fluxo";
 
 export const Route = createFileRoute("/api/financeiro/fluxo/dados")({
   server: {
@@ -9,6 +10,14 @@ export const Route = createFileRoute("/api/financeiro/fluxo/dados")({
         handle(async () => {
           const sb = getSupabase();
           const ano = Number(query(request).get("ano") ?? 2026);
+          // conta CAPAL fora do fluxo geral até a decisão D4 (src/lib/capal/fluxo.ts)
+          const soFluxoGeral = filtroDoFluxoGeral();
+          let consultaExtrato = sb
+            .from("extrato_lancamentos")
+            .select("*")
+            .gte("data", `${ano}-01-01`)
+            .lte("data", `${ano}-12-31`);
+          if (soFluxoGeral) consultaExtrato = consultaExtrato.or(soFluxoGeral);
 
           const [
             extrato,
@@ -21,15 +30,7 @@ export const Route = createFileRoute("/api/financeiro/fluxo/dados")({
             importacoes,
             compras,
           ] = await Promise.all([
-            sb
-              .from("extrato_lancamentos")
-              .select("*")
-              .gte("data", `${ano}-01-01`)
-              .lte("data", `${ano}-12-31`)
-              .order("data")
-              .order("created_at")
-              .limit(20000)
-              .then(ok),
+            consultaExtrato.order("data").order("created_at").limit(20000).then(ok),
             sb.from("contas_pagar_previsao").select("*").eq("ano", ano).order("grupo").then(ok),
             sb.from("capal_matriculas").select("*").eq("ano", ano).then(ok),
             sb.from("financiamentos").select("*").order("mes_primeira_parcela").then(ok),
@@ -84,7 +85,7 @@ export const Route = createFileRoute("/api/financeiro/fluxo/dados")({
             ano,
             meses: MESES,
             categorias: categorias.map((c) => c.nome),
-            contas_bancarias: contas,
+            contas_bancarias: contas.filter((c) => contaEntraNoFluxo(c.id as string)),
             extrato,
             previsao: [...grupos.values()],
             capal: [...matriculas.values()],

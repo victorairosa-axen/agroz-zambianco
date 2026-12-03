@@ -5,6 +5,7 @@ import {
   FileText,
   Map,
   Package,
+  Settings,
   ShieldCheck,
   Sprout,
   Tractor,
@@ -16,6 +17,7 @@ const ABAS_FINANCEIRO = [
   { name: "Extrato e classificação", aba: "extrato" },
   { name: "Contas a pagar", aba: "pagar" },
   { name: "Contas a receber", aba: "receber" },
+  { name: "CAPAL", aba: "capal" },
   { name: "Orçamentos", aba: "orcamento" },
   { name: "Financiamentos", aba: "financ" },
   { name: "Notas fiscais", aba: "notas" },
@@ -28,6 +30,7 @@ const ABAS_PRODUCAO = [
   { name: "Orçamento e preparo", aba: "orcamento" },
   { name: "Coleta", aba: "coleta" },
   { name: "Frete", aba: "frete" },
+  { name: "Grãos CAPAL", aba: "capal" },
   { name: "Cronograma financeiro", aba: "cronograma" },
   { name: "Importações", aba: "import" },
 ];
@@ -40,6 +43,7 @@ const NAV_ITEMS = [
   { name: "Estoque", href: "/estoque", icon: Package },
   { name: "NF-e Recebidas", href: "/nfe", icon: FileText },
   { name: "Usuários", href: "/usuarios", icon: ShieldCheck },
+  { name: "Ajustes", href: "/ajustes", icon: Settings },
 ] as const;
 
 export function Sidebar({ aoNavegar }: { aoNavegar?: () => void } = {}) {

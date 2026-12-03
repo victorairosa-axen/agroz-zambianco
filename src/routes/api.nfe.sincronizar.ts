@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getSupabase, json, handle, body } from "@/lib/db.server";
+import { getSupabaseServidor, json, handle, body } from "@/lib/db.server";
 import { exigirToken, sincronizarLote, type LoteSincronizacao } from "@/lib/nfe.server";
 
 export const Route = createFileRoute("/api/nfe/sincronizar")({
@@ -9,7 +9,7 @@ export const Route = createFileRoute("/api/nfe/sincronizar")({
         handle(async () => {
           exigirToken(request);
           const lote = await body<LoteSincronizacao>(request);
-          return json(await sincronizarLote(getSupabase(), lote));
+          return json(await sincronizarLote(getSupabaseServidor(), lote));
         }),
     },
   },

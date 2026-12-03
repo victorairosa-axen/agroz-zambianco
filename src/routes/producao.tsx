@@ -10,6 +10,7 @@ import useSWR from "swr";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { AssistenteImportacao } from "@/components/importacao/AssistenteImportacao";
+import { ProducaoCapal } from "@/components/capal/ProducaoCapal";
 import {
   AjudaGrade,
   C,
@@ -250,6 +251,7 @@ const ABAS: [string, string][] = [
   ["orcamento", "Orçamento e preparo"],
   ["coleta", "Coleta"],
   ["frete", "Frete"],
+  ["capal", "Grãos CAPAL"],
   ["cronograma", "Cronograma financeiro"],
   ["import", "Importações"],
 ];
@@ -259,6 +261,7 @@ const TITULOS: Record<string, string> = {
   orcamento: "Orçamento e preparo",
   coleta: "Coleta e produtividade",
   frete: "Frete da colheita",
+  capal: "Grãos na CAPAL",
   cronograma: "Cronograma financeiro da safra",
   import: "Importações",
 };
@@ -1979,6 +1982,9 @@ function Producao() {
             )}
           </div>
         )}
+
+        {/* ============ GRÃOS CAPAL ============ */}
+        {aba === "capal" && <ProducaoCapal safraId={safraId} />}
 
         {/* ============ CRONOGRAMA FINANCEIRO ============ */}
         {aba === "cronograma" && (

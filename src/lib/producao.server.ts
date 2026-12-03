@@ -6,7 +6,7 @@
  *  pagar do Financeiro e a derivação de doses usada pelas gravações. */
 
 import { SupabaseClient } from "@supabase/supabase-js";
-import { ApiError, json } from "@/lib/db.server";
+import { ApiError, apagarConferido, clienteDeLimpeza, json, ok } from "@/lib/db.server";
 
 export const MESES_PROD = [
   "JAN",
@@ -324,6 +324,7 @@ export async function integrarFinanceiro(
   client: SupabaseClient,
   safraId: string,
   corpo: Record<string, unknown>,
+  limpeza: SupabaseClient = clienteDeLimpeza(client),
 ): Promise<Response> {
   const ano = Number(corpo["ano"]);
   const grupo = String(corpo["grupo"] ?? "PRODUÇÃO").toUpperCase();
@@ -348,17 +349,21 @@ export async function integrarFinanceiro(
   const meses = new Array(12).fill(0);
   for (const linha of linhas) meses[linha.mes - 1] = (meses[linha.mes - 1] ?? 0) + n(linha.valor);
 
+  // R12: a previsão antiga sai pela limpeza (service role) e confere; se não
+  // sair, recusa antes de inserir, para não ficar em dobro
   if (substituir) {
-    await client.from("contas_pagar_previsao").delete().eq("ano", ano).eq("grupo", grupo);
+    await apagarConferido(limpeza, "contas_pagar_previsao", { ano, grupo }, "a previsão antiga");
   }
-  await client.from("contas_pagar_previsao").insert(
-    meses.map((v, i) => ({
-      ano,
-      grupo,
-      natureza: "PRODUÇÃO",
-      mes: i + 1,
-      valor: Math.round(v * 100) / 100,
-    })),
+  ok(
+    await client.from("contas_pagar_previsao").insert(
+      meses.map((v, i) => ({
+        ano,
+        grupo,
+        natureza: "PRODUÇÃO",
+        mes: i + 1,
+        valor: Math.round(v * 100) / 100,
+      })),
+    ),
   );
 
   return json({

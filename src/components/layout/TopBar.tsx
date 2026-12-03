@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { apiFetch } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
-import { Menu, Plus } from "lucide-react";
+import { LogOut, Menu, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FazendaFormSheet } from "@/components/patrimonio/FazendaFormSheet";
 import {
@@ -14,6 +14,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { supabase } from "@/integrations/supabase/client";
+import { sair } from "@/lib/sessao";
 
 interface Fazenda {
   id: string;
@@ -29,12 +31,21 @@ const TITULOS: Record<string, string> = {
   nfe: "NF-e Recebidas",
   funcionarios: "Funcionários",
   usuarios: "Usuários",
+  ajustes: "Ajustes",
 };
 
 export function TopBar({ aoAbrirMenu }: { aoAbrirMenu?: () => void } = {}) {
   const { pathname } = useLocation();
   const { activeFazendaId, setActiveFazendaId } = useAppStore();
   const [isFazendaSheetOpen, setIsFazendaSheetOpen] = useState(false);
+  const [email, setEmail] = useState<string | null>(null);
+
+  useEffect(() => {
+    supabase.auth
+      .getSession()
+      .then(({ data }) => setEmail(data.session?.user.email ?? null))
+      .catch(() => setEmail(null));
+  }, []);
 
   const segmento = pathname.split("/")[1] ?? "";
   const pageTitle =
@@ -97,6 +108,13 @@ export function TopBar({ aoAbrirMenu }: { aoAbrirMenu?: () => void } = {}) {
           className="h-9 gap-2 bg-sidebar-primary px-3 text-[10px] font-bold uppercase text-sidebar-primary-foreground shadow-sm md:px-4"
         >
           <Plus className="h-4 w-4" /> <span className="hidden md:inline">Nova Fazenda</span>
+        </Button>
+
+        <span className="hidden max-w-[180px] truncate text-xs text-muted-foreground xl:inline">
+          {email}
+        </span>
+        <Button variant="ghost" size="icon" onClick={sair} aria-label="Sair" title="Sair">
+          <LogOut className="h-4 w-4" />
         </Button>
       </div>
 

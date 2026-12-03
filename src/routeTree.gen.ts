@@ -10,10 +10,12 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AjustesRouteImport } from './routes/ajustes'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as EstoqueRouteImport } from './routes/estoque'
 import { Route as FinanceiroRouteImport } from './routes/financeiro'
 import { Route as FuncionariosRouteImport } from './routes/funcionarios'
+import { Route as LoginRouteImport } from './routes/login'
 import { Route as NfeRouteImport } from './routes/nfe'
 import { Route as PatrimonioRouteImport } from './routes/patrimonio'
 import { Route as ProducaoRouteImport } from './routes/producao'
@@ -28,6 +30,15 @@ import { Route as ApiOrcamentosRouteImport } from './routes/api.orcamentos'
 import { Route as ApiSafrasRouteImport } from './routes/api.safras'
 import { Route as ApiTalhoesRouteImport } from './routes/api.talhoes'
 import { Route as ApiUsuariosRouteImport } from './routes/api.usuarios'
+import { Route as ApiCapalChavePublicaRouteImport } from './routes/api.capal.chave-publica'
+import { Route as ApiCapalColetasRouteImport } from './routes/api.capal.coletas'
+import { Route as ApiCapalContasRouteImport } from './routes/api.capal.contas'
+import { Route as ApiCapalExtratoRouteImport } from './routes/api.capal.extrato'
+import { Route as ApiCapalPosicoesRouteImport } from './routes/api.capal.posicoes'
+import { Route as ApiCapalRomaneiosRouteImport } from './routes/api.capal.romaneios'
+import { Route as ApiCapalSincronizarRouteImport } from './routes/api.capal.sincronizar'
+import { Route as ApiCapalStatusRouteImport } from './routes/api.capal.status'
+import { Route as ApiCapalTitulosRouteImport } from './routes/api.capal.titulos'
 import { Route as ApiCultivosIdRouteImport } from './routes/api.cultivos.$id'
 import { Route as ApiDashboardEvolucaoOrcamentoRouteImport } from './routes/api.dashboard.evolucao-orcamento'
 import { Route as ApiDashboardGastosPorCategoriaRouteImport } from './routes/api.dashboard.gastos-por-categoria'
@@ -65,6 +76,9 @@ import { Route as ApiSafrasIdRouteImport } from './routes/api.safras.$id'
 import { Route as ApiTalhoesIdRouteImport } from './routes/api.talhoes.$id'
 import { Route as ApiUsuariosIdRouteImport } from './routes/api.usuarios.$id'
 import { Route as PatrimonioMaquinasIdRouteImport } from './routes/patrimonio_.maquinas.$id'
+import { Route as ApiCapalColetorContasRouteImport } from './routes/api.capal.coletor.contas'
+import { Route as ApiCapalColetorTesteRouteImport } from './routes/api.capal.coletor.teste'
+import { Route as ApiCapalContasMatriculaRouteImport } from './routes/api.capal.contas.$matricula'
 import { Route as ApiFinanceiroFluxoComprasRouteImport } from './routes/api.financeiro.fluxo.compras'
 import { Route as ApiFinanceiroFluxoDadosRouteImport } from './routes/api.financeiro.fluxo.dados'
 import { Route as ApiFinanceiroFluxoExtratoRouteImport } from './routes/api.financeiro.fluxo.extrato'
@@ -82,6 +96,7 @@ import { Route as ApiProducaoColheitaIdRouteImport } from './routes/api.producao
 import { Route as ApiProducaoColheitaLoteRouteImport } from './routes/api.producao.colheita.lote'
 import { Route as ApiProducaoGlebasIdRouteImport } from './routes/api.producao.glebas.$id'
 import { Route as ApiProducaoGlebasLoteRouteImport } from './routes/api.producao.glebas.lote'
+import { Route as ApiCapalContasMatriculaTestarRouteImport } from './routes/api.capal.contas.$matricula.testar'
 import { Route as ApiFinanceiroFluxoExtratoIdRouteImport } from './routes/api.financeiro.fluxo.extrato.$id'
 import { Route as ApiFinanceiroLancamentosIdBaixarRouteImport } from './routes/api.financeiro.lancamentos.$id.baixar'
 import { Route as ApiFinanceiroNotasFiscaisIdValidarRouteImport } from './routes/api.financeiro.notas-fiscais.$id.validar'
@@ -96,6 +111,11 @@ import { Route as ApiProducaoSafrasIdIntegrarFinanceiroRouteImport } from './rou
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AjustesRoute = AjustesRouteImport.update({
+  id: '/ajustes',
+  path: '/ajustes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -116,6 +136,11 @@ const FinanceiroRoute = FinanceiroRouteImport.update({
 const FuncionariosRoute = FuncionariosRouteImport.update({
   id: '/funcionarios',
   path: '/funcionarios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NfeRoute = NfeRouteImport.update({
@@ -186,6 +211,51 @@ const ApiTalhoesRoute = ApiTalhoesRouteImport.update({
 const ApiUsuariosRoute = ApiUsuariosRouteImport.update({
   id: '/api/usuarios',
   path: '/api/usuarios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCapalChavePublicaRoute = ApiCapalChavePublicaRouteImport.update({
+  id: '/api/capal/chave-publica',
+  path: '/api/capal/chave-publica',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCapalColetasRoute = ApiCapalColetasRouteImport.update({
+  id: '/api/capal/coletas',
+  path: '/api/capal/coletas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCapalContasRoute = ApiCapalContasRouteImport.update({
+  id: '/api/capal/contas',
+  path: '/api/capal/contas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCapalExtratoRoute = ApiCapalExtratoRouteImport.update({
+  id: '/api/capal/extrato',
+  path: '/api/capal/extrato',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCapalPosicoesRoute = ApiCapalPosicoesRouteImport.update({
+  id: '/api/capal/posicoes',
+  path: '/api/capal/posicoes',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCapalRomaneiosRoute = ApiCapalRomaneiosRouteImport.update({
+  id: '/api/capal/romaneios',
+  path: '/api/capal/romaneios',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCapalSincronizarRoute = ApiCapalSincronizarRouteImport.update({
+  id: '/api/capal/sincronizar',
+  path: '/api/capal/sincronizar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCapalStatusRoute = ApiCapalStatusRouteImport.update({
+  id: '/api/capal/status',
+  path: '/api/capal/status',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCapalTitulosRoute = ApiCapalTitulosRouteImport.update({
+  id: '/api/capal/titulos',
+  path: '/api/capal/titulos',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiCultivosIdRoute = ApiCultivosIdRouteImport.update({
@@ -381,6 +451,21 @@ const PatrimonioMaquinasIdRoute = PatrimonioMaquinasIdRouteImport.update({
   path: '/patrimonio/maquinas/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiCapalColetorContasRoute = ApiCapalColetorContasRouteImport.update({
+  id: '/api/capal/coletor/contas',
+  path: '/api/capal/coletor/contas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCapalColetorTesteRoute = ApiCapalColetorTesteRouteImport.update({
+  id: '/api/capal/coletor/teste',
+  path: '/api/capal/coletor/teste',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCapalContasMatriculaRoute = ApiCapalContasMatriculaRouteImport.update({
+  id: '/$matricula',
+  path: '/$matricula',
+  getParentRoute: () => ApiCapalContasRoute,
+} as any)
 const ApiFinanceiroFluxoComprasRoute =
   ApiFinanceiroFluxoComprasRouteImport.update({
     id: '/api/financeiro/fluxo/compras',
@@ -474,6 +559,12 @@ const ApiProducaoGlebasLoteRoute = ApiProducaoGlebasLoteRouteImport.update({
   path: '/lote',
   getParentRoute: () => ApiProducaoGlebasRoute,
 } as any)
+const ApiCapalContasMatriculaTestarRoute =
+  ApiCapalContasMatriculaTestarRouteImport.update({
+    id: '/testar',
+    path: '/testar',
+    getParentRoute: () => ApiCapalContasMatriculaRoute,
+  } as any)
 const ApiFinanceiroFluxoExtratoIdRoute =
   ApiFinanceiroFluxoExtratoIdRouteImport.update({
     id: '/$id',
@@ -537,10 +628,12 @@ const ApiProducaoSafrasIdIntegrarFinanceiroRoute =
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/ajustes': typeof AjustesRoute
   '/dashboard': typeof DashboardRoute
   '/estoque': typeof EstoqueRoute
   '/financeiro': typeof FinanceiroRoute
   '/funcionarios': typeof FuncionariosRoute
+  '/login': typeof LoginRoute
   '/nfe': typeof NfeRoute
   '/patrimonio': typeof PatrimonioRoute
   '/producao': typeof ProducaoRoute
@@ -555,6 +648,15 @@ export interface FileRoutesByFullPath {
   '/api/safras': typeof ApiSafrasRouteWithChildren
   '/api/talhoes': typeof ApiTalhoesRouteWithChildren
   '/api/usuarios': typeof ApiUsuariosRouteWithChildren
+  '/api/capal/chave-publica': typeof ApiCapalChavePublicaRoute
+  '/api/capal/coletas': typeof ApiCapalColetasRoute
+  '/api/capal/contas': typeof ApiCapalContasRouteWithChildren
+  '/api/capal/extrato': typeof ApiCapalExtratoRoute
+  '/api/capal/posicoes': typeof ApiCapalPosicoesRoute
+  '/api/capal/romaneios': typeof ApiCapalRomaneiosRoute
+  '/api/capal/sincronizar': typeof ApiCapalSincronizarRoute
+  '/api/capal/status': typeof ApiCapalStatusRoute
+  '/api/capal/titulos': typeof ApiCapalTitulosRoute
   '/api/cultivos/$id': typeof ApiCultivosIdRoute
   '/api/dashboard/evolucao-orcamento': typeof ApiDashboardEvolucaoOrcamentoRoute
   '/api/dashboard/gastos-por-categoria': typeof ApiDashboardGastosPorCategoriaRoute
@@ -592,6 +694,9 @@ export interface FileRoutesByFullPath {
   '/api/talhoes/$id': typeof ApiTalhoesIdRoute
   '/api/usuarios/$id': typeof ApiUsuariosIdRoute
   '/patrimonio/maquinas/$id': typeof PatrimonioMaquinasIdRoute
+  '/api/capal/coletor/contas': typeof ApiCapalColetorContasRoute
+  '/api/capal/coletor/teste': typeof ApiCapalColetorTesteRoute
+  '/api/capal/contas/$matricula': typeof ApiCapalContasMatriculaRouteWithChildren
   '/api/financeiro/fluxo/compras': typeof ApiFinanceiroFluxoComprasRoute
   '/api/financeiro/fluxo/dados': typeof ApiFinanceiroFluxoDadosRoute
   '/api/financeiro/fluxo/extrato': typeof ApiFinanceiroFluxoExtratoRouteWithChildren
@@ -609,6 +714,7 @@ export interface FileRoutesByFullPath {
   '/api/producao/colheita/lote': typeof ApiProducaoColheitaLoteRoute
   '/api/producao/glebas/$id': typeof ApiProducaoGlebasIdRoute
   '/api/producao/glebas/lote': typeof ApiProducaoGlebasLoteRoute
+  '/api/capal/contas/$matricula/testar': typeof ApiCapalContasMatriculaTestarRoute
   '/api/financeiro/fluxo/extrato/$id': typeof ApiFinanceiroFluxoExtratoIdRoute
   '/api/financeiro/lancamentos/$id/baixar': typeof ApiFinanceiroLancamentosIdBaixarRoute
   '/api/financeiro/notas-fiscais/$id/validar': typeof ApiFinanceiroNotasFiscaisIdValidarRoute
@@ -622,10 +728,12 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/ajustes': typeof AjustesRoute
   '/dashboard': typeof DashboardRoute
   '/estoque': typeof EstoqueRoute
   '/financeiro': typeof FinanceiroRoute
   '/funcionarios': typeof FuncionariosRoute
+  '/login': typeof LoginRoute
   '/nfe': typeof NfeRoute
   '/patrimonio': typeof PatrimonioRoute
   '/producao': typeof ProducaoRoute
@@ -640,6 +748,15 @@ export interface FileRoutesByTo {
   '/api/safras': typeof ApiSafrasRouteWithChildren
   '/api/talhoes': typeof ApiTalhoesRouteWithChildren
   '/api/usuarios': typeof ApiUsuariosRouteWithChildren
+  '/api/capal/chave-publica': typeof ApiCapalChavePublicaRoute
+  '/api/capal/coletas': typeof ApiCapalColetasRoute
+  '/api/capal/contas': typeof ApiCapalContasRouteWithChildren
+  '/api/capal/extrato': typeof ApiCapalExtratoRoute
+  '/api/capal/posicoes': typeof ApiCapalPosicoesRoute
+  '/api/capal/romaneios': typeof ApiCapalRomaneiosRoute
+  '/api/capal/sincronizar': typeof ApiCapalSincronizarRoute
+  '/api/capal/status': typeof ApiCapalStatusRoute
+  '/api/capal/titulos': typeof ApiCapalTitulosRoute
   '/api/cultivos/$id': typeof ApiCultivosIdRoute
   '/api/dashboard/evolucao-orcamento': typeof ApiDashboardEvolucaoOrcamentoRoute
   '/api/dashboard/gastos-por-categoria': typeof ApiDashboardGastosPorCategoriaRoute
@@ -677,6 +794,9 @@ export interface FileRoutesByTo {
   '/api/talhoes/$id': typeof ApiTalhoesIdRoute
   '/api/usuarios/$id': typeof ApiUsuariosIdRoute
   '/patrimonio/maquinas/$id': typeof PatrimonioMaquinasIdRoute
+  '/api/capal/coletor/contas': typeof ApiCapalColetorContasRoute
+  '/api/capal/coletor/teste': typeof ApiCapalColetorTesteRoute
+  '/api/capal/contas/$matricula': typeof ApiCapalContasMatriculaRouteWithChildren
   '/api/financeiro/fluxo/compras': typeof ApiFinanceiroFluxoComprasRoute
   '/api/financeiro/fluxo/dados': typeof ApiFinanceiroFluxoDadosRoute
   '/api/financeiro/fluxo/extrato': typeof ApiFinanceiroFluxoExtratoRouteWithChildren
@@ -694,6 +814,7 @@ export interface FileRoutesByTo {
   '/api/producao/colheita/lote': typeof ApiProducaoColheitaLoteRoute
   '/api/producao/glebas/$id': typeof ApiProducaoGlebasIdRoute
   '/api/producao/glebas/lote': typeof ApiProducaoGlebasLoteRoute
+  '/api/capal/contas/$matricula/testar': typeof ApiCapalContasMatriculaTestarRoute
   '/api/financeiro/fluxo/extrato/$id': typeof ApiFinanceiroFluxoExtratoIdRoute
   '/api/financeiro/lancamentos/$id/baixar': typeof ApiFinanceiroLancamentosIdBaixarRoute
   '/api/financeiro/notas-fiscais/$id/validar': typeof ApiFinanceiroNotasFiscaisIdValidarRoute
@@ -708,10 +829,12 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/ajustes': typeof AjustesRoute
   '/dashboard': typeof DashboardRoute
   '/estoque': typeof EstoqueRoute
   '/financeiro': typeof FinanceiroRoute
   '/funcionarios': typeof FuncionariosRoute
+  '/login': typeof LoginRoute
   '/nfe': typeof NfeRoute
   '/patrimonio': typeof PatrimonioRoute
   '/producao': typeof ProducaoRoute
@@ -726,6 +849,15 @@ export interface FileRoutesById {
   '/api/safras': typeof ApiSafrasRouteWithChildren
   '/api/talhoes': typeof ApiTalhoesRouteWithChildren
   '/api/usuarios': typeof ApiUsuariosRouteWithChildren
+  '/api/capal/chave-publica': typeof ApiCapalChavePublicaRoute
+  '/api/capal/coletas': typeof ApiCapalColetasRoute
+  '/api/capal/contas': typeof ApiCapalContasRouteWithChildren
+  '/api/capal/extrato': typeof ApiCapalExtratoRoute
+  '/api/capal/posicoes': typeof ApiCapalPosicoesRoute
+  '/api/capal/romaneios': typeof ApiCapalRomaneiosRoute
+  '/api/capal/sincronizar': typeof ApiCapalSincronizarRoute
+  '/api/capal/status': typeof ApiCapalStatusRoute
+  '/api/capal/titulos': typeof ApiCapalTitulosRoute
   '/api/cultivos/$id': typeof ApiCultivosIdRoute
   '/api/dashboard/evolucao-orcamento': typeof ApiDashboardEvolucaoOrcamentoRoute
   '/api/dashboard/gastos-por-categoria': typeof ApiDashboardGastosPorCategoriaRoute
@@ -763,6 +895,9 @@ export interface FileRoutesById {
   '/api/talhoes/$id': typeof ApiTalhoesIdRoute
   '/api/usuarios/$id': typeof ApiUsuariosIdRoute
   '/patrimonio_/maquinas/$id': typeof PatrimonioMaquinasIdRoute
+  '/api/capal/coletor/contas': typeof ApiCapalColetorContasRoute
+  '/api/capal/coletor/teste': typeof ApiCapalColetorTesteRoute
+  '/api/capal/contas/$matricula': typeof ApiCapalContasMatriculaRouteWithChildren
   '/api/financeiro/fluxo/compras': typeof ApiFinanceiroFluxoComprasRoute
   '/api/financeiro/fluxo/dados': typeof ApiFinanceiroFluxoDadosRoute
   '/api/financeiro/fluxo/extrato': typeof ApiFinanceiroFluxoExtratoRouteWithChildren
@@ -780,6 +915,7 @@ export interface FileRoutesById {
   '/api/producao/colheita/lote': typeof ApiProducaoColheitaLoteRoute
   '/api/producao/glebas/$id': typeof ApiProducaoGlebasIdRoute
   '/api/producao/glebas/lote': typeof ApiProducaoGlebasLoteRoute
+  '/api/capal/contas/$matricula/testar': typeof ApiCapalContasMatriculaTestarRoute
   '/api/financeiro/fluxo/extrato/$id': typeof ApiFinanceiroFluxoExtratoIdRoute
   '/api/financeiro/lancamentos/$id/baixar': typeof ApiFinanceiroLancamentosIdBaixarRoute
   '/api/financeiro/notas-fiscais/$id/validar': typeof ApiFinanceiroNotasFiscaisIdValidarRoute
@@ -795,10 +931,12 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/ajustes'
     | '/dashboard'
     | '/estoque'
     | '/financeiro'
     | '/funcionarios'
+    | '/login'
     | '/nfe'
     | '/patrimonio'
     | '/producao'
@@ -813,6 +951,15 @@ export interface FileRouteTypes {
     | '/api/safras'
     | '/api/talhoes'
     | '/api/usuarios'
+    | '/api/capal/chave-publica'
+    | '/api/capal/coletas'
+    | '/api/capal/contas'
+    | '/api/capal/extrato'
+    | '/api/capal/posicoes'
+    | '/api/capal/romaneios'
+    | '/api/capal/sincronizar'
+    | '/api/capal/status'
+    | '/api/capal/titulos'
     | '/api/cultivos/$id'
     | '/api/dashboard/evolucao-orcamento'
     | '/api/dashboard/gastos-por-categoria'
@@ -850,6 +997,9 @@ export interface FileRouteTypes {
     | '/api/talhoes/$id'
     | '/api/usuarios/$id'
     | '/patrimonio/maquinas/$id'
+    | '/api/capal/coletor/contas'
+    | '/api/capal/coletor/teste'
+    | '/api/capal/contas/$matricula'
     | '/api/financeiro/fluxo/compras'
     | '/api/financeiro/fluxo/dados'
     | '/api/financeiro/fluxo/extrato'
@@ -867,6 +1017,7 @@ export interface FileRouteTypes {
     | '/api/producao/colheita/lote'
     | '/api/producao/glebas/$id'
     | '/api/producao/glebas/lote'
+    | '/api/capal/contas/$matricula/testar'
     | '/api/financeiro/fluxo/extrato/$id'
     | '/api/financeiro/lancamentos/$id/baixar'
     | '/api/financeiro/notas-fiscais/$id/validar'
@@ -880,10 +1031,12 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/ajustes'
     | '/dashboard'
     | '/estoque'
     | '/financeiro'
     | '/funcionarios'
+    | '/login'
     | '/nfe'
     | '/patrimonio'
     | '/producao'
@@ -898,6 +1051,15 @@ export interface FileRouteTypes {
     | '/api/safras'
     | '/api/talhoes'
     | '/api/usuarios'
+    | '/api/capal/chave-publica'
+    | '/api/capal/coletas'
+    | '/api/capal/contas'
+    | '/api/capal/extrato'
+    | '/api/capal/posicoes'
+    | '/api/capal/romaneios'
+    | '/api/capal/sincronizar'
+    | '/api/capal/status'
+    | '/api/capal/titulos'
     | '/api/cultivos/$id'
     | '/api/dashboard/evolucao-orcamento'
     | '/api/dashboard/gastos-por-categoria'
@@ -935,6 +1097,9 @@ export interface FileRouteTypes {
     | '/api/talhoes/$id'
     | '/api/usuarios/$id'
     | '/patrimonio/maquinas/$id'
+    | '/api/capal/coletor/contas'
+    | '/api/capal/coletor/teste'
+    | '/api/capal/contas/$matricula'
     | '/api/financeiro/fluxo/compras'
     | '/api/financeiro/fluxo/dados'
     | '/api/financeiro/fluxo/extrato'
@@ -952,6 +1117,7 @@ export interface FileRouteTypes {
     | '/api/producao/colheita/lote'
     | '/api/producao/glebas/$id'
     | '/api/producao/glebas/lote'
+    | '/api/capal/contas/$matricula/testar'
     | '/api/financeiro/fluxo/extrato/$id'
     | '/api/financeiro/lancamentos/$id/baixar'
     | '/api/financeiro/notas-fiscais/$id/validar'
@@ -965,10 +1131,12 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/ajustes'
     | '/dashboard'
     | '/estoque'
     | '/financeiro'
     | '/funcionarios'
+    | '/login'
     | '/nfe'
     | '/patrimonio'
     | '/producao'
@@ -983,6 +1151,15 @@ export interface FileRouteTypes {
     | '/api/safras'
     | '/api/talhoes'
     | '/api/usuarios'
+    | '/api/capal/chave-publica'
+    | '/api/capal/coletas'
+    | '/api/capal/contas'
+    | '/api/capal/extrato'
+    | '/api/capal/posicoes'
+    | '/api/capal/romaneios'
+    | '/api/capal/sincronizar'
+    | '/api/capal/status'
+    | '/api/capal/titulos'
     | '/api/cultivos/$id'
     | '/api/dashboard/evolucao-orcamento'
     | '/api/dashboard/gastos-por-categoria'
@@ -1020,6 +1197,9 @@ export interface FileRouteTypes {
     | '/api/talhoes/$id'
     | '/api/usuarios/$id'
     | '/patrimonio_/maquinas/$id'
+    | '/api/capal/coletor/contas'
+    | '/api/capal/coletor/teste'
+    | '/api/capal/contas/$matricula'
     | '/api/financeiro/fluxo/compras'
     | '/api/financeiro/fluxo/dados'
     | '/api/financeiro/fluxo/extrato'
@@ -1037,6 +1217,7 @@ export interface FileRouteTypes {
     | '/api/producao/colheita/lote'
     | '/api/producao/glebas/$id'
     | '/api/producao/glebas/lote'
+    | '/api/capal/contas/$matricula/testar'
     | '/api/financeiro/fluxo/extrato/$id'
     | '/api/financeiro/lancamentos/$id/baixar'
     | '/api/financeiro/notas-fiscais/$id/validar'
@@ -1051,10 +1232,12 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AjustesRoute: typeof AjustesRoute
   DashboardRoute: typeof DashboardRoute
   EstoqueRoute: typeof EstoqueRoute
   FinanceiroRoute: typeof FinanceiroRoute
   FuncionariosRoute: typeof FuncionariosRoute
+  LoginRoute: typeof LoginRoute
   NfeRoute: typeof NfeRoute
   PatrimonioRoute: typeof PatrimonioRoute
   ProducaoRoute: typeof ProducaoRoute
@@ -1069,6 +1252,15 @@ export interface RootRouteChildren {
   ApiSafrasRoute: typeof ApiSafrasRouteWithChildren
   ApiTalhoesRoute: typeof ApiTalhoesRouteWithChildren
   ApiUsuariosRoute: typeof ApiUsuariosRouteWithChildren
+  ApiCapalChavePublicaRoute: typeof ApiCapalChavePublicaRoute
+  ApiCapalColetasRoute: typeof ApiCapalColetasRoute
+  ApiCapalContasRoute: typeof ApiCapalContasRouteWithChildren
+  ApiCapalExtratoRoute: typeof ApiCapalExtratoRoute
+  ApiCapalPosicoesRoute: typeof ApiCapalPosicoesRoute
+  ApiCapalRomaneiosRoute: typeof ApiCapalRomaneiosRoute
+  ApiCapalSincronizarRoute: typeof ApiCapalSincronizarRoute
+  ApiCapalStatusRoute: typeof ApiCapalStatusRoute
+  ApiCapalTitulosRoute: typeof ApiCapalTitulosRoute
   ApiDashboardEvolucaoOrcamentoRoute: typeof ApiDashboardEvolucaoOrcamentoRoute
   ApiDashboardGastosPorCategoriaRoute: typeof ApiDashboardGastosPorCategoriaRoute
   ApiDashboardIndicadoresRoute: typeof ApiDashboardIndicadoresRoute
@@ -1091,6 +1283,8 @@ export interface RootRouteChildren {
   ApiProducaoImportarRoute: typeof ApiProducaoImportarRoute
   ApiProducaoSafrasRoute: typeof ApiProducaoSafrasRouteWithChildren
   PatrimonioMaquinasIdRoute: typeof PatrimonioMaquinasIdRoute
+  ApiCapalColetorContasRoute: typeof ApiCapalColetorContasRoute
+  ApiCapalColetorTesteRoute: typeof ApiCapalColetorTesteRoute
   ApiFinanceiroFluxoComprasRoute: typeof ApiFinanceiroFluxoComprasRoute
   ApiFinanceiroFluxoDadosRoute: typeof ApiFinanceiroFluxoDadosRoute
   ApiFinanceiroFluxoExtratoRoute: typeof ApiFinanceiroFluxoExtratoRouteWithChildren
@@ -1109,6 +1303,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/ajustes': {
+      id: '/ajustes'
+      path: '/ajustes'
+      fullPath: '/ajustes'
+      preLoaderRoute: typeof AjustesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -1137,6 +1338,13 @@ declare module '@tanstack/react-router' {
       path: '/funcionarios'
       fullPath: '/funcionarios'
       preLoaderRoute: typeof FuncionariosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/nfe': {
@@ -1235,6 +1443,69 @@ declare module '@tanstack/react-router' {
       path: '/api/usuarios'
       fullPath: '/api/usuarios'
       preLoaderRoute: typeof ApiUsuariosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/capal/chave-publica': {
+      id: '/api/capal/chave-publica'
+      path: '/api/capal/chave-publica'
+      fullPath: '/api/capal/chave-publica'
+      preLoaderRoute: typeof ApiCapalChavePublicaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/capal/coletas': {
+      id: '/api/capal/coletas'
+      path: '/api/capal/coletas'
+      fullPath: '/api/capal/coletas'
+      preLoaderRoute: typeof ApiCapalColetasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/capal/contas': {
+      id: '/api/capal/contas'
+      path: '/api/capal/contas'
+      fullPath: '/api/capal/contas'
+      preLoaderRoute: typeof ApiCapalContasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/capal/extrato': {
+      id: '/api/capal/extrato'
+      path: '/api/capal/extrato'
+      fullPath: '/api/capal/extrato'
+      preLoaderRoute: typeof ApiCapalExtratoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/capal/posicoes': {
+      id: '/api/capal/posicoes'
+      path: '/api/capal/posicoes'
+      fullPath: '/api/capal/posicoes'
+      preLoaderRoute: typeof ApiCapalPosicoesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/capal/romaneios': {
+      id: '/api/capal/romaneios'
+      path: '/api/capal/romaneios'
+      fullPath: '/api/capal/romaneios'
+      preLoaderRoute: typeof ApiCapalRomaneiosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/capal/sincronizar': {
+      id: '/api/capal/sincronizar'
+      path: '/api/capal/sincronizar'
+      fullPath: '/api/capal/sincronizar'
+      preLoaderRoute: typeof ApiCapalSincronizarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/capal/status': {
+      id: '/api/capal/status'
+      path: '/api/capal/status'
+      fullPath: '/api/capal/status'
+      preLoaderRoute: typeof ApiCapalStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/capal/titulos': {
+      id: '/api/capal/titulos'
+      path: '/api/capal/titulos'
+      fullPath: '/api/capal/titulos'
+      preLoaderRoute: typeof ApiCapalTitulosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/cultivos/$id': {
@@ -1496,6 +1767,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PatrimonioMaquinasIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/capal/coletor/contas': {
+      id: '/api/capal/coletor/contas'
+      path: '/api/capal/coletor/contas'
+      fullPath: '/api/capal/coletor/contas'
+      preLoaderRoute: typeof ApiCapalColetorContasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/capal/coletor/teste': {
+      id: '/api/capal/coletor/teste'
+      path: '/api/capal/coletor/teste'
+      fullPath: '/api/capal/coletor/teste'
+      preLoaderRoute: typeof ApiCapalColetorTesteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/capal/contas/$matricula': {
+      id: '/api/capal/contas/$matricula'
+      path: '/$matricula'
+      fullPath: '/api/capal/contas/$matricula'
+      preLoaderRoute: typeof ApiCapalContasMatriculaRouteImport
+      parentRoute: typeof ApiCapalContasRoute
+    }
     '/api/financeiro/fluxo/compras': {
       id: '/api/financeiro/fluxo/compras'
       path: '/api/financeiro/fluxo/compras'
@@ -1614,6 +1906,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/producao/glebas/lote'
       preLoaderRoute: typeof ApiProducaoGlebasLoteRouteImport
       parentRoute: typeof ApiProducaoGlebasRoute
+    }
+    '/api/capal/contas/$matricula/testar': {
+      id: '/api/capal/contas/$matricula/testar'
+      path: '/testar'
+      fullPath: '/api/capal/contas/$matricula/testar'
+      preLoaderRoute: typeof ApiCapalContasMatriculaTestarRouteImport
+      parentRoute: typeof ApiCapalContasMatriculaRoute
     }
     '/api/financeiro/fluxo/extrato/$id': {
       id: '/api/financeiro/fluxo/extrato/$id'
@@ -1828,6 +2127,32 @@ const ApiUsuariosRouteWithChildren = ApiUsuariosRoute._addFileChildren(
   ApiUsuariosRouteChildren,
 )
 
+interface ApiCapalContasMatriculaRouteChildren {
+  ApiCapalContasMatriculaTestarRoute: typeof ApiCapalContasMatriculaTestarRoute
+}
+
+const ApiCapalContasMatriculaRouteChildren: ApiCapalContasMatriculaRouteChildren =
+  {
+    ApiCapalContasMatriculaTestarRoute: ApiCapalContasMatriculaTestarRoute,
+  }
+
+const ApiCapalContasMatriculaRouteWithChildren =
+  ApiCapalContasMatriculaRoute._addFileChildren(
+    ApiCapalContasMatriculaRouteChildren,
+  )
+
+interface ApiCapalContasRouteChildren {
+  ApiCapalContasMatriculaRoute: typeof ApiCapalContasMatriculaRouteWithChildren
+}
+
+const ApiCapalContasRouteChildren: ApiCapalContasRouteChildren = {
+  ApiCapalContasMatriculaRoute: ApiCapalContasMatriculaRouteWithChildren,
+}
+
+const ApiCapalContasRouteWithChildren = ApiCapalContasRoute._addFileChildren(
+  ApiCapalContasRouteChildren,
+)
+
 interface ApiFinanceiroLancamentosRouteChildren {
   ApiFinanceiroLancamentosIdBaixarRoute: typeof ApiFinanceiroLancamentosIdBaixarRoute
 }
@@ -1977,10 +2302,12 @@ const ApiFinanceiroNotasFiscaisIdRouteWithChildren =
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AjustesRoute: AjustesRoute,
   DashboardRoute: DashboardRoute,
   EstoqueRoute: EstoqueRoute,
   FinanceiroRoute: FinanceiroRoute,
   FuncionariosRoute: FuncionariosRoute,
+  LoginRoute: LoginRoute,
   NfeRoute: NfeRoute,
   PatrimonioRoute: PatrimonioRoute,
   ProducaoRoute: ProducaoRoute,
@@ -1995,6 +2322,15 @@ const rootRouteChildren: RootRouteChildren = {
   ApiSafrasRoute: ApiSafrasRouteWithChildren,
   ApiTalhoesRoute: ApiTalhoesRouteWithChildren,
   ApiUsuariosRoute: ApiUsuariosRouteWithChildren,
+  ApiCapalChavePublicaRoute: ApiCapalChavePublicaRoute,
+  ApiCapalColetasRoute: ApiCapalColetasRoute,
+  ApiCapalContasRoute: ApiCapalContasRouteWithChildren,
+  ApiCapalExtratoRoute: ApiCapalExtratoRoute,
+  ApiCapalPosicoesRoute: ApiCapalPosicoesRoute,
+  ApiCapalRomaneiosRoute: ApiCapalRomaneiosRoute,
+  ApiCapalSincronizarRoute: ApiCapalSincronizarRoute,
+  ApiCapalStatusRoute: ApiCapalStatusRoute,
+  ApiCapalTitulosRoute: ApiCapalTitulosRoute,
   ApiDashboardEvolucaoOrcamentoRoute: ApiDashboardEvolucaoOrcamentoRoute,
   ApiDashboardGastosPorCategoriaRoute: ApiDashboardGastosPorCategoriaRoute,
   ApiDashboardIndicadoresRoute: ApiDashboardIndicadoresRoute,
@@ -2017,6 +2353,8 @@ const rootRouteChildren: RootRouteChildren = {
   ApiProducaoImportarRoute: ApiProducaoImportarRoute,
   ApiProducaoSafrasRoute: ApiProducaoSafrasRouteWithChildren,
   PatrimonioMaquinasIdRoute: PatrimonioMaquinasIdRoute,
+  ApiCapalColetorContasRoute: ApiCapalColetorContasRoute,
+  ApiCapalColetorTesteRoute: ApiCapalColetorTesteRoute,
   ApiFinanceiroFluxoComprasRoute: ApiFinanceiroFluxoComprasRoute,
   ApiFinanceiroFluxoDadosRoute: ApiFinanceiroFluxoDadosRoute,
   ApiFinanceiroFluxoExtratoRoute: ApiFinanceiroFluxoExtratoRouteWithChildren,
