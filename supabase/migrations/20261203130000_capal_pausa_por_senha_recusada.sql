@@ -79,13 +79,39 @@ left join lateral (
 ) b on true;
 
 -- ---------------------------------------------------------------------------
--- DESFAZER (com aprovação; antes, voltar o código que lê estas colunas):
+-- DESFAZER (com aprovação; antes, voltar o código que lê estas colunas: as rotas
+-- do coletor e a tela Ajustes dão erro sem elas). Devolve a view e os grants de
+-- 20261203093901_capal_coleta.sql. `create or replace view` não tira colunas, por
+-- isso a view é apagada e recriada.
 --
--- create or replace view ... (a definição de 20261203093901_capal_coleta.sql) não
---   remove colunas: é preciso `drop view public.vw_capal_status;` e recriá-la com
---   a definição e os grants daquele arquivo (revoke all from anon, authenticated;
---   grant select to service_role, authenticated).
+-- begin;
 -- drop trigger if exists trg_capal_contas_senha_nova on public.capal_contas;
 -- drop function if exists public.capal_contas_senha_nova();
+-- drop view if exists public.vw_capal_status;
+-- create view public.vw_capal_status
+-- with (security_invoker = true) as
+-- select
+--   c.matricula, c.titular, c.usuario, c.ativa, c.tem_senha, c.chave_id, c.conta_id,
+--   c.teste_solicitado_em, c.ultimo_teste_em, c.ultimo_teste_ok, c.ultimo_teste_erro,
+--   u.status          as ultima_status,
+--   u.iniciada_em     as ultima_iniciada_em,
+--   u.concluida_em    as ultima_concluida_em,
+--   u.erro            as ultima_erro,
+--   u.erros_por_tipo  as ultima_erros_por_tipo,
+--   u.resumo          as ultima_resumo,
+--   b.concluida_em    as ultima_boa_em
+-- from public.capal_contas c
+-- left join lateral (
+--   select * from public.capal_coletas z where z.matricula = c.matricula order by z.iniciada_em desc limit 1
+-- ) u on true
+-- left join lateral (
+--   select z.concluida_em from public.capal_coletas z
+--   where z.matricula = c.matricula and z.status in ('concluida', 'parcial')
+--   order by z.iniciada_em desc limit 1
+-- ) b on true;
+-- revoke all on public.vw_capal_status from anon, authenticated;
+-- grant select on public.vw_capal_status to service_role, authenticated;
+-- revoke select (recusas_login, pausada_por_login_em) on public.capal_contas from authenticated;
 -- alter table public.capal_contas drop column if exists pausada_por_login_em,
 --   drop column if exists recusas_login;
+-- commit;

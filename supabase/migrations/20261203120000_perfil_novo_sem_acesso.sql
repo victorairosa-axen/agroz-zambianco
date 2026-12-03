@@ -1,9 +1,11 @@
 -- Perfil novo nasce sem acesso: operador e inativo.
 --
 -- STATUS: escrita em 2026-12-03, NÃO APLICADA. Aplicar só com aprovação do Victor,
--- DEPOIS de publicar o código de `capal-lovable` (a rota POST /api/usuarios nova
--- define papel e ativo depois de criar o usuário; com o código antigo, o usuário
--- criado pela tela ficaria inativo até um admin ativá-lo).
+-- ANTES de publicar o código de `capal-lovable` (passo da ordem de aprovações; R6
+-- da 2ª revisão do ZamRev): fecha mais cedo o papel vindo do metadado. Efeito
+-- colateral aceito: até a publicação, usuário criado pela tela antiga nasce
+-- inativo (a `main` não tem login, então nada muda para quem usa). Depois de
+-- publicar, a rota POST /api/usuarios nova define papel e ativo logo após criar.
 --
 -- Achado 2 da revisão do ZamRev (2026-12-03): o gatilho `handle_new_user`
 -- (0005_usuarios_perfis.sql) cria o perfil ATIVO e com o papel lido de
