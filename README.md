@@ -23,7 +23,6 @@ depreciação por km), Estoque de insumos e Funcionários/folha.
 │   └── styles.css         # design system (paleta terrosa Zambianco)
 ├── supabase/
 │   ├── migrations/        # schema aplicado no projeto Supabase
-│   ├── functions/         # Edge Functions legadas (import-extrato, webhook-notas…)
 │   └── exemplos/          # arquivos de exemplo p/ importações
 └── api-contract.md        # contrato da API (paths agora sob /api/*)
 ```

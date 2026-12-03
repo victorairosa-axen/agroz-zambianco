@@ -1,18 +1,1 @@
 project_id = "nlohzfcaybxxtcdknevm"
-# Edge Functions legadas (revisão de 2026-12-03): o gateway exige um JWT do
-# Supabase e o código exige usuário com perfil ativo (_shared/acesso.ts) ou, no
-# webhook, o token próprio. Vale para o deploy pela CLI; conferir no painel.
-[functions.financeiro-api]
-verify_jwt = true
-
-[functions.fluxo-api]
-verify_jwt = true
-
-[functions.import-extrato]
-verify_jwt = true
-
-[functions.import-nota]
-verify_jwt = true
-
-[functions.webhook-notas]
-verify_jwt = true
