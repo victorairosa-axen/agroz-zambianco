@@ -654,6 +654,30 @@ describe("títulos em dobro com a planilha", () => {
     expect(documentoComparavel(" 000123/a ")).toBe("123A");
   });
 
+  it("sem documento dos dois lados não pareia, mesmo com vencimento e valor iguais (R20)", () => {
+    const capal = linhasTitulos(lote());
+    const t = capal[0]!;
+    const semDoc = { ...t, documento: " / " };
+    const planilha = [
+      {
+        id: "p1",
+        documento: "",
+        data_vencimento: t.data_vencimento,
+        valor_titulo: t.valor_titulo,
+        matricula_origem: "1234",
+      },
+      {
+        id: "p2",
+        documento: null,
+        data_vencimento: t.data_vencimento,
+        valor_titulo: t.valor_titulo,
+        matricula_origem: "1234",
+      },
+    ];
+    expect(coincidenciasComPlanilha([semDoc], planilha)).toEqual([]);
+    expect(coincidenciasComPlanilha(capal, planilha)).toEqual([]);
+  });
+
   it("a CAPAL substitui a planilha: o par vira cancelado com a marca, sem apagar (D2)", () => {
     const u = substituicaoDaPlanilha(
       { situacao: "pendente", status_original: "ABERTO" },

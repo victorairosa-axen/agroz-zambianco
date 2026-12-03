@@ -72,7 +72,7 @@ export function rotaExigeLogin(pathname: string, metodo = "GET"): boolean {
  * altera, só admin apaga. Vale para toda rota que exige login. Exceção: o PATCH
  * de /api/usuarios/<id>, em que a própria rota decide (qualquer papel muda o
  * próprio nome e a própria senha; o resto é de admin).
- * A mesma regra está no banco (migration 20261203150000) para quem chamar o
+ * A mesma regra está no banco (migration 20261203140000) para quem chamar o
  * Supabase direto com o token do usuário.
  */
 const PAPEIS_QUE_GRAVAM = ["admin", "gestor"];

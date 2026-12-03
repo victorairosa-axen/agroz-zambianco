@@ -5,7 +5,9 @@
 -- com aprovação do Victor, ANTES da primeira carga da CAPAL, numa transação só
 -- (há begin/commit no arquivo; se a ferramenta já abre uma transação, tirar as
 -- duas linhas). Ao aplicar, alinhar o nome do arquivo à versão que o banco
--- registrar.
+-- registrar. Se falhar no meio, nada muda, mas a sessão fica com a transação
+-- abortada até um `rollback` (ou até fechar a sessão): rodar `rollback;` antes de
+-- qualquer outro comando.
 --
 -- Hoje quase todas as tabelas têm políticas `full_access_*` "for all to anon,
 -- authenticated using (true)". A chave pública está no app (é pública por
@@ -47,7 +49,9 @@
 --
 -- Pré-requisitos (nessa ordem):
 --   1. Cadastro público e login anônimo desligados no Supabase Auth.
---   2. Código com login publicado e conferido no ar.
+--   2. Código com login publicado e conferido no ar, já com a correção do R12
+--      (limpeza interna do gestor pela service role, commit 2932ba7): sem ela, o
+--      gestor apaga zero linhas sem erro e duplica previsão e estoque.
 --   3. Pelo menos um `admin` ativo em `perfis` conseguindo entrar.
 --   4. Secret SERVICE_ROLE_KEY no Lovable (coletores CAPAL e NF-e).
 --   5. Nenhum outro sistema usa este banco com a chave pública (conferir quem
@@ -301,6 +305,9 @@ begin
     raise exception 'view sem security_invoker: %', sobra;
   end if;
 end $$;
+
+-- a função auxiliar só serve a esta migration (R21 do ZamRev)
+drop function public._de_extensao_20261203(oid);
 
 commit;
 

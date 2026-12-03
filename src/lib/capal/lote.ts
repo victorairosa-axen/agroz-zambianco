@@ -389,6 +389,8 @@ export const documentoComparavel = (s: unknown) =>
  * Títulos em dobro com a planilha (achado 8 do ZamRev): é o mesmo título quando
  * coincidem matrícula de origem, documento (comparável), vencimento e valor
  * (centavo). Devolve os pares (chave CAPAL → id da planilha), um para um.
+ * Sem documento dos dois lados não há par (R20): vencimento e valor iguais não
+ * bastam para cancelar um título da planilha.
  */
 export function coincidenciasComPlanilha(
   capal: LinhaTituloCapal[],
@@ -398,11 +400,13 @@ export function coincidenciasComPlanilha(
     [String(m ?? ""), documentoComparavel(doc), venc, Number(valor).toFixed(2)].join("|");
   const livres = new Map<string, string[]>();
   for (const p of planilha) {
+    if (!documentoComparavel(p.documento)) continue;
     const k = chaveDe(p.matricula_origem, p.documento, p.data_vencimento, p.valor_titulo);
     livres.set(k, [...(livres.get(k) ?? []), p.id]);
   }
   const pares: { chave: string; planilha_id: string }[] = [];
   for (const t of capal) {
+    if (!documentoComparavel(t.documento)) continue;
     const ids = livres.get(
       chaveDe(t.matricula_origem, t.documento, t.data_vencimento, t.valor_titulo),
     );
