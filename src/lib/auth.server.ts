@@ -8,7 +8,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { ApiError, chaveAnon, jwtDaRequisicao, supabaseUrl } from "@/lib/db.server";
 
-export { rotaExigeLogin, segredosBatem } from "@/lib/auth/regras";
+export { motivoDaRecusa, papelPermite, rotaExigeLogin, segredosBatem } from "@/lib/auth/regras";
 
 export type Papel = "admin" | "gestor" | "operador";
 
@@ -36,9 +36,11 @@ export async function usuarioDoToken(token: string): Promise<Usuario> {
   if (emCache && emCache.ate > agora) return emCache.usuario;
 
   const sb = clienteDoUsuario(token);
-  const { data, error } = await sb.auth.getClaims(token);
-  const sub = data?.claims?.sub;
-  if (error || !sub) throw new ApiError(401, "Sessão inválida ou expirada: entre de novo");
+  // token malformado faz getClaims lançar em vez de devolver erro: também é 401 (R4)
+  const claims = await sb.auth.getClaims(token).catch(() => null);
+  const sub = claims?.data?.claims?.sub;
+  if (!claims || claims.error || !sub)
+    throw new ApiError(401, "Sessão inválida ou expirada: entre de novo");
 
   const perfil = await sb
     .from("perfis")
