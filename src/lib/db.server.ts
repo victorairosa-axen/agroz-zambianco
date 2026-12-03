@@ -103,6 +103,42 @@ export function getSupabaseAdmin(): SupabaseClient {
   return _admin;
 }
 
+/** Cliente da limpeza que uma gravação já autorizada faz por dentro (R12).
+ *
+ * Ex.: apagar a previsão antiga ao integrar de novo, o lançamento que deixou de
+ * existir, a movimentação de estoque estornada. Pelo D8 o banco só deixa o
+ * admin apagar, e com RLS um `delete` sem permissão apaga zero linhas **sem
+ * erro**: o gestor duplicaria dado em silêncio. O middleware já conferiu o
+ * login e o papel para a gravação, então a limpeza usa a service role.
+ * Sem a service role no servidor, fica o cliente da rota, e `apagarConferido`
+ * recusa em vez de seguir. */
+export function clienteDeLimpeza(sb: SupabaseClient): SupabaseClient {
+  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
+    ?.env;
+  return env?.["SUPABASE_SERVICE_ROLE_KEY"] || env?.["SERVICE_ROLE_KEY"] ? getSupabaseAdmin() : sb;
+}
+
+/** Apaga pelas colunas dadas e confere que nada ficou. Com RLS, apagar sem
+ *  permissão não dá erro: sem esta conferência, o app seguiria em frente. */
+export async function apagarConferido(
+  sb: SupabaseClient,
+  tabela: string,
+  filtros: Record<string, string | number>,
+  oQue: string,
+): Promise<void> {
+  let apagar = sb.from(tabela).delete();
+  for (const [coluna, valor] of Object.entries(filtros)) apagar = apagar.eq(coluna, valor);
+  ok(await apagar);
+  let resto = sb.from(tabela).select("id").limit(1);
+  for (const [coluna, valor] of Object.entries(filtros)) resto = resto.eq(coluna, valor);
+  if (ok(await resto).length) {
+    throw new ApiError(
+      500,
+      `Não foi possível apagar ${oQue}: o banco não deixou (falta a service role no servidor). Nada foi gravado.`,
+    );
+  }
+}
+
 /** URL pública do Supabase em uso (para montar links de storage). */
 export function supabaseUrl(): string {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
