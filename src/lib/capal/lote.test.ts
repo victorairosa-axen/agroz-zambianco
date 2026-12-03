@@ -12,9 +12,11 @@ import {
   linhasExtrato,
   linhasPosicoes,
   linhasTitulos,
+  MARCA_SUBSTITUIDO,
   novoContadorPosicoes,
   problemasDoLote,
   statusFinal,
+  substituicaoDaPlanilha,
   titulosBaixadosPorAusencia,
   titulosConferemComSaldos,
   type LoteCapal,
@@ -650,6 +652,25 @@ describe("títulos em dobro com a planilha", () => {
       { chave: t.chave, planilha_id: "p1" },
     ]);
     expect(documentoComparavel(" 000123/a ")).toBe("123A");
+  });
+
+  it("a CAPAL substitui a planilha: o par vira cancelado com a marca, sem apagar (D2)", () => {
+    const u = substituicaoDaPlanilha(
+      { situacao: "pendente", status_original: "ABERTO" },
+      "capal|1234|NF1|2026-12-10",
+      "2026-12-03",
+    );
+    expect(u).toEqual({
+      situacao: "cancelado",
+      status_original:
+        "Substituído pela CAPAL em 2026-12-03 por capal|1234|NF1|2026-12-10 · antes: pendente · ABERTO",
+    });
+    expect(u.status_original.startsWith(MARCA_SUBSTITUIDO)).toBe(true);
+    // não mexe em valores nem apaga: só situação e marca
+    expect(Object.keys(u).sort()).toEqual(["situacao", "status_original"]);
+    expect(substituicaoDaPlanilha({}, "capal|1|X|2026-01-01", "2026-01-02").status_original).toBe(
+      "Substituído pela CAPAL em 2026-01-02 por capal|1|X|2026-01-01",
+    );
   });
 });
 

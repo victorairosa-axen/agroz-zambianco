@@ -374,6 +374,8 @@ export interface TituloDePlanilha {
   data_vencimento: string;
   valor_titulo: number | string;
   matricula_origem: string | null;
+  situacao?: string | null;
+  status_original?: string | null;
 }
 
 /** Documento comparável: só letras e dígitos, sem zeros à esquerda, em maiúsculas. */
@@ -384,10 +386,9 @@ export const documentoComparavel = (s: unknown) =>
     .replace(/^0+(?=.)/, "");
 
 /**
- * Proposta de regra para títulos em dobro com a planilha (achado 8 do ZamRev):
- * é o mesmo título quando coincidem matrícula de origem, documento (comparável),
- * vencimento e valor (centavo). Devolve os pares (chave CAPAL → id da planilha).
- * Só detecta; o que fazer com o par é decisão do Victor.
+ * Títulos em dobro com a planilha (achado 8 do ZamRev): é o mesmo título quando
+ * coincidem matrícula de origem, documento (comparável), vencimento e valor
+ * (centavo). Devolve os pares (chave CAPAL → id da planilha), um para um.
  */
 export function coincidenciasComPlanilha(
   capal: LinhaTituloCapal[],
@@ -409,6 +410,29 @@ export function coincidenciasComPlanilha(
     if (id) pares.push({ chave: t.chave, planilha_id: id });
   }
   return pares;
+}
+
+export const MARCA_SUBSTITUIDO = "Substituído pela CAPAL";
+
+/**
+ * Decisão D2 do Victor (2026-12-03): nas matrículas coletadas, a CAPAL substitui a
+ * planilha. O título de planilha pareado não é apagado: vira `cancelado`, com a
+ * marca, a chave CAPAL e a situação anterior em `status_original` (para conferir e
+ * desfazer). Valores ficam como estavam. Telas e totais já ignoram `cancelado`.
+ */
+export function substituicaoDaPlanilha(
+  planilha: Pick<TituloDePlanilha, "situacao" | "status_original">,
+  chaveCapal: string,
+  data: string,
+): { situacao: "cancelado"; status_original: string } {
+  const antes = [planilha.situacao, planilha.status_original]
+    .map((x) => String(x ?? "").trim())
+    .filter(Boolean)
+    .join(" · ");
+  return {
+    situacao: "cancelado",
+    status_original: `${MARCA_SUBSTITUIDO} em ${data} por ${chaveCapal}${antes ? ` · antes: ${antes}` : ""}`,
+  };
 }
 
 // ---------- posições (saldos, grãos, vendas futuras, romaneios, compras) ----------

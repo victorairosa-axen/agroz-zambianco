@@ -22,6 +22,7 @@ import {
   novoContadorPosicoes,
   problemasDoLote,
   statusFinal,
+  substituicaoDaPlanilha,
   titulosBaixadosPorAusencia,
   titulosConferemComSaldos,
   type ContadorPosicoes,
@@ -249,19 +250,30 @@ async function gravarTitulos(sb: SupabaseClient, lote: LoteCapal, importacaoId: 
       ).error,
     );
 
-  // títulos que já vieram por planilha: só detecta (o que fazer é decisão do Victor)
+  // títulos que já vieram por planilha: a CAPAL substitui (decisão D2 do Victor);
+  // o da planilha vira "cancelado" com a marca, sem apagar
   const { data: dePlanilha, error: ePlanilha } = await sb
     .from("titulos_financeiros")
-    .select("id, documento, data_vencimento, valor_titulo, matricula_origem")
+    .select(
+      "id, documento, data_vencimento, valor_titulo, matricula_origem, situacao, status_original",
+    )
     .eq("tipo", "pagar")
     .eq("matricula_origem", lote.matricula)
+    .neq("situacao", "cancelado")
     .not("chave", "like", "capal|%");
   erroDb("Títulos de planilha", ePlanilha);
-  const pares = coincidenciasComPlanilha(linhas, (dePlanilha ?? []) as TituloDePlanilha[]);
-  if (pares.length)
-    r.avisos.push(
-      `${pares.length} título(s) da CAPAL coincidem com títulos de planilha (matrícula, documento, vencimento e valor): aparecem em dobro em Contas a pagar até a decisão de qual fica`,
-    );
+  const planilha = (dePlanilha ?? []) as TituloDePlanilha[];
+  const porId = new Map(planilha.map((p) => [p.id, p]));
+  let substituidos = 0;
+  for (const par of coincidenciasComPlanilha(linhas, planilha)) {
+    const { error: e } = await sb
+      .from("titulos_financeiros")
+      .update(substituicaoDaPlanilha(porId.get(par.planilha_id)!, par.chave, lote.periodo.fim))
+      .eq("id", par.planilha_id)
+      .neq("situacao", "cancelado");
+    erroDb("Substituição de título de planilha", e);
+    substituidos++;
+  }
 
   // baixa por ausência só com resposta completa e conferida (achado 7 do ZamRev)
   let baixados = 0;
@@ -301,6 +313,7 @@ async function gravarTitulos(sb: SupabaseClient, lote: LoteCapal, importacaoId: 
   r.atualizados["títulos"] = atualizar.length;
   r.atualizados["títulos baixados"] = baixados;
   r.repetidos["títulos"] = iguais;
+  if (substituidos) r.atualizados["títulos de planilha substituídos pela CAPAL"] = substituidos;
 }
 
 async function gravarDocumentosEPosicoes(
