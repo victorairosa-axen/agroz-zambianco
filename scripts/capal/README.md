@@ -45,7 +45,7 @@ No app (Lovable › Settings › Secrets): `CAPAL_SYNC_TOKEN` (o mesmo valor),
 | Comando | Para quê |
 |---|---|
 | `uv run python coletar_capal.py --erp-url <url> coletar` | Rotina diária: todas as contas ativas, últimos 35 dias |
-| `… carga --inicio 2026-01-01` | Primeira carga (ou recarga) de um período longo, em fatias; retoma se parar (ver abaixo) |
+| `… carga --inicio 2026-01-01 --matriculas 1234` | Primeira carga (ou recarga) de um período longo, em fatias; retoma se parar (ver abaixo). Exige `--matriculas` ou `--todas` |
 | `… coletar --matriculas 1234 --inicio 2026-11-01` | Recarga curta de uma matrícula (o número é de exemplo) |
 | `… coletar --sem-enviar` | Teste de fumaça: login, consultas e conferência, **nada vai ao app** |
 | `… coletar --esqueleto <pasta>` | Diagnóstico: grava por tipo só as chaves e o formato dos campos (nenhum valor), mais uma consulta de contas a pagar em janela única para comparar com as fatias. Implica `--sem-enviar` |
@@ -75,6 +75,14 @@ uv run python coletar_capal.py --erp-url <url> carga --inicio 2026-01-01 --matri
 - **Para na primeira fatia com problema** e sai com código 1; senha recusada
   pausa a conta, como na rotina.
 - `--sem-enviar` faz o teste sem gravar nem anotar progresso.
+- **Sempre com `--matriculas`** (ou `--todas`, de propósito): sem nenhum dos
+  dois, o comando recusa.
+- **Depois da carga de cada matrícula, antes da próxima:** rodar a coleta
+  diária da mesma matrícula (`coletar --matriculas <m>`, janela de 35 dias) e
+  exigir **zero lançamentos novos e zero divergências** no extrato. A chave do
+  extrato é matrícula, data e `numSeq` da CAPAL; se a CAPAL numerar diferente
+  conforme a janela consultada, a coleta diária mostra novos ou divergências.
+  Nesse caso, parar e não carregar as outras matrículas.
 
 Cuidados da coleta (revisão de 2026-12-03):
 

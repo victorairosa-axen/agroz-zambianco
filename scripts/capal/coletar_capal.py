@@ -4,7 +4,7 @@ Comandos
 --------
     uv run python coletar_capal.py coletar                 # rotina diária: todas as contas ativas
     uv run python coletar_capal.py coletar --matriculas 1234 --inicio 2026-11-01
-    uv run python coletar_capal.py carga --inicio 2026-01-01   # primeira carga: em fatias, retoma se parar
+    uv run python coletar_capal.py carga --inicio 2026-01-01 --matriculas 1234   # primeira carga: em fatias, retoma
     uv run python coletar_capal.py coletar --sem-enviar    # teste de fumaça: baixa e confere, não envia
     uv run python coletar_capal.py coletar --esqueleto <pasta>  # diagnóstico: só chaves e formatos, sem valores
     uv run python coletar_capal.py testar-pendentes        # atende o "Testar acesso" da tela Ajustes
@@ -290,7 +290,12 @@ def main(argv: list[str] | None = None) -> int:
     cg = sub.add_parser("carga", help="primeira carga de um período longo, em fatias, com retomada")
     cg.add_argument("--inicio", type=date.fromisoformat, required=True, help="ex.: 2026-01-01")
     cg.add_argument("--fim", type=date.fromisoformat, default=None, help="padrão: hoje")
-    cg.add_argument("--matriculas", type=_lista, default=None, help="separadas por vírgula (padrão: todas)")
+    # R18: a carga grava muito; quem roda diz quais matrículas (ou --todas, de propósito)
+    quais = cg.add_mutually_exclusive_group(required=True)
+    quais.add_argument(
+        "--matriculas", type=_lista, default=None, help="separadas por vírgula (obrigatório, ou --todas)"
+    )
+    quais.add_argument("--todas", action="store_true", help="todas as contas ativas (só depois da primeira conferida)")
     cg.add_argument("--tipos", type=_lista, default=None, help=f"padrão: {','.join(TipoDado)}")
     cg.add_argument("--sem-enviar", action="store_true", help="só baixa e confere; não envia nem marca progresso")
     cg.add_argument("--pasta-progresso", type=Path, default=None, help=argparse.SUPPRESS)

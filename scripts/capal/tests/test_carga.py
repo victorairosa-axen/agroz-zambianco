@@ -252,7 +252,8 @@ def test_comando_carga_retoma_pelo_arquivo_de_progresso(tmp_path, monkeypatch, c
             pass
 
     monkeypatch.setattr(coletar_capal, "_app", lambda args: AppFalso())
-    argv = ["carga", "--inicio", "2026-01-01", "--fim", "2026-03-15", "--pasta-progresso", str(tmp_path)]
+    argv = ["carga", "--inicio", "2026-01-01", "--fim", "2026-03-15", "--matriculas", "1234"]
+    argv += ["--pasta-progresso", str(tmp_path)]
 
     assert coletar_capal.main(argv) == coletar_capal.SAIDA_FALHA
     assert "pendente" in capsys.readouterr().out
@@ -263,3 +264,137 @@ def test_comando_carga_retoma_pelo_arquivo_de_progresso(tmp_path, monkeypatch, c
     assert enviados.count("2026-01-01") == 3  # janeiro, compras e posição (início do período)
     assert enviados.count("2026-02-01") == 2
     assert SENHA not in (tmp_path / "carga-2026-01-01.json").read_text(encoding="utf-8")
+
+
+def test_carga_sem_matriculas_recusa_e_todas_precisa_ser_explicito(tmp_path, monkeypatch, capsys):
+    """R18: a carga não pega todas as contas por omissão."""
+    monkeypatch.setenv("CAPAL_CREDENCIAIS", json.dumps({"1234": {"senha": SENHA}}))
+    chamadas = []
+    monkeypatch.setattr(coletar_capal, "ClienteKugel", lambda **_: chamadas.append(1) or ClienteDeCarga())
+    base = [
+        "carga",
+        "--inicio",
+        "2026-01-01",
+        "--fim",
+        "2026-01-10",
+        "--sem-enviar",
+        "--pasta-progresso",
+        str(tmp_path),
+    ]
+
+    with pytest.raises(SystemExit) as saida:
+        coletar_capal.main(base)
+    assert saida.value.code == 2
+    assert "--matriculas" in capsys.readouterr().err
+    with pytest.raises(SystemExit):
+        coletar_capal.main([*base, "--todas", "--matriculas", "1234"])
+    assert chamadas == []
+
+    assert coletar_capal.main([*base, "--todas"]) == coletar_capal.SAIDA_OK
+    assert chamadas
+
+
+# --- R17: carga mensal e coleta diária na mesma janela -------------------------
+
+# Movimentos fixos de uma conta de exemplo (sem valores reais): data, numSeq, sentido, valor.
+MOVIMENTOS = [
+    (date(2026, 1, 5), 1, "C", "100.00"),
+    (date(2026, 1, 5), 2, "D", "30.00"),
+    (date(2026, 1, 31), 1, "D", "5.00"),
+    (date(2026, 2, 10), 1, "D", "20.00"),
+    (date(2026, 2, 28), 1, "C", "7.50"),
+    (date(2026, 3, 1), 1, "C", "50.00"),
+    (date(2026, 3, 14), 1, "D", "10.00"),
+]
+
+
+class CapalComExtrato(ClienteDeCarga):
+    """Extrato no formato da PW0006 para qualquer janela. ``renumera`` imita uma CAPAL
+    cujo numSeq dependesse da janela consultada (o risco do R17)."""
+
+    def __init__(self, renumera=False):
+        super().__init__()
+        self.renumera = renumera
+
+    def baixar(self, tipo, inicio, fim):
+        if tipo != TipoDado.EXTRATO:
+            return super().baixar(tipo, inicio, fim)
+        from decimal import Decimal
+
+        saldo = sum((Decimal(v) if s == "C" else -Decimal(v) for d, _, s, v in MOVIMENTOS if d < inicio), Decimal(0))
+        linhas = [{"flDebCre": "", "dsHistoricoVariavel": "SALDO INICIAL", "vrSaldo": float(saldo)}]
+        na_janela = [m for m in MOVIMENTOS if inicio <= m[0] <= fim]
+        for i, (d, seq, s, v) in enumerate(na_janela, start=1):
+            saldo += Decimal(v) if s == "C" else -Decimal(v)
+            linhas.append(
+                {
+                    "flDebCre": s,
+                    "dsHistoricoVariavel": "MOVIMENTO",
+                    "dataSeqCronol": d.strftime("%d/%m/%Y"),
+                    "numSeq": i if self.renumera else seq,
+                    "nrDocumento": "",
+                    "vrCredito": float(v) if s == "C" else 0,
+                    "vrDebito": float(v) if s == "D" else 0,
+                    "vrSaldo": float(saldo),
+                }
+            )
+        linhas.append({"flDebCre": "", "dsHistoricoVariavel": "SALDO FINAL", "vrSaldo": float(saldo)})
+        return [DocumentoBruto(tipo=tipo, inicio=inicio, fim=fim, conteudo=json.dumps(linhas).encode())]
+
+
+class AppQueDeduplica:
+    """Grava o extrato pela mesma regra do app (src/lib/capal/lote.ts: refExtrato e
+    divergenciasExtrato): chave capal|matrícula|data|sequência; mesma chave com outra
+    data, sentido ou valor é divergência."""
+
+    def __init__(self):
+        self.gravados: dict[str, tuple[str, str, str]] = {}
+        self.envios: list[dict] = []
+
+    def enviar_lote(self, lote):
+        novos = divergencias = 0
+        for x in (lote.get("extrato") or {}).get("lancamentos", []):
+            ref = f"capal|{lote['matricula']}|{x['data']}|{x['sequencia']}"
+            dado = (x["data"], x["tipo"], x["valor"])
+            if ref not in self.gravados:
+                self.gravados[ref] = dado
+                novos += 1
+            elif self.gravados[ref] != dado:
+                divergencias += 1
+        lidos = len((lote.get("extrato") or {}).get("lancamentos", []))
+        self.envios.append({"novos": novos, "divergencias": divergencias, "lidos": lidos})
+        return {"status": CONCLUIDA, "novos": {"extrato": novos}}
+
+    def fechar(self):
+        pass
+
+
+def _carga_e_depois_a_diaria(tmp_path, monkeypatch, renumera):
+    monkeypatch.setenv("CAPAL_CREDENCIAIS", json.dumps({"1234": {"senha": SENHA}}))
+    monkeypatch.setattr(coletar_capal, "ClienteKugel", lambda **_: CapalComExtrato(renumera=renumera))
+    app = AppQueDeduplica()
+    monkeypatch.setattr(coletar_capal, "_app", lambda args: app)
+    carga_argv = ["carga", "--inicio", "2026-01-01", "--fim", "2026-03-15", "--matriculas", "1234"]
+    assert coletar_capal.main([*carga_argv, "--pasta-progresso", str(tmp_path)]) == coletar_capal.SAIDA_OK
+    na_carga = len(app.envios)
+    # a rotina diária: 35 dias até o mesmo fim, atravessando a virada de fevereiro para março
+    diaria = ["coletar", "--matriculas", "1234", "--inicio", "2026-02-08", "--fim", "2026-03-15"]
+    assert coletar_capal.main(diaria) == coletar_capal.SAIDA_OK
+    return app, app.envios[na_carga:]
+
+
+def test_coleta_diaria_depois_da_carga_nao_grava_nada_novo_nem_diverge(tmp_path, monkeypatch):
+    app, diarios = _carga_e_depois_a_diaria(tmp_path, monkeypatch, renumera=False)
+
+    assert len(app.gravados) == len(MOVIMENTOS)
+    assert len(diarios) == 1
+    assert diarios[0]["lidos"] == 4  # a janela diária releu lançamentos que a carga já gravou
+    assert diarios[0]["novos"] == 0
+    assert diarios[0]["divergencias"] == 0
+
+
+def test_se_a_capal_numerasse_pela_janela_a_conferencia_acusaria(tmp_path, monkeypatch):
+    """Controle: a conferência do passo 14 pega o problema, se ele existir no portal."""
+    _, diarios = _carga_e_depois_a_diaria(tmp_path, monkeypatch, renumera=True)
+
+    assert diarios[0]["novos"] + diarios[0]["divergencias"] > 0
