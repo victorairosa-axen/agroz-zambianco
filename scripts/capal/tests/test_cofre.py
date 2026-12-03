@@ -17,20 +17,20 @@ def par():
 
 def test_ida_e_volta(par):
     privada, publica = par
-    cifrada = cofre.cifrar(publica, "8060", "s3nh4 com acentuação")
+    cifrada = cofre.cifrar(publica, "1234", "s3nh4 com acentuação")
     assert cifrada.startswith(f"v1.{cofre.id_da_chave(publica)}.")
     assert "s3nh4" not in cifrada
-    assert cofre.decifrar(privada, "8060", cifrada) == "s3nh4 com acentuação"
+    assert cofre.decifrar(privada, "1234", cifrada) == "s3nh4 com acentuação"
 
 
 def test_cifra_e_aleatoria(par):
     _, publica = par
-    assert cofre.cifrar(publica, "8060", "x") != cofre.cifrar(publica, "8060", "x")
+    assert cofre.cifrar(publica, "1234", "x") != cofre.cifrar(publica, "1234", "x")
 
 
 def test_senha_de_uma_matricula_nao_serve_para_outra(par):
     privada, publica = par
-    cifrada = cofre.cifrar(publica, "8060", "segredo")
+    cifrada = cofre.cifrar(publica, "1234", "segredo")
     with pytest.raises(cofre.SenhaIlegivel, match="outra matrícula") as erro:
         cofre.decifrar(privada, "42", cifrada)
     assert "segredo" not in str(erro.value)
@@ -40,14 +40,14 @@ def test_chave_errada_e_formato_invalido_sao_acusados_sem_conteudo(par):
     privada, _ = par
     outra = cofre.publica_spki_base64(cofre.gerar_par())
     with pytest.raises(cofre.SenhaIlegivel, match="outra chave"):
-        cofre.decifrar(privada, "8060", cofre.cifrar(outra, "8060", "segredo"))
+        cofre.decifrar(privada, "1234", cofre.cifrar(outra, "1234", "segredo"))
     with pytest.raises(cofre.SenhaIlegivel, match="formato desconhecido"):
-        cofre.decifrar(privada, "8060", "texto-qualquer")
+        cofre.decifrar(privada, "1234", "texto-qualquer")
     # mesmo id de chave, conteúdo adulterado
     _, publica = par
-    v, kid, _b64 = cofre.cifrar(publica, "8060", "segredo").split(".")
+    v, kid, _b64 = cofre.cifrar(publica, "1234", "segredo").split(".")
     with pytest.raises(cofre.SenhaIlegivel, match="não abre"):
-        cofre.decifrar(privada, "8060", f"{v}.{kid}.{base64.b64encode(b'x' * 384).decode()}")
+        cofre.decifrar(privada, "1234", f"{v}.{kid}.{base64.b64encode(b'x' * 384).decode()}")
 
 
 def test_privada_sobrevive_a_serializacao(par):
@@ -59,12 +59,12 @@ def test_privada_sobrevive_a_serializacao(par):
 def test_credenciais_das_contas_isolam_a_conta_com_problema(par):
     privada, publica = par
     contas = [
-        ContaApp("8060", "8060", True, False, cofre.cifrar(publica, "8060", "a")),
+        ContaApp("1234", "1234", True, False, cofre.cifrar(publica, "1234", "a")),
         ContaApp("42", "u42", True, False, None),
-        ContaApp("7", "7", True, False, cofre.cifrar(publica, "8060", "b")),  # cifrada para outra matrícula
+        ContaApp("7", "7", True, False, cofre.cifrar(publica, "1234", "b")),  # cifrada para outra matrícula
     ]
     creds, erros = credenciais_das_contas(contas, privada)
-    assert [(c.matricula, c.usuario, c.senha) for c in creds] == [("8060", "8060", "a")]
+    assert [(c.matricula, c.usuario, c.senha) for c in creds] == [("1234", "1234", "a")]
     assert set(erros) == {"42", "7"} and "sem senha" in erros["42"]
 
 

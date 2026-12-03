@@ -16,7 +16,7 @@ from capal.titulos import ler_contas_pagar
 
 INICIO, FIM = date(2026, 10, 24), date(2026, 11, 23)
 TOKEN, SENHA = "tok-abc123", "s3nh4-secreta"
-CREDENCIAL = Credencial(matricula="8060", usuario="8060", senha=SENHA)
+CREDENCIAL = Credencial(matricula="1234", usuario="1234", senha=SENHA)
 RAIZ = "/kugel-web/appassociados"
 
 EXTRATO = [
@@ -125,7 +125,7 @@ def _servidor(rotas: dict | None = None, *, login=None):
         pedidos.append(pedido)
         caminho = pedido.url.path.removeprefix(RAIZ)
         if caminho == "/login/":
-            return login or httpx.Response(200, json={"token": TOKEN, "usuario": {"codUsuario": 8060}})
+            return login or httpx.Response(200, json={"token": TOKEN, "usuario": {"codUsuario": 1234}})
         if pedido.headers.get("Authorization") != TOKEN:
             return httpx.Response(401, text="token inválido")
         if caminho == "/logout/":
@@ -156,7 +156,7 @@ def test_login_envia_matricula_e_senha_e_usa_o_token_puro_nas_consultas():
 
     login, consulta = pedidos
     assert (login.method, login.url.path) == ("POST", f"{RAIZ}/login/")
-    assert json.loads(login.content) == {"codUsuario": "8060", "senha": SENHA}
+    assert json.loads(login.content) == {"codUsuario": "1234", "senha": SENHA}
     assert "Authorization" not in login.headers
     assert consulta.headers["Authorization"] == TOKEN
     assert consulta.headers["Content-Type"] == "application/json"

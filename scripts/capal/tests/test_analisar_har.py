@@ -37,12 +37,12 @@ BASE = "https://webservice.capal.coop.br/kugel-web"
 LOGIN = _entrada(
     "POST",
     f"{BASE}/rest/login",
-    envio={"matricula": "8060", "senha": SENHA},
+    envio={"matricula": "1234", "senha": SENHA},
     resposta={"token": TOKEN, "nome": "Fulano"},
 )
 EXTRATO = _entrada(
     "GET",
-    f"{BASE}/rest/extrato?matricula=8060&inicio=2026-10-01",
+    f"{BASE}/rest/extrato?matricula=1234&inicio=2026-10-01",
     cabecalhos=[("Authorization", f"Bearer {TOKEN}"), ("Accept", "application/json")],
     resposta={"saldo": SALDO, "lancamentos": [{"data": "2026-10-02", "valor": 10.5, "pago": True}] * 3},
 )
@@ -82,7 +82,7 @@ def test_formulario_e_resposta_em_base64_sao_lidos():
     form = _entrada(
         "POST",
         f"{BASE}/j_security_check",
-        envio=f"j_username=8060&j_password={SENHA}",
+        envio=f"j_username=1234&j_password={SENHA}",
         mime_envio="application/x-www-form-urlencoded",
         resposta={"ok": True},
         base64_resposta=True,

@@ -62,11 +62,11 @@ def test_contas_a_pagar_contam_titulos_e_linha_total():
 
 def test_gravar_faz_um_arquivo_por_tipo_e_um_para_a_sonda(tmp_path):
     docs = [_doc(TipoDado.ROMANEIOS, ROMANEIOS), _doc(TipoDado.SALDOS, {"limite": 1.0})]
-    arquivos = esqueleto.gravar(tmp_path / "saida", "8060", docs, [_doc(TipoDado.TITULOS_PAGAR, [])])
+    arquivos = esqueleto.gravar(tmp_path / "saida", "1234", docs, [_doc(TipoDado.TITULOS_PAGAR, [])])
     assert sorted(a.name for a in arquivos) == [
-        "8060-romaneios.json",
-        "8060-saldos.json",
-        "8060-sonda-titulos-janela-unica.json",
+        "1234-romaneios.json",
+        "1234-saldos.json",
+        "1234-sonda-titulos-janela-unica.json",
     ]
     tudo = "".join(a.read_text(encoding="utf-8") for a in arquivos)
     assert all(v not in tudo for v in VALORES_QUE_NAO_PODEM_VAZAR)
@@ -191,7 +191,7 @@ class ClienteComSonda:
 
 
 def test_coletor_guarda_documentos_e_sonda_so_quando_pedido():
-    cred = [Credencial(matricula="8060", usuario="8060", senha=SENHA)]
+    cred = [Credencial(matricula="1234", usuario="1234", senha=SENHA)]
     (normal,) = coletar(cred, ClienteComSonda, [TipoDado.SALDOS], date(2026, 11, 1), date(2026, 12, 1))
     assert (normal.documentos, normal.sondas) == ([], [])
 
@@ -211,13 +211,13 @@ def test_sonda_com_erro_nao_muda_a_coleta():
     def quebra(cliente, inicio, fim):
         raise RuntimeError(f"senha {SENHA}")
 
-    cred = [Credencial(matricula="8060", usuario="8060", senha=SENHA)]
+    cred = [Credencial(matricula="1234", usuario="1234", senha=SENHA)]
     (r,) = coletar(cred, ClienteComSonda, [TipoDado.SALDOS], date(2026, 11, 1), date(2026, 12, 1), sonda=quebra)
     assert (r.status, r.sondas) == (CONCLUIDA, [])
 
 
 def test_comando_esqueleto_nao_envia_e_grava_a_pasta(tmp_path, monkeypatch, capsys):
-    monkeypatch.setenv("CAPAL_CREDENCIAIS", json.dumps({"8060": {"senha": SENHA}}))
+    monkeypatch.setenv("CAPAL_CREDENCIAIS", json.dumps({"1234": {"senha": SENHA}}))
     chamadas = {}
 
     def coletar_falso(credenciais, criar, tipos, inicio, fim, enviar=None, guardar_documentos=False, sonda=None):
@@ -226,15 +226,15 @@ def test_comando_esqueleto_nao_envia_e_grava_a_pasta(tmp_path, monkeypatch, caps
 
         return [
             ResultadoMatricula(
-                matricula="8060", conferencia="1 documentos", documentos=[_doc(TipoDado.ROMANEIOS, ROMANEIOS)]
+                matricula="1234", conferencia="1 documentos", documentos=[_doc(TipoDado.ROMANEIOS, ROMANEIOS)]
             )
         ]
 
     monkeypatch.setattr(coletar_capal, "coletar", coletar_falso)
     pasta = tmp_path / "esqueleto"
-    assert coletar_capal.main(["coletar", "--esqueleto", str(pasta), "--matriculas", "8060"]) == 0
+    assert coletar_capal.main(["coletar", "--esqueleto", str(pasta), "--matriculas", "1234"]) == 0
     assert chamadas["enviar"] is None and chamadas["guardar"] is True
     assert chamadas["sonda"] is coletar_capal._sonda_titulos
-    assert (pasta / "8060-romaneios.json").exists()
+    assert (pasta / "1234-romaneios.json").exists()
     saida = capsys.readouterr().out
     assert SENHA not in saida and "nada será enviado" in saida

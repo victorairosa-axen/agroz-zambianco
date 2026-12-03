@@ -33,7 +33,7 @@ def test_contas_e_envio_levam_o_token():
             json={
                 "contas": [
                     {
-                        "matricula": "8060",
+                        "matricula": "1234",
                         "usuario": None,
                         "ativa": True,
                         "senha_cifrada": "v1.x.y",
@@ -46,8 +46,8 @@ def test_contas_e_envio_levam_o_token():
     }
     app = ClienteApp("https://erp.exemplo/", TOKEN, transport=_app(rotas, pedidos))
     (conta,) = app.contas()
-    assert (conta.matricula, conta.usuario, conta.teste_solicitado) == ("8060", "8060", True)
-    assert app.enviar_lote({"matricula": "8060"})["recebido"] == {"matricula": "8060"}
+    assert (conta.matricula, conta.usuario, conta.teste_solicitado) == ("1234", "1234", True)
+    assert app.enviar_lote({"matricula": "1234"})["recebido"] == {"matricula": "1234"}
     assert all(p.headers["x-capal-token"] == TOKEN for p in pedidos)
 
 
@@ -76,16 +76,16 @@ def test_comando_sem_configuracao_sai_com_codigo_2(tmp_path, monkeypatch, capsys
 def test_comando_de_fumaca_com_credenciais_no_ambiente_nao_chama_o_app(monkeypatch, capsys):
     from capal import coletor
 
-    monkeypatch.setenv("CAPAL_CREDENCIAIS", json.dumps({"8060": {"senha": "segredo"}}))
+    monkeypatch.setenv("CAPAL_CREDENCIAIS", json.dumps({"1234": {"senha": "segredo"}}))
     chamadas = []
 
     def coletar_falso(credenciais, criar, tipos, inicio, fim, enviar=None):
         chamadas.append((credenciais[0].matricula, enviar))
-        return [coletor.ResultadoMatricula(matricula="8060", conferencia="1 documentos")]
+        return [coletor.ResultadoMatricula(matricula="1234", conferencia="1 documentos")]
 
     monkeypatch.setattr(coletar_capal, "coletar", coletar_falso)
     assert coletar_capal.main(["coletar", "--sem-enviar", "--tipos", "saldos"]) == 0
-    assert chamadas == [("8060", None)]
+    assert chamadas == [("1234", None)]
     assert "segredo" not in capsys.readouterr().out
 
 

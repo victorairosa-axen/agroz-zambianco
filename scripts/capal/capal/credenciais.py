@@ -4,7 +4,7 @@ O caminho normal são as contas cadastradas em Ajustes › Contas CAPAL, buscada
 (senha cifrada, decifrada só nesta máquina: capal/cofre.py).
 Esta variável existe para testar o coletor sem o banco::
 
-    CAPAL_CREDENCIAIS='{"8060": {"usuario": "8060", "senha": "..."}, "42": {"senha": "..."}}'
+    CAPAL_CREDENCIAIS='{"1234": {"usuario": "1234", "senha": "..."}, "42": {"senha": "..."}}'
 
 ``usuario`` é opcional e assume a própria matrícula.
 """
