@@ -45,7 +45,8 @@ No app (Lovable › Settings › Secrets): `CAPAL_SYNC_TOKEN` (o mesmo valor),
 | Comando | Para quê |
 |---|---|
 | `uv run python coletar_capal.py --erp-url <url> coletar` | Rotina diária: todas as contas ativas, últimos 35 dias |
-| `… coletar --matriculas 8060 --inicio 2026-01-01` | Primeira carga ou recarga de um período |
+| `… carga --inicio 2026-01-01` | Primeira carga (ou recarga) de um período longo, em fatias; retoma se parar (ver abaixo) |
+| `… coletar --matriculas 1234 --inicio 2026-11-01` | Recarga curta de uma matrícula (o número é de exemplo) |
 | `… coletar --sem-enviar` | Teste de fumaça: login, consultas e conferência, **nada vai ao app** |
 | `… coletar --esqueleto <pasta>` | Diagnóstico: grava por tipo só as chaves e o formato dos campos (nenhum valor), mais uma consulta de contas a pagar em janela única para comparar com as fatias. Implica `--sem-enviar` |
 | `… testar-pendentes` | Atende o botão "Testar acesso" da tela Ajustes |
@@ -53,6 +54,27 @@ No app (Lovable › Settings › Secrets): `CAPAL_SYNC_TOKEN` (o mesmo valor),
 Contas a pagar: a janela de vencimentos vai de 1 ano antes a 1 ano depois do
 fim do período, consultada em fatias de 30 dias (como o portal), cerca de 25
 consultas por matrícula.
+
+## Primeira carga (desde 01/01/2026)
+
+Decisão do Victor de 2026-12-03. Antes, com aprovação: remover os lançamentos
+CAPAL que foram importados para a conta `bb` (SQL na entrega
+`2026-12-03-decisoes-d1-d8`), senão eles aparecem em dobro.
+
+```powershell
+uv run python coletar_capal.py --erp-url <url> carga --inicio 2026-01-01 --matriculas <matrícula>
+```
+
+- **Fatias:** extrato e romaneios, um lote por mês; compras, um lote só (a
+  consulta não filtra por data; até 110 páginas); contas a pagar e posições do
+  dia, um lote no fim. Um login por matrícula.
+- **Retomada:** cada fatia que o app gravou sem erro fica anotada em
+  `%LOCALAPPDATA%\ZambiancoCapal\carga-<início>.json` (só matrícula e período,
+  nenhum valor). Se parar (erro, queda, PC desligado), rode o mesmo comando:
+  ele pula o que já foi. Repetir uma fatia não duplica nada no app.
+- **Para na primeira fatia com problema** e sai com código 1; senha recusada
+  pausa a conta, como na rotina.
+- `--sem-enviar` faz o teste sem gravar nem anotar progresso.
 
 Cuidados da coleta (revisão de 2026-12-03):
 

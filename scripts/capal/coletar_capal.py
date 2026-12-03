@@ -3,7 +3,8 @@
 Comandos
 --------
     uv run python coletar_capal.py coletar                 # rotina diária: todas as contas ativas
-    uv run python coletar_capal.py coletar --matriculas 8060 --inicio 2026-01-01
+    uv run python coletar_capal.py coletar --matriculas 1234 --inicio 2026-11-01
+    uv run python coletar_capal.py carga --inicio 2026-01-01   # primeira carga: em fatias, retoma se parar
     uv run python coletar_capal.py coletar --sem-enviar    # teste de fumaça: baixa e confere, não envia
     uv run python coletar_capal.py coletar --esqueleto <pasta>  # diagnóstico: só chaves e formatos, sem valores
     uv run python coletar_capal.py testar-pendentes        # atende o "Testar acesso" da tela Ajustes
@@ -34,10 +35,10 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from capal import cofre, esqueleto  # noqa: E402
+from capal import carga, cofre, esqueleto  # noqa: E402
 from capal.app import ClienteApp, ErroApp, credenciais_das_contas  # noqa: E402
 from capal.cliente import ClienteKugel  # noqa: E402
-from capal.coletor import coletar, verificar_acesso  # noqa: E402
+from capal.coletor import coletar, coletar_em_fatias, verificar_acesso  # noqa: E402
 from capal.credenciais import VARIAVEL, carregar_credenciais  # noqa: E402
 from capal.tipos import TipoDado  # noqa: E402
 
@@ -135,6 +136,76 @@ def cmd_coletar(args: argparse.Namespace) -> int:
     return SAIDA_OK if tudo_ok else SAIDA_FALHA
 
 
+def cmd_carga(args: argparse.Namespace) -> int:
+    """Primeira carga (ou recarga) de um período longo, em fatias, com retomada."""
+    fim = args.fim or date.today()
+    if args.inicio > fim:
+        print("✗ configuração: início depois do fim")
+        return SAIDA_CONFIG
+    app = None
+    erros_conta: dict[str, str] = {}
+    try:
+        tipos = [TipoDado(t) for t in args.tipos] if args.tipos else list(TipoDado)
+        if os.environ.get(VARIAVEL, "").strip():
+            credenciais = carregar_credenciais(matriculas=args.matriculas)
+        else:
+            app = _app(args)
+            contas = [c for c in app.contas() if c.ativa]
+            credenciais, erros_conta = credenciais_das_contas(contas, cofre.chave_privada_local(), args.matriculas)
+        if not args.sem_enviar and app is None:
+            app = _app(args)
+    except (ValueError, ErroApp, cofre.CofreIndisponivel) as erro:
+        print(f"✗ configuração: {erro}")
+        return SAIDA_CONFIG
+    for matricula, erro in erros_conta.items():
+        print(f"✗ matrícula {matricula:<8} não coletada: {erro}")
+    if not credenciais and not erros_conta:
+        print("✗ nenhuma conta CAPAL ativa: cadastre em Ajustes › Contas CAPAL")
+        return SAIDA_CONFIG
+
+    fatias = carga.plano(args.inicio, fim, tipos)
+    progresso = carga.Progresso(args.inicio, args.pasta_progresso)
+    enviar = None if args.sem_enviar else app.enviar_lote  # type: ignore[union-attr]
+    print(f"carga {args.inicio} a {fim}: {len(fatias)} fatia(s) por matrícula; progresso em {progresso.caminho}")
+    tudo_ok = not erros_conta
+    for c in credenciais:
+        feitas = progresso.feitas(c.matricula)
+        resultados = coletar_em_fatias(
+            c,
+            lambda: ClienteKugel(maximo_paginas_compras=carga.PAGINAS_COMPRAS_CARGA),
+            fatias,
+            enviar,
+            feitas,
+            lambda chave, m=c.matricula: progresso.concluir(m, chave),
+        )
+        for rf in resultados:
+            r = rf.resultado
+            gravou = (r.resposta_app or {}).get("status")
+            ok = r.ok and (enviar is None or gravou == "concluida")
+            detalhe = (
+                r.erro
+                or r.erro_envio
+                or "; ".join(f"{t}: {e}" for t, e in r.erros_por_tipo.items())
+                or "; ".join((r.resposta_app or {}).get("erros") or [])
+            )
+            tipos_txt = "+".join(str(t) for t in rf.fatia.tipos)
+            print(
+                f"{'✓' if ok else '✗'} matrícula {c.matricula:<8} {rf.fatia.inicio} a {rf.fatia.fim} "
+                f"{tipos_txt:<24} {r.conferencia}  {detalhe}".rstrip()
+            )
+        restantes = [f for f in fatias if f.chave not in progresso.feitas(c.matricula)]
+        if enviar is not None and restantes:
+            tudo_ok = False
+            print(f"    {len(restantes)} fatia(s) pendente(s): rode o mesmo comando de novo para retomar")
+        elif enviar is None:
+            tudo_ok = tudo_ok and all(rf.resultado.ok for rf in resultados)
+        else:
+            print("    carga completa")
+    if app:
+        app.fechar()
+    return SAIDA_OK if tudo_ok else SAIDA_FALHA
+
+
 def cmd_testar_pendentes(args: argparse.Namespace) -> int:
     try:
         app = _app(args)
@@ -215,6 +286,15 @@ def main(argv: list[str] | None = None) -> int:
         help="diagnóstico: grava por tipo só chaves e formatos dos campos (nenhum valor); implica --sem-enviar",
     )
     c.set_defaults(func=cmd_coletar)
+
+    cg = sub.add_parser("carga", help="primeira carga de um período longo, em fatias, com retomada")
+    cg.add_argument("--inicio", type=date.fromisoformat, required=True, help="ex.: 2026-01-01")
+    cg.add_argument("--fim", type=date.fromisoformat, default=None, help="padrão: hoje")
+    cg.add_argument("--matriculas", type=_lista, default=None, help="separadas por vírgula (padrão: todas)")
+    cg.add_argument("--tipos", type=_lista, default=None, help=f"padrão: {','.join(TipoDado)}")
+    cg.add_argument("--sem-enviar", action="store_true", help="só baixa e confere; não envia nem marca progresso")
+    cg.add_argument("--pasta-progresso", type=Path, default=None, help=argparse.SUPPRESS)
+    cg.set_defaults(func=cmd_carga)
 
     t = sub.add_parser("testar-pendentes", help='atende os pedidos de "Testar acesso" da tela Ajustes')
     t.add_argument("--matriculas", type=_lista, default=None, help="testa estas também, mesmo sem pedido")

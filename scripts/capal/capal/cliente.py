@@ -39,7 +39,10 @@ VENCIDOS_ATRAS = timedelta(days=365)
 HORIZONTE_VENCIMENTOS = timedelta(days=365)
 FATIA_VENCIMENTOS = timedelta(days=30)
 
-# Compras vêm paginadas, das mais recentes para as mais antigas.
+# Compras vêm paginadas, das mais recentes para as mais antigas, sem filtro de data.
+# Se acabam as páginas permitidas antes de chegar ao início do período, o tipo vira
+# erro (em vez de gravar um período incompleto sem avisar). A carga inicial usa um
+# limite maior, num lote só de compras.
 MAXIMO_PAGINAS_COMPRAS = 60
 
 # São cerca de 36 consultas por matrícula: uma pausa curta entre elas, e uma nova
@@ -105,7 +108,9 @@ class ClienteKugel:
         url_base: str | None = None,
         timeout: float = 30.0,
         transport: httpx.BaseTransport | None = None,
+        maximo_paginas_compras: int = MAXIMO_PAGINAS_COMPRAS,
     ) -> None:
+        self.maximo_paginas_compras = maximo_paginas_compras
         self.url_base = (url_base or os.environ.get("CAPAL_BASE_URL") or URL_PADRAO).rstrip("/")
         self._http = httpx.Client(
             base_url=self.url_base + RAIZ_API,
@@ -189,7 +194,7 @@ class ClienteKugel:
     def _baixar_compras(self, inicio: date, fim: date) -> list[DocumentoBruto]:
         """Percorre as páginas de compras até passar do início do período."""
         documentos = []
-        for pagina in range(1, MAXIMO_PAGINAS_COMPRAS + 1):
+        for pagina in range(1, self.maximo_paginas_compras + 1):
             doc = self._consultar(TipoDado.COMPRAS, "/PW0010/consulta-paginado", inicio, fim, {"pagina": str(pagina)})
             documentos.append(doc)
             corpo = _json(doc)
@@ -200,6 +205,8 @@ class ClienteKugel:
                 break
             if mais_antiga and mais_antiga < inicio:
                 break
+        else:
+            raise ErroCapal(f"compras: {self.maximo_paginas_compras} páginas lidas sem chegar ao início do período")
         return documentos
 
     # --- transporte -----------------------------------------------------

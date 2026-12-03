@@ -112,16 +112,7 @@ def _coletar_matricula(
             resultado.senha_recusada = isinstance(erro, SenhaRecusada)
             logger.error("CAPAL %s: login falhou — %s", credencial.matricula, resultado.erro)
         else:
-            for tipo in tipos:
-                try:
-                    documentos.extend(cliente.baixar(tipo, inicio, fim))
-                except Exception as erro:  # um tipo com erro não derruba os outros
-                    resultado.erros_por_tipo[str(tipo)] = descrever(erro, credencial)
-                    logger.error(
-                        "CAPAL %s: %s falhou — %s", credencial.matricula, tipo, resultado.erros_por_tipo[str(tipo)]
-                    )
-            if resultado.erros_por_tipo:
-                resultado.status = FALHA if len(resultado.erros_por_tipo) == len(tipos) else PARCIAL
+            _baixar_tipos(cliente, credencial, tipos, inicio, fim, resultado, documentos)
             if sonda is not None:
                 try:
                     resultado.sondas = sonda(cliente, inicio, fim)
@@ -133,6 +124,43 @@ def _coletar_matricula(
         except Exception:  # noqa: BLE001 — logout é opcional
             pass
 
+    _fechar_lote(credencial, tipos, inicio, fim, iniciada, agora, documentos, resultado, enviar)
+    if guardar_documentos:
+        resultado.documentos = documentos
+    return resultado
+
+
+def _baixar_tipos(
+    cliente: ClienteCapal,
+    credencial: Credencial,
+    tipos: list[TipoDado],
+    inicio: date,
+    fim: date,
+    resultado: ResultadoMatricula,
+    documentos: list[DocumentoBruto],
+) -> None:
+    for tipo in tipos:
+        try:
+            documentos.extend(cliente.baixar(tipo, inicio, fim))
+        except Exception as erro:  # um tipo com erro não derruba os outros
+            resultado.erros_por_tipo[str(tipo)] = descrever(erro, credencial)
+            logger.error("CAPAL %s: %s falhou — %s", credencial.matricula, tipo, resultado.erros_por_tipo[str(tipo)])
+    if resultado.erros_por_tipo:
+        resultado.status = FALHA if len(resultado.erros_por_tipo) == len(tipos) else PARCIAL
+
+
+def _fechar_lote(
+    credencial: Credencial,
+    tipos: list[TipoDado],
+    inicio: date,
+    fim: date,
+    iniciada: datetime,
+    agora: Callable[[], datetime],
+    documentos: list[DocumentoBruto],
+    resultado: ResultadoMatricula,
+    enviar: Callable[[dict[str, Any]], dict[str, Any]] | None,
+) -> None:
+    """Monta o lote, confere sem valores e envia ao app (se ``enviar``)."""
     lote = montar_lote(
         matricula=credencial.matricula,
         inicio=inicio,
@@ -149,16 +177,85 @@ def _coletar_matricula(
     resultado.status = lote["coleta"]["status"]
     resultado.erros_por_tipo = lote["coleta"]["erros_por_tipo"]
     resultado.conferencia = resumo_sem_valores(lote)
-    if guardar_documentos:
-        resultado.documentos = documentos
-
     if enviar is not None:
         try:
             resultado.resposta_app = enviar(lote)
         except Exception as erro:  # o app fora do ar não apaga o que foi coletado do log
             resultado.erro_envio = descrever(erro, credencial)
             logger.error("CAPAL %s: envio ao app falhou — %s", credencial.matricula, resultado.erro_envio)
-    return resultado
+
+
+@dataclass(frozen=True)
+class Fatia:
+    """Um pedaço da carga: um período e os tipos consultados nele (vira um lote)."""
+
+    inicio: date
+    fim: date
+    tipos: tuple[TipoDado, ...]
+
+    @property
+    def chave(self) -> str:
+        return f"{self.inicio.isoformat()}..{self.fim.isoformat()}:{'+'.join(str(t) for t in self.tipos)}"
+
+
+@dataclass
+class ResultadoFatia:
+    fatia: Fatia
+    resultado: ResultadoMatricula
+
+
+def coletar_em_fatias(
+    credencial: Credencial,
+    criar_cliente: Callable[[], ClienteCapal],
+    fatias: list[Fatia],
+    enviar: Callable[[dict[str, Any]], dict[str, Any]] | None,
+    feitas: set[str],
+    ao_concluir: Callable[[str], None],
+    agora: Callable[[], datetime] = _agora,
+) -> list[ResultadoFatia]:
+    """Carga longa de uma matrícula: um login, um lote por fatia, em ordem.
+
+    Pula as fatias já feitas (retomada). Uma fatia só conta como feita quando veio
+    completa e o app gravou o lote sem erro (status ``concluida`` na resposta); aí
+    ``ao_concluir(chave)`` registra o progresso. Sem ``enviar`` nada é registrado.
+    Na primeira fatia que falha, a matrícula para: a próxima execução retoma dali.
+    Senha recusada encerra sem repetir o login e avisa o app (que pausa a conta).
+    """
+    pendentes = [f for f in fatias if f.chave not in feitas]
+    if not pendentes:
+        return []
+    resultados: list[ResultadoFatia] = []
+    cliente = criar_cliente()
+    try:
+        try:
+            cliente.autenticar(credencial)
+        except Exception as erro:
+            primeira = pendentes[0]
+            r = ResultadoMatricula(matricula=credencial.matricula, status=FALHA, erro=descrever(erro, credencial))
+            r.senha_recusada = isinstance(erro, SenhaRecusada)
+            logger.error("CAPAL %s: login falhou — %s", credencial.matricula, r.erro)
+            _fechar_lote(credencial, list(primeira.tipos), primeira.inicio, primeira.fim, agora(), agora, [], r, enviar)
+            return [ResultadoFatia(primeira, r)]
+        for fatia in pendentes:
+            r = ResultadoMatricula(matricula=credencial.matricula)
+            iniciada = agora()
+            documentos: list[DocumentoBruto] = []
+            _baixar_tipos(cliente, credencial, list(fatia.tipos), fatia.inicio, fatia.fim, r, documentos)
+            _fechar_lote(credencial, list(fatia.tipos), fatia.inicio, fatia.fim, iniciada, agora, documentos, r, enviar)
+            resultados.append(ResultadoFatia(fatia, r))
+            if not r.ok:
+                break
+            if enviar is not None:
+                # o app também precisa ter gravado tudo (sem erro do lado dele)
+                if (r.resposta_app or {}).get("status") != CONCLUIDA:
+                    break
+                ao_concluir(fatia.chave)
+    finally:
+        try:
+            cliente.encerrar()
+        except Exception:  # noqa: BLE001 — logout é opcional
+            pass
+    return resultados
 
 
 def verificar_acesso(credencial: Credencial, criar_cliente: Callable[[], ClienteCapal]) -> tuple[bool, str | None]:
