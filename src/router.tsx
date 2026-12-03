@@ -9,6 +9,8 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
+    // "/API/..." não casa com "/api/..." (defesa extra ao login do middleware)
+    caseSensitive: true,
     defaultPreloadStaleTime: 0,
   });
 
