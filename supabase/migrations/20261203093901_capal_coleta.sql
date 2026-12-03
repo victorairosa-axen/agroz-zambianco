@@ -7,7 +7,7 @@
 -- tabelas vão em migration nova. O conteúdo aplicado é este arquivo sem este
 -- cabeçalho de comentários e sem o bloco DESFAZER (escrito em 2026-12-02, commit
 -- 361e919, como 20261202110000_capal_coleta.sql).
--- Independe de 20261202100000_rls_somente_usuarios_logados.sql (aqui nada é
+-- Independe de 20261203140000_rls_somente_usuarios_logados.sql (aqui nada é
 -- liberado ao anon).
 --
 -- Fluxo: o coletor (scripts/capal, máquina no Brasil) busca as contas em
