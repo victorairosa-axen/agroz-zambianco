@@ -1,9 +1,14 @@
 -- Coleta automática da CAPAL (cooperativa): contas por matrícula, histórico das
 -- coletas, documentos brutos, posições do dia e a ligação com o extrato.
 --
--- STATUS: escrita em 2026-12-02, NÃO APLICADA. Aplicar só com aprovação do Victor.
--- Depende de: nada além do esquema atual. Pode ser aplicada antes ou depois de
--- 20261202100000_rls_somente_usuarios_logados.sql (aqui nada é liberado ao anon).
+-- STATUS: JÁ APLICADA em nlohzfcaybxxtcdknevm em 2026-12-03 (aprovação do Victor),
+-- registrada como versão 20261203093901, nome capal_coleta. NÃO REAPLICAR: os
+-- `create trigger` e `create policy` abaixo não são idempotentes. Mudanças nestas
+-- tabelas vão em migration nova. O conteúdo aplicado é este arquivo sem este
+-- cabeçalho de comentários e sem o bloco DESFAZER (escrito em 2026-12-02, commit
+-- 361e919, como 20261202110000_capal_coleta.sql).
+-- Independe de 20261202100000_rls_somente_usuarios_logados.sql (aqui nada é
+-- liberado ao anon).
 --
 -- Fluxo: o coletor (scripts/capal, máquina no Brasil) busca as contas em
 -- /api/capal/coletor/contas e envia um lote por matrícula a /api/capal/sincronizar.
