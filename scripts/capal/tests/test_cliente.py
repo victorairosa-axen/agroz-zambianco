@@ -105,14 +105,13 @@ CONTAS_PAGAR = [
 
 
 def _contas_da_fatia(pedido: httpx.Request) -> httpx.Response:
-    """Como o servidor: só os títulos com vencimento na fatia pedida, mais a linha TOTAL."""
+    """Como o servidor: só os títulos com vencimento na fatia pedida, mais a linha TOTAL
+    (que vem também na fatia sem título, como no esqueleto de 02/12/2026)."""
     ler = lambda chave: datetime.strptime(pedido.url.params[chave], "%d/%m/%Y").date()  # noqa: E731
     de, ate = ler("dtVencInicio"), ler("dtVencFim")
     titulos = [
         t for t in CONTAS_PAGAR if t["numDoc"] and de <= datetime.strptime(t["dtVenc"], "%d/%m/%Y").date() <= ate
     ]
-    if not titulos:
-        return httpx.Response(200, json=[])
     total = {**VAZIO, "descrTipo": "TOTAL", "valPendente": sum(t["valPendente"] for t in titulos)}
     return httpx.Response(200, json=[*titulos, total])
 

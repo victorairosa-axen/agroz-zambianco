@@ -80,12 +80,16 @@ def _titulos(docs: list[DocumentoBruto]) -> dict[str, Any] | None:
     do_tipo = [d for d in docs if d.tipo == TipoDado.TITULOS_PAGAR]
     if not do_tipo:
         return None
-    # uma resposta por fatia de vencimentos; cada fatia traz o seu "TOTAL"
+    # uma resposta por fatia de vencimentos; cada fatia traz o seu "TOTAL", inclusive
+    # a vazia (visto no esqueleto de 02/12/2026). Fatia sem TOTAL é resposta fora do
+    # formato: vira erro do tipo, e nada de títulos é gravado nem baixado no app.
     fatias = [ler_contas_pagar(d.conteudo) for d in do_tipo]
+    sem_total = sum(1 for c in fatias if c.total_informado is None)
+    if sem_total:
+        raise ValueError(f"{sem_total} de {len(fatias)} resposta(s) sem a linha TOTAL")
     titulos = list({(t.documento, t.vencimento, t.valor): t for c in fatias for t in c.titulos}.values())
     totais = [c.total_informado for c in fatias if c.total_informado is not None]
-    # fatia sem título e sem linha TOTAL é uma fatia vazia, não uma soma que não fecha
-    confere = all(c.total_confere or (not c.titulos and c.total_informado is None) for c in fatias)
+    confere = all(c.total_confere for c in fatias)
     return {
         # janela de vencimentos consultada: título aberto da matrícula nessa janela
         # que sumiu da resposta foi baixado na CAPAL
@@ -93,6 +97,8 @@ def _titulos(docs: list[DocumentoBruto]) -> dict[str, Any] | None:
         "fim": max(d.fim for d in do_tipo).isoformat(),
         "total_informado": str(sum(totais, Decimal("0.00"))) if totais else None,
         "total_confere": confere,
+        "fatias": len(fatias),
+        "fatias_sem_total": sem_total,
         "titulos": [
             {
                 "documento": t.documento,
@@ -121,17 +127,18 @@ def montar_lote(
     documentos: list[DocumentoBruto],
     erro: str | None,
     erros_por_tipo: dict[str, str],
+    senha_recusada: bool = False,
 ) -> dict[str, Any]:
     """Lote pronto para envio. Leitor que falhar vira erro do tipo, não do lote."""
     erros = dict(erros_por_tipo)
     extrato = titulos = None
     try:
         extrato = _extrato(documentos)
-    except (ValueError, KeyError, TypeError) as e:
+    except (ValueError, KeyError, TypeError, AttributeError) as e:
         erros[str(TipoDado.EXTRATO)] = f"leitura do extrato: {e}"
     try:
         titulos = _titulos(documentos)
-    except (ValueError, KeyError, TypeError) as e:
+    except (ValueError, KeyError, TypeError, AttributeError) as e:
         erros[str(TipoDado.TITULOS_PAGAR)] = f"leitura das contas a pagar: {e}"
     if status == "concluida" and erros:
         status = "parcial"
@@ -146,6 +153,8 @@ def montar_lote(
             "tipos": [str(t) for t in tipos],
             "erro": erro,
             "erros_por_tipo": erros,
+            # o app pausa a conta: repetir a senha errada todo dia pode bloquear o acesso
+            "senha_recusada": senha_recusada,
         },
         "documentos": [_documento(d) for d in documentos],
         "extrato": extrato,

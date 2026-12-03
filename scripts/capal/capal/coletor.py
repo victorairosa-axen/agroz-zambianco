@@ -13,7 +13,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import Any
 
-from capal.cliente import ClienteCapal
+from capal.cliente import ClienteCapal, SenhaRecusada
 from capal.lote import montar_lote, resumo_sem_valores
 from capal.tipos import Credencial, DocumentoBruto, TipoDado
 
@@ -31,6 +31,7 @@ class ResultadoMatricula:
     erro: str | None = None
     erros_por_tipo: dict[str, str] = field(default_factory=dict)
     conferencia: str = ""
+    senha_recusada: bool = False
     resposta_app: dict[str, Any] | None = None
     erro_envio: str | None = None
     # só com guardar_documentos (diagnóstico --esqueleto): ficam na memória, não vão ao app
@@ -66,11 +67,23 @@ def coletar(
     agora: Callable[[], datetime] = _agora,
     guardar_documentos: bool = False,
     sonda: Sonda | None = None,
+    inicios: dict[str, date] | None = None,
 ) -> list[ResultadoMatricula]:
+    """``inicios`` antecipa o início de uma matrícula (ex.: desde a última coleta boa)."""
     if inicio > fim:
         raise ValueError("período inválido: início depois do fim")
     return [
-        _coletar_matricula(c, criar_cliente, tipos, inicio, fim, enviar, agora, guardar_documentos, sonda)
+        _coletar_matricula(
+            c,
+            criar_cliente,
+            tipos,
+            min(inicio, (inicios or {}).get(c.matricula, inicio)),
+            fim,
+            enviar,
+            agora,
+            guardar_documentos,
+            sonda,
+        )
         for c in credenciais
     ]
 
@@ -96,6 +109,7 @@ def _coletar_matricula(
         except Exception as erro:  # falha de login encerra só esta matrícula
             resultado.status = FALHA
             resultado.erro = descrever(erro, credencial)
+            resultado.senha_recusada = isinstance(erro, SenhaRecusada)
             logger.error("CAPAL %s: login falhou — %s", credencial.matricula, resultado.erro)
         else:
             for tipo in tipos:
@@ -130,6 +144,7 @@ def _coletar_matricula(
         documentos=documentos,
         erro=resultado.erro,
         erros_por_tipo=resultado.erros_por_tipo,
+        senha_recusada=resultado.senha_recusada,
     )
     resultado.status = lote["coleta"]["status"]
     resultado.erros_por_tipo = lote["coleta"]["erros_por_tipo"]

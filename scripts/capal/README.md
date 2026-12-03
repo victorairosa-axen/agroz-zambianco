@@ -54,6 +54,25 @@ Contas a pagar: a janela de vencimentos vai de 1 ano antes a 1 ano depois do
 fim do período, consultada em fatias de 30 dias (como o portal), cerca de 25
 consultas por matrícula.
 
+Cuidados da coleta (revisão de 2026-12-03):
+
+- **Janela da rotina:** sem `--inicio`, cada matrícula começa na última coleta
+  boa que o app registrou (menos 2 dias de folga, no máximo 400 dias), ou em
+  hoje − 35 dias se for mais antigo. PC desligado ou envio falho se recuperam
+  na execução seguinte.
+- **Senha recusada:** se a CAPAL recusa a senha (HTTP 401/403 no login), o app
+  pausa a conta e o coletor deixa de tentar ("✗ … pausada", código de saída 1).
+  A pausa sai quando a senha é digitada de novo em Ajustes ou o "Testar
+  acesso" passa. Login nunca é repetido na mesma execução.
+- **Falha passageira:** cada consulta tem uma pausa curta antes e uma nova
+  tentativa em erro de conexão, HTTP 429 ou 5xx.
+- **Contas a pagar:** toda resposta precisa trazer a linha `TOTAL` (a vazia
+  também traz). Sem ela, o tipo vira erro e o app não grava nem baixa títulos.
+- **`ERP_URL`** precisa ser `https://` (o token vai no cabeçalho).
+- **Sem `uv` no PATH** (caso da rotina): rode `uv sync --frozen` uma vez e chame
+  `.venv\Scripts\python.exe coletar_capal.py …` com caminhos completos, com o
+  mesmo usuário do Windows que rodou `gerar-chaves`.
+
 `ERP_URL` no ambiente substitui `--erp-url`. Para o teste de fumaça antes de
 haver contas no app, `CAPAL_CREDENCIAIS='{"<matrícula>": {"senha": "…"}}'`
 fornece a senha direto pelo ambiente (nunca salve isso em arquivo).

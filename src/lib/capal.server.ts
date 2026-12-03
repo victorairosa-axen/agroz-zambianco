@@ -10,8 +10,12 @@ import { segredosBatem } from "@/lib/auth/regras";
 import { aplicarRegras, type LinhaExtrato } from "@/lib/fluxo.server";
 import {
   TIPOS_POSICAO,
+  bloqueioDaBaixaPorAusencia,
+  coincidenciasComPlanilha,
   compararTitulos,
   contaIdDaMatricula,
+  contagemDeRecusas,
+  divergenciasExtrato,
   linhasExtrato,
   linhasPosicoes,
   linhasTitulos,
@@ -21,9 +25,11 @@ import {
   titulosBaixadosPorAusencia,
   titulosConferemComSaldos,
   type ContadorPosicoes,
+  type ExtratoGravado,
   type LinhaPosicaoCapal,
   type LoteCapal,
   type TipoPosicao,
+  type TituloDePlanilha,
   type TituloGravado,
 } from "@/lib/capal/lote";
 import { MATRICULA_VALIDA, idDaChave, validarConta, type EntradaConta } from "@/lib/capal/contas";
@@ -84,11 +90,22 @@ function erroDb(contexto: string, error: { message: string } | null): void {
 export async function contasParaColetor(sb: SupabaseClient) {
   const { data, error } = await sb
     .from("capal_contas")
-    .select("matricula, usuario, ativa, senha_cifrada, teste_solicitado_em")
+    .select("matricula, usuario, ativa, senha_cifrada, teste_solicitado_em, pausada_por_login_em")
     .not("senha_cifrada", "is", null)
     .order("matricula");
   erroDb("Contas CAPAL", error);
-  return { contas: data ?? [] };
+  // a rotina começa a janela na última coleta boa (PC desligado ou envio falho)
+  const { data: status, error: eStatus } = await sb
+    .from("vw_capal_status")
+    .select("matricula, ultima_boa_em");
+  erroDb("Situação das contas CAPAL", eStatus);
+  const boa = new Map((status ?? []).map((s) => [s.matricula as string, s.ultima_boa_em]));
+  return {
+    contas: (data ?? []).map((c) => ({
+      ...c,
+      ultima_boa_em: boa.get(c.matricula as string) ?? null,
+    })),
+  };
 }
 
 export async function registrarTeste(
@@ -105,6 +122,8 @@ export async function registrarTeste(
       ultimo_teste_ok: ok,
       ultimo_teste_erro: ok ? null : String(entrada.erro ?? "falhou").slice(0, 500),
       teste_solicitado_em: null,
+      // acesso conferido: a coleta volta a tentar a conta
+      ...(ok ? { recusas_login: 0, pausada_por_login_em: null } : {}),
     })
     .eq("matricula", matricula)
     .select("matricula");
@@ -163,18 +182,26 @@ async function gravarExtrato(
     return;
   }
   const linhas = linhasExtrato(lote, contaId);
-  const existentes = new Set<string>();
+  const gravados: ExtratoGravado[] = [];
   for (let i = 0; i < linhas.length; i += 200) {
     const { data, error } = await sb
       .from("extrato_lancamentos")
-      .select("ref_externa")
+      .select("ref_externa, data, tipo, valor")
       .in(
         "ref_externa",
         linhas.slice(i, i + 200).map((l) => l.ref_externa),
       );
     erroDb("Extrato existente", error);
-    for (const d of data ?? []) existentes.add(d.ref_externa as string);
+    gravados.push(...((data ?? []) as ExtratoGravado[]));
   }
+  const existentes = new Set(gravados.map((g) => g.ref_externa));
+  // mesma referência com outra data, tipo ou valor: a CAPAL pode ter renumerado a
+  // sequência; nada é sobrescrito e a coleta fica parcial para conferir
+  const divergentes = divergenciasExtrato(linhas, gravados);
+  if (divergentes.length)
+    r.erros.push(
+      `extrato: ${divergentes.length} lançamento(s) já gravado(s) chegaram diferentes da CAPAL (sequência renumerada?), não sobrescritos: ${divergentes.slice(0, 5).join(", ")}`,
+    );
   const novas = linhas.filter((l) => !existentes.has(l.ref_externa));
   if (novas.length) {
     const { data: regras, error } = await sb
@@ -222,13 +249,36 @@ async function gravarTitulos(sb: SupabaseClient, lote: LoteCapal, importacaoId: 
       ).error,
     );
 
-  // só baixa por ausência quando a consulta de títulos veio sem erro
+  // títulos que já vieram por planilha: só detecta (o que fazer é decisão do Victor)
+  const { data: dePlanilha, error: ePlanilha } = await sb
+    .from("titulos_financeiros")
+    .select("id, documento, data_vencimento, valor_titulo, matricula_origem")
+    .eq("tipo", "pagar")
+    .eq("matricula_origem", lote.matricula)
+    .not("chave", "like", "capal|%");
+  erroDb("Títulos de planilha", ePlanilha);
+  const pares = coincidenciasComPlanilha(linhas, (dePlanilha ?? []) as TituloDePlanilha[]);
+  if (pares.length)
+    r.avisos.push(
+      `${pares.length} título(s) da CAPAL coincidem com títulos de planilha (matrícula, documento, vencimento e valor): aparecem em dobro em Contas a pagar até a decisão de qual fica`,
+    );
+
+  // baixa por ausência só com resposta completa e conferida (achado 7 do ZamRev)
   let baixados = 0;
-  if (!lote.coleta.erros_por_tipo?.["titulos_pagar"]) {
-    const sumiram = titulosBaixadosPorAusencia(atuais, linhas, {
-      inicio: bloco.inicio,
-      fim: bloco.fim,
-    });
+  const sumiram = titulosBaixadosPorAusencia(atuais, linhas, {
+    inicio: bloco.inicio,
+    fim: bloco.fim,
+  });
+  const abertosNaJanela = titulosBaixadosPorAusencia(atuais, [], {
+    inicio: bloco.inicio,
+    fim: bloco.fim,
+  }).length;
+  const bloqueio = bloqueioDaBaixaPorAusencia(lote, abertosNaJanela, sumiram.length);
+  if (bloqueio && sumiram.length)
+    r.erros.push(
+      `baixa por ausência suspensa (${sumiram.length} título(s) saíram da lista): ${bloqueio}`,
+    );
+  if (!bloqueio) {
     const valorDe = new Map(atuais.map((a) => [a.chave, Number(a.valor_titulo ?? 0)]));
     const hoje = lote.periodo.fim;
     for (const chave of sumiram) {
@@ -316,6 +366,11 @@ async function gravarDocumentosEPosicoes(
         })
       ).error,
     );
+  const semData = contadores.get("romaneios")?.descartados ?? 0;
+  if (semData)
+    r.erros.push(
+      `romaneios: ${semData} sem data reconhecida não foram gravados (formato da consulta a confirmar)`,
+    );
   r.novos["posições"] = posicoes.length;
 }
 
@@ -328,7 +383,7 @@ export async function sincronizarCapal(sb: SupabaseClient, entrada: unknown) {
 
   const { data: conta, error: eConta } = await sb
     .from("capal_contas")
-    .select("matricula, conta_id")
+    .select("matricula, conta_id, recusas_login")
     .eq("matricula", lote.matricula)
     .maybeSingle();
   erroDb("Conta CAPAL", eConta);
@@ -424,6 +479,28 @@ export async function sincronizarCapal(sb: SupabaseClient, entrada: unknown) {
       .eq("id", impId);
   }
 
+  // senha recusada pausa a conta; login que passou zera a contagem
+  const recusas = contagemDeRecusas(Number(conta.recusas_login ?? 0), lote);
+  if (recusas)
+    await tentar("pausa por senha recusada", async () =>
+      erroDb(
+        "Pausa por senha recusada",
+        (
+          await sb
+            .from("capal_contas")
+            .update({
+              recusas_login: recusas.recusas_login,
+              ...(recusas.pausar ? { pausada_por_login_em: new Date().toISOString() } : {}),
+            })
+            .eq("matricula", lote.matricula)
+        ).error,
+      ),
+    );
+  if (recusas?.pausar)
+    r.avisos.push(
+      "a CAPAL recusou a senha: conta pausada até a senha ser digitada de novo em Ajustes ou o Testar acesso passar",
+    );
+
   const status = statusFinal(lote.coleta.status, r.erros.length);
   if (coletaId) {
     await sb
@@ -436,6 +513,7 @@ export async function sincronizarCapal(sb: SupabaseClient, entrada: unknown) {
           novos: r.novos,
           atualizados: r.atualizados,
           repetidos: r.repetidos,
+          avisos: r.avisos,
           // o que o leitor conferiu perto da fonte (selos "saldo confere" e "total confere")
           conferencia: {
             extrato: lote.extrato ? lote.extrato.saldo_confere : null,
@@ -456,6 +534,7 @@ export async function sincronizarCapal(sb: SupabaseClient, entrada: unknown) {
     novos: r.novos,
     atualizados: r.atualizados,
     repetidos: r.repetidos,
+    avisos: r.avisos,
     erros: r.erros,
   };
 }

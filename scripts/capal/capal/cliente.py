@@ -12,6 +12,7 @@ em nenhuma consulta — o servidor a deduz do token.
 
 import json
 import os
+import time
 from datetime import date, datetime, timedelta
 from typing import Any, Protocol
 
@@ -41,6 +42,14 @@ FATIA_VENCIMENTOS = timedelta(days=30)
 # Compras vêm paginadas, das mais recentes para as mais antigas.
 MAXIMO_PAGINAS_COMPRAS = 60
 
+# São cerca de 36 consultas por matrícula: uma pausa curta entre elas, e uma nova
+# tentativa em falha passageira (conexão, HTTP 429 ou 5xx). Login nunca é repetido.
+PAUSA_ENTRE_CONSULTAS = 0.3
+ESPERA_NOVA_TENTATIVA = 3.0
+STATUS_PASSAGEIRO = {429, 500, 502, 503, 504}
+
+_dormir = time.sleep  # trocado nos testes
+
 
 class ErroCapal(Exception):  # noqa: N818
     """Falha ao falar com o sistema da CAPAL."""
@@ -48,6 +57,11 @@ class ErroCapal(Exception):  # noqa: N818
 
 class FalhaAutenticacao(ErroCapal):  # noqa: N818
     """Matrícula ou senha recusadas, ou sessão expirada."""
+
+
+class SenhaRecusada(FalhaAutenticacao):  # noqa: N818
+    """O login respondeu 401/403: usuário ou senha recusados. Repetir todo dia pode
+    bloquear o acesso do cooperado, então a conta é pausada até a senha ser trocada."""
 
 
 class ClienteCapal(Protocol):
@@ -107,7 +121,7 @@ class ClienteKugel:
         corpo = {"codUsuario": credencial.usuario, "senha": credencial.senha}
         resposta = self._enviar("POST", "/login/", json=corpo)
         if resposta.status_code in (401, 403):
-            raise FalhaAutenticacao(f"matrícula {credencial.matricula}: usuário ou senha recusados pela CAPAL")
+            raise SenhaRecusada(f"matrícula {credencial.matricula}: usuário ou senha recusados pela CAPAL")
         if resposta.status_code != 200:
             raise ErroCapal(f"/login/: HTTP {resposta.status_code}")
         try:
@@ -197,10 +211,22 @@ class ClienteKugel:
             # A mensagem não inclui a exceção original: ela pode trazer a URL com parâmetros.
             raise ErroCapal(f"{caminho}: falha de conexão ({type(erro).__name__})") from None
 
+    def _pedir_com_nova_tentativa(self, caminho: str) -> httpx.Response:
+        """GET com pausa antes e uma nova tentativa em falha passageira."""
+        _dormir(PAUSA_ENTRE_CONSULTAS)
+        try:
+            resposta = self._enviar("GET", caminho)
+        except ErroCapal:
+            resposta = None
+        if resposta is not None and resposta.status_code not in STATUS_PASSAGEIRO:
+            return resposta
+        _dormir(ESPERA_NOVA_TENTATIVA)
+        return self._enviar("GET", caminho)
+
     def _consultar(
         self, tipo: TipoDado, caminho: str, inicio: date, fim: date, parametros: dict[str, str] | None
     ) -> DocumentoBruto:
-        resposta = self._enviar("GET", caminho + _consulta(parametros))
+        resposta = self._pedir_com_nova_tentativa(caminho + _consulta(parametros))
         if resposta.status_code in (401, 403):
             raise FalhaAutenticacao(f"{caminho}: sessão recusada (HTTP {resposta.status_code})")
         if resposta.status_code != 200:

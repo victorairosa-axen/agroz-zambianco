@@ -42,6 +42,9 @@ from capal.credenciais import VARIAVEL, carregar_credenciais  # noqa: E402
 from capal.tipos import TipoDado  # noqa: E402
 
 JANELA_PADRAO_DIAS = 35
+# PC desligado ou envio falho: a janela volta até a última coleta boa da matrícula
+# (com 2 dias de folga), no máximo este tanto de dias.
+RECUPERACAO_MAXIMA_DIAS = 400
 SAIDA_OK, SAIDA_FALHA, SAIDA_CONFIG = 0, 1, 2
 
 
@@ -66,6 +69,11 @@ def _sonda_titulos(cliente: object, inicio: date, fim: date) -> list:
     return [sondar(inicio, fim)] if sondar else []
 
 
+def _inicios_desde_a_ultima_boa(contas: list, hoje: date) -> dict[str, date]:
+    limite = hoje - timedelta(days=RECUPERACAO_MAXIMA_DIAS)
+    return {c.matricula: max(limite, c.ultima_boa_em - timedelta(days=2)) for c in contas if c.ultima_boa_em}
+
+
 def cmd_coletar(args: argparse.Namespace) -> int:
     if args.esqueleto and not args.sem_enviar:
         print("--esqueleto é diagnóstico: nada será enviado ao app (o mesmo que --sem-enviar).")
@@ -75,6 +83,7 @@ def cmd_coletar(args: argparse.Namespace) -> int:
     fim = args.fim or hoje
     app = None
     erros_conta: dict[str, str] = {}
+    inicios: dict[str, date] = {}
     try:
         tipos = [TipoDado(t) for t in args.tipos] if args.tipos else list(TipoDado)
         if os.environ.get(VARIAVEL, "").strip():
@@ -83,6 +92,8 @@ def cmd_coletar(args: argparse.Namespace) -> int:
             app = _app(args)
             contas = [c for c in app.contas() if c.ativa]
             credenciais, erros_conta = credenciais_das_contas(contas, cofre.chave_privada_local(), args.matriculas)
+            if not args.inicio:
+                inicios = _inicios_desde_a_ultima_boa(contas, hoje)
         if not args.sem_enviar and app is None:
             app = _app(args)
     except (ValueError, ErroApp, cofre.CofreIndisponivel) as erro:
@@ -96,8 +107,8 @@ def cmd_coletar(args: argparse.Namespace) -> int:
         return SAIDA_CONFIG
 
     enviar = None if args.sem_enviar or args.esqueleto else app.enviar_lote  # type: ignore[union-attr]
-    # o diagnóstico só acrescenta parâmetros quando pedido: a rotina diária segue igual
-    diagnostico = (
+    # só acrescenta parâmetros quando há o que passar: a rotina diária segue igual
+    extras = (
         {
             "guardar_documentos": True,
             "sonda": _sonda_titulos if TipoDado.TITULOS_PAGAR in tipos else None,
@@ -105,7 +116,9 @@ def cmd_coletar(args: argparse.Namespace) -> int:
         if args.esqueleto
         else {}
     )
-    resultados = coletar(credenciais, ClienteKugel, tipos, inicio, fim, enviar=enviar, **diagnostico)
+    if inicios:
+        extras["inicios"] = inicios
+    resultados = coletar(credenciais, ClienteKugel, tipos, inicio, fim, enviar=enviar, **extras)
     for r in resultados:
         marca = "✓" if r.ok else "✗"
         detalhe = r.erro or r.erro_envio or "; ".join(f"{t}: {e}" for t, e in r.erros_por_tipo.items())
@@ -133,7 +146,7 @@ def cmd_testar_pendentes(args: argparse.Namespace) -> int:
     if not contas:
         print("nenhum teste pendente")
         return SAIDA_OK
-    credenciais, erros = credenciais_das_contas(contas, privada)
+    credenciais, erros = credenciais_das_contas(contas, privada, pular_pausadas=False)
     falhou = False
     for matricula, erro in erros.items():
         app.registrar_teste(matricula, False, erro)

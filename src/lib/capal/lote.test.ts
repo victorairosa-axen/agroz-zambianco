@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   aPagarDosSaldos,
+  bloqueioDaBaixaPorAusencia,
+  coincidenciasComPlanilha,
   compararTitulos,
+  contagemDeRecusas,
+  divergenciasExtrato,
+  documentoComparavel,
   hashItem,
   itensDaResposta,
   linhasExtrato,
@@ -535,5 +540,145 @@ describe("statusFinal", () => {
     expect(statusFinal("concluida", 1)).toBe("parcial");
     expect(statusFinal("concluida", 0)).toBe("concluida");
     expect(statusFinal("falha", 0)).toBe("falha");
+  });
+});
+
+// Correções da revisão do ZamRev (2026-12-03); valores de exemplo.
+describe("baixa por ausência só com resposta completa", () => {
+  const SALDOS_ZERADOS = { data: "01/12/2026", valorVencidoTotal: 0, valorAVencerTotal: 0 };
+  const loteTitulos = (
+    extra: Partial<NonNullable<LoteCapal["titulos_pagar"]>>,
+    saldos?: unknown,
+    erros: Record<string, string> = {},
+  ): LoteCapal => {
+    const base = lote();
+    return {
+      ...base,
+      coleta: { ...base.coleta, erros_por_tipo: erros },
+      documentos: saldos
+        ? [
+            {
+              tipo: "saldos",
+              inicio: "2026-12-01",
+              fim: "2026-12-01",
+              hash: "ef".repeat(32),
+              content_type: "application/json",
+              conteudo_json: saldos,
+            },
+          ]
+        : [],
+      titulos_pagar: {
+        inicio: "2025-12-01",
+        fim: "2027-12-01",
+        total_informado: "0.00",
+        total_confere: true,
+        fatias: 25,
+        fatias_sem_total: 0,
+        titulos: [],
+        ...extra,
+      },
+    };
+  };
+
+  it("resposta sem a linha TOTAL não baixa nada", () => {
+    expect(bloqueioDaBaixaPorAusencia(loteTitulos({ total_informado: null }), 3, 1)).toMatch(
+      /TOTAL/,
+    );
+    expect(bloqueioDaBaixaPorAusencia(loteTitulos({ fatias_sem_total: 2 }), 3, 1)).toMatch(
+      /2 fatia/,
+    );
+  });
+  it("erro na consulta ou total que não fecha não baixa", () => {
+    expect(
+      bloqueioDaBaixaPorAusencia(loteTitulos({}, undefined, { titulos_pagar: "x" }), 3, 1),
+    ).not.toBeNull();
+    expect(bloqueioDaBaixaPorAusencia(loteTitulos({ total_confere: false }), 3, 1)).not.toBeNull();
+  });
+  it("todos somem de uma vez sem posição de saldos: não baixa", () => {
+    expect(bloqueioDaBaixaPorAusencia(loteTitulos({}), 3, 3)).toMatch(/todos/);
+    expect(bloqueioDaBaixaPorAusencia(loteTitulos({}), 3, 1)).toBeNull();
+  });
+  it("todos somem e a posição de saldos confirma zero a pagar: baixa", () => {
+    expect(bloqueioDaBaixaPorAusencia(loteTitulos({}, SALDOS_ZERADOS), 3, 3)).toBeNull();
+  });
+  it("posição de saldos com a pagar e nenhum título lido: não baixa", () => {
+    expect(bloqueioDaBaixaPorAusencia(loteTitulos({}, SALDOS), 3, 3)).toMatch(/saldos/);
+  });
+});
+
+describe("extrato: mesma referência com conteúdo diferente", () => {
+  it("aponta a referência que mudou de valor, tipo ou data", () => {
+    const linhas = linhasExtrato(lote(), "capal-1234");
+    const [a, b] = linhas;
+    const gravados = [
+      { ref_externa: a!.ref_externa, data: a!.data, tipo: a!.tipo, valor: String(a!.valor) },
+      { ref_externa: b!.ref_externa, data: b!.data, tipo: b!.tipo, valor: b!.valor + 1 },
+    ];
+    expect(divergenciasExtrato(linhas, gravados)).toEqual([b!.ref_externa]);
+    expect(divergenciasExtrato(linhas, [])).toEqual([]);
+  });
+});
+
+describe("títulos em dobro com a planilha", () => {
+  it("casa por matrícula, documento comparável, vencimento e valor, um para um", () => {
+    const capal = linhasTitulos(lote());
+    const t = capal[0]!;
+    const planilha = [
+      {
+        id: "p1",
+        documento: `00${t.documento}`,
+        data_vencimento: t.data_vencimento,
+        valor_titulo: String(t.valor_titulo),
+        matricula_origem: "1234",
+      },
+      {
+        id: "p2",
+        documento: t.documento,
+        data_vencimento: t.data_vencimento,
+        valor_titulo: t.valor_titulo + 1,
+        matricula_origem: "1234",
+      },
+      {
+        id: "p3",
+        documento: t.documento,
+        data_vencimento: t.data_vencimento,
+        valor_titulo: t.valor_titulo,
+        matricula_origem: "9999",
+      },
+    ];
+    expect(coincidenciasComPlanilha(capal, planilha)).toEqual([
+      { chave: t.chave, planilha_id: "p1" },
+    ]);
+    expect(documentoComparavel(" 000123/a ")).toBe("123A");
+  });
+});
+
+describe("romaneio sem data reconhecida", () => {
+  it("não é gravado e é contado", () => {
+    const contador = novoContadorPosicoes();
+    const linhas = linhasPosicoes(
+      "1234",
+      "romaneios",
+      [
+        { nrRomaneio: 1, dtRomaneio: "15/11/2026", pesoLiquido: 10 },
+        { nrRomaneio: 2, quando: "ontem", pesoLiquido: 20 },
+      ],
+      "2026-12-02",
+      contador,
+    );
+    expect(linhas.map((l) => l.numero)).toEqual(["1"]);
+    expect(contador.descartados).toBe(1);
+  });
+});
+
+describe("senha recusada pausa a conta", () => {
+  it("a primeira recusa já pausa; login que passa zera a contagem", () => {
+    const base = lote();
+    const recusado = { ...base, documentos: [], coleta: { ...base.coleta, senha_recusada: true } };
+    expect(contagemDeRecusas(0, recusado)).toEqual({ recusas_login: 1, pausar: true });
+    expect(contagemDeRecusas(2, base)).toEqual({ recusas_login: 0, pausar: false });
+    expect(contagemDeRecusas(0, base)).toBeNull();
+    // falha de rede no login: sem documento e sem recusa, nada muda
+    expect(contagemDeRecusas(1, { ...base, documentos: [] })).toBeNull();
   });
 });

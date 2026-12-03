@@ -72,6 +72,9 @@ def test_gravar_faz_um_arquivo_por_tipo_e_um_para_a_sonda(tmp_path):
     assert all(v not in tudo for v in VALORES_QUE_NAO_PODEM_VAZAR)
 
 
+TOTAL_ZERO = [{"numDoc": None, "descrTipo": "TOTAL", "valPendente": 0.0}]
+
+
 def _titulo(doc, venc, pendente):
     return {
         "numDoc": doc,
@@ -88,7 +91,7 @@ def test_lote_junta_as_fatias_de_contas_a_pagar():
     fatia2 = [_titulo("B2", "10/01/2027", 5.5), {"numDoc": None, "descrTipo": "TOTAL", "valPendente": 5.5}]
     docs = [
         _doc(TipoDado.TITULOS_PAGAR, fatia1, date(2026, 12, 1), date(2026, 12, 30)),
-        _doc(TipoDado.TITULOS_PAGAR, [], date(2026, 12, 31), date(2027, 1, 29)),  # fatia vazia
+        _doc(TipoDado.TITULOS_PAGAR, TOTAL_ZERO, date(2026, 12, 31), date(2027, 1, 29)),  # fatia vazia
         _doc(TipoDado.TITULOS_PAGAR, fatia2, date(2027, 1, 30), date(2027, 2, 28)),
     ]
     # o mesmo título repetido em duas respostas entra uma vez só
@@ -109,7 +112,22 @@ def test_lote_junta_as_fatias_de_contas_a_pagar():
     assert [x["documento"] for x in t["titulos"]] == ["A1", "B2"]
     assert (t["inicio"], t["fim"]) == ("2026-12-01", "2027-02-28")
     assert t["total_confere"] is True
+    assert (t["fatias"], t["fatias_sem_total"]) == (4, 0)
     assert lote["coleta"]["status"] == CONCLUIDA
+
+
+def test_fatia_sem_linha_total_vira_erro_e_nao_manda_titulos():
+    # resposta 200 vazia ou fora do formato não pode quitar títulos no app
+    docs = [_doc(TipoDado.TITULOS_PAGAR, TOTAL_ZERO), _doc(TipoDado.TITULOS_PAGAR, [])]
+    lote = _lote(docs)
+    assert lote["titulos_pagar"] is None
+    assert "1 de 2 resposta(s) sem a linha TOTAL" in lote["coleta"]["erros_por_tipo"]["titulos_pagar"]
+    assert lote["coleta"]["status"] == "parcial"
+
+
+def test_resposta_em_formato_inesperado_vira_erro_do_tipo():
+    lote = _lote([_doc(TipoDado.TITULOS_PAGAR, "texto solto")])
+    assert "titulos_pagar" in lote["coleta"]["erros_por_tipo"]
 
 
 def _lote(docs, erros=None):

@@ -11,7 +11,9 @@ Rotas, todas com o cabeçalho ``x-capal-token`` (secret ``CAPAL_SYNC_TOKEN``):
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any
+from urllib.parse import urlparse
 
 import httpx
 
@@ -30,12 +32,20 @@ class ContaApp:
     ativa: bool
     teste_solicitado: bool
     senha_cifrada: str | None = field(default=None, repr=False)
+    # a CAPAL recusou a senha: o coletor não tenta de novo até trocar a senha ou o Testar passar
+    pausada_por_login_em: str | None = None
+    # dia da última coleta concluída ou parcial (a janela da rotina começa nele)
+    ultima_boa_em: date | None = None
 
 
 class ClienteApp:
     def __init__(self, url: str, token: str, timeout: float = 120.0, transport: httpx.BaseTransport | None = None):
         if not url:
             raise ErroApp("endereço do app não configurado (ERP_URL)")
+        partes = urlparse(url)
+        local = partes.hostname in ("localhost", "127.0.0.1")
+        if partes.scheme != "https" and not (local and partes.scheme == "http"):
+            raise ErroApp("ERP_URL precisa começar com https:// (o token vai no cabeçalho)")
         if not token:
             raise ErroApp("token do coletor não configurado (CAPAL_SYNC_TOKEN)")
         self._http = httpx.Client(
@@ -67,6 +77,8 @@ class ClienteApp:
                 ativa=bool(c.get("ativa")),
                 teste_solicitado=bool(c.get("teste_solicitado_em")),
                 senha_cifrada=c.get("senha_cifrada"),
+                pausada_por_login_em=c.get("pausada_por_login_em"),
+                ultima_boa_em=_dia(c.get("ultima_boa_em")),
             )
             for c in dados.get("contas", [])
         ]
@@ -81,12 +93,33 @@ class ClienteApp:
         self._http.close()
 
 
-def credenciais_das_contas(contas: list[ContaApp], privada: Any, matriculas: list[str] | None = None):
-    """Abre as senhas das contas pedidas. Devolve (credenciais, erros por matrícula)."""
+def _dia(valor: Any) -> date | None:
+    try:
+        return date.fromisoformat(str(valor)[:10]) if valor else None
+    except ValueError:
+        return None
+
+
+def credenciais_das_contas(
+    contas: list[ContaApp],
+    privada: Any,
+    matriculas: list[str] | None = None,
+    pular_pausadas: bool = True,
+):
+    """Abre as senhas das contas pedidas. Devolve (credenciais, erros por matrícula).
+
+    Conta pausada por senha recusada fica de fora da coleta (vira erro, a rotina avisa);
+    o "Testar acesso" usa ``pular_pausadas=False``, porque é pedido explícito."""
     credenciais: list[Credencial] = []
     erros: dict[str, str] = {}
     for conta in contas:
         if matriculas and conta.matricula not in matriculas:
+            continue
+        if pular_pausadas and conta.pausada_por_login_em:
+            erros[conta.matricula] = (
+                f"pausada: a CAPAL recusou a senha em {conta.pausada_por_login_em[:10]}; "
+                "digite a senha de novo em Ajustes › Contas CAPAL ou use Testar acesso"
+            )
             continue
         if not conta.senha_cifrada:
             erros[conta.matricula] = "sem senha cadastrada em Ajustes › Contas CAPAL"

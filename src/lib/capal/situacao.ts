@@ -2,6 +2,7 @@
 
 export type Situacao =
   | "pausada"
+  | "senha_recusada"
   | "sem_senha"
   | "sem_coleta"
   | "coletando"
@@ -18,6 +19,8 @@ export interface StatusMatricula {
   ultima_iniciada_em: string | null;
   ultima_concluida_em: string | null;
   ultima_boa_em: string | null;
+  /** a coleta pausou a conta porque a CAPAL recusou a senha */
+  pausada_por_login_em?: string | null;
 }
 
 const HORA = 3600_000;
@@ -28,6 +31,7 @@ export const LIMITE_COLETANDO_MIN = 15;
 
 export function situacaoDaMatricula(s: StatusMatricula, agora: Date = new Date()): Situacao {
   if (!s.ativa) return "pausada";
+  if (s.pausada_por_login_em) return "senha_recusada";
   if (!s.tem_senha) return "sem_senha";
   if (!s.ultima_status) return "sem_coleta";
   const t = agora.getTime();
@@ -45,6 +49,7 @@ export function situacaoDaMatricula(s: StatusMatricula, agora: Date = new Date()
 
 export const ROTULO_SITUACAO: Record<Situacao, { rotulo: string; classe: string }> = {
   pausada: { rotulo: "Pausada", classe: "text-muted-foreground bg-muted" },
+  senha_recusada: { rotulo: "Senha recusada", classe: "text-destructive bg-destructive/10" },
   sem_senha: { rotulo: "Sem senha", classe: "text-agro-amber bg-agro-amber/10" },
   sem_coleta: { rotulo: "Ainda não coletado", classe: "text-muted-foreground bg-muted" },
   coletando: { rotulo: "Coletando", classe: "text-agro-blue bg-agro-blue/10" },

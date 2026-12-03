@@ -69,6 +69,8 @@ export interface LoteCapal {
     tipos: string[];
     erro?: string | null;
     erros_por_tipo?: Record<string, string>;
+    /** o login respondeu "usuário ou senha recusados" (coletor >= 2026-12-03) */
+    senha_recusada?: boolean;
   };
   documentos: DocumentoLote[];
   extrato: {
@@ -84,6 +86,9 @@ export interface LoteCapal {
     fim: string;
     total_informado: string | null;
     total_confere: boolean | null;
+    /** respostas (fatias) consultadas e quantas vieram sem a linha TOTAL (coletor >= 2026-12-03) */
+    fatias?: number;
+    fatias_sem_total?: number;
     titulos: TituloLote[];
   } | null;
 }
@@ -212,6 +217,32 @@ export function linhasExtrato(lote: LoteCapal, contaId: string): LinhaExtratoCap
   return linhas;
 }
 
+/** Lançamento já gravado com a mesma referência, como está no banco. */
+export interface ExtratoGravado {
+  ref_externa: string;
+  data: string;
+  tipo: string;
+  valor: number | string;
+}
+
+/** Referências que já existem mas chegaram com outra data, tipo ou valor: sinal de que
+ *  a CAPAL renumerou a sequência. Não se sobrescreve; vira erro da coleta para conferir. */
+export function divergenciasExtrato(
+  linhas: LinhaExtratoCapal[],
+  gravados: ExtratoGravado[],
+): string[] {
+  const porRef = new Map(gravados.map((g) => [g.ref_externa, g]));
+  return linhas
+    .filter((l) => {
+      const g = porRef.get(l.ref_externa);
+      return (
+        !!g &&
+        (g.data !== l.data || g.tipo !== l.tipo || Math.abs(Number(g.valor) - l.valor) > 0.005)
+      );
+    })
+    .map((l) => l.ref_externa);
+}
+
 // ---------- títulos ----------
 
 export interface LinhaTituloCapal {
@@ -306,6 +337,78 @@ export function titulosBaixadosPorAusencia(
     .filter((g) => (g.situacao === "pendente" || g.situacao === "parcial") && !vieram.has(g.chave))
     .filter((g) => g.data_vencimento >= janela.inicio && g.data_vencimento <= janela.fim)
     .map((g) => g.chave);
+}
+
+/**
+ * Motivo para NÃO fazer a baixa por ausência nesta coleta, ou null quando pode.
+ * Uma resposta 200 vazia ou fora do formato não pode quitar títulos:
+ * - a consulta precisa ter vindo sem erro, com a linha TOTAL em todas as fatias e
+ *   com a soma fechando com o TOTAL;
+ * - se a posição de saldos diz outro "a pagar", não baixa;
+ * - se somem todos os títulos em aberto de uma vez e não há posição de saldos para
+ *   confirmar, não baixa.
+ */
+export function bloqueioDaBaixaPorAusencia(
+  lote: LoteCapal,
+  abertosNaJanela: number,
+  sumiram: number,
+): string | null {
+  const b = lote.titulos_pagar;
+  if (!b) return "sem consulta de contas a pagar";
+  if (lote.coleta.erros_por_tipo?.["titulos_pagar"])
+    return "a consulta de contas a pagar teve erro";
+  if (b.total_informado === null) return "a resposta veio sem a linha TOTAL";
+  if ((b.fatias_sem_total ?? 0) > 0) return `${b.fatias_sem_total} fatia(s) sem a linha TOTAL`;
+  if (b.total_confere !== true) return "a soma dos títulos não fecha com o TOTAL da CAPAL";
+  const saldos = titulosConferemComSaldos(lote);
+  if (saldos === false) return "os títulos lidos não batem com o a pagar da posição de saldos";
+  if (saldos === null && sumiram > 0 && sumiram >= abertosNaJanela)
+    return "todos os títulos em aberto sumiram de uma vez, sem posição de saldos para confirmar";
+  return null;
+}
+
+/** Título que já está no Financeiro por planilha (chave sem o prefixo capal|). */
+export interface TituloDePlanilha {
+  id: string;
+  documento: string | null;
+  data_vencimento: string;
+  valor_titulo: number | string;
+  matricula_origem: string | null;
+}
+
+/** Documento comparável: só letras e dígitos, sem zeros à esquerda, em maiúsculas. */
+export const documentoComparavel = (s: unknown) =>
+  String(s ?? "")
+    .toUpperCase()
+    .replace(/[^0-9A-Z]/g, "")
+    .replace(/^0+(?=.)/, "");
+
+/**
+ * Proposta de regra para títulos em dobro com a planilha (achado 8 do ZamRev):
+ * é o mesmo título quando coincidem matrícula de origem, documento (comparável),
+ * vencimento e valor (centavo). Devolve os pares (chave CAPAL → id da planilha).
+ * Só detecta; o que fazer com o par é decisão do Victor.
+ */
+export function coincidenciasComPlanilha(
+  capal: LinhaTituloCapal[],
+  planilha: TituloDePlanilha[],
+): { chave: string; planilha_id: string }[] {
+  const chaveDe = (m: unknown, doc: unknown, venc: string, valor: number | string) =>
+    [String(m ?? ""), documentoComparavel(doc), venc, Number(valor).toFixed(2)].join("|");
+  const livres = new Map<string, string[]>();
+  for (const p of planilha) {
+    const k = chaveDe(p.matricula_origem, p.documento, p.data_vencimento, p.valor_titulo);
+    livres.set(k, [...(livres.get(k) ?? []), p.id]);
+  }
+  const pares: { chave: string; planilha_id: string }[] = [];
+  for (const t of capal) {
+    const ids = livres.get(
+      chaveDe(t.matricula_origem, t.documento, t.data_vencimento, t.valor_titulo),
+    );
+    const id = ids?.shift();
+    if (id) pares.push({ chave: t.chave, planilha_id: id });
+  }
+  return pares;
 }
 
 // ---------- posições (saldos, grãos, vendas futuras, romaneios, compras) ----------
@@ -419,8 +522,14 @@ const P_DATA = /^(data|dt)(romaneio|emissao|entrada|movimento|compra|venda|entre
 export interface ContadorPosicoes {
   usados: Map<string, number>;
   ordem: number;
+  /** itens descartados por tipo (ex.: romaneio sem data reconhecida) */
+  descartados: number;
 }
-export const novoContadorPosicoes = (): ContadorPosicoes => ({ usados: new Map(), ordem: 0 });
+export const novoContadorPosicoes = (): ContadorPosicoes => ({
+  usados: new Map(),
+  ordem: 0,
+  descartados: 0,
+});
 
 type CamposPosicao = Omit<LinhaPosicaoCapal, "matricula" | "tipo" | "chave" | "ordem">;
 
@@ -456,19 +565,30 @@ function posicoesGenericas(
   extras: Objeto = {},
 ): LinhaPosicaoCapal[] {
   const comData = tipo === "romaneios" || tipo === "compras";
-  return itens.map((item) => {
+  const linhas: LinhaPosicaoCapal[] = [];
+  for (const item of itens) {
     const num = texto(campo(item, P_NUMERO));
-    return montarLinha(matricula, tipo, contador, prefixo + (num ?? hashItem(item)), {
-      data_referencia: (comData && data(campo(item, P_DATA))) || diaDaColeta,
-      numero: num,
-      produto: texto(campo(item, P_PRODUTO)),
-      safra: texto(campo(item, P_SAFRA)),
-      quantidade: numero(campo(item, P_QUANTIDADE)),
-      unidade: texto(campo(item, P_UNIDADE)),
-      valor: numero(campo(item, P_VALOR)),
-      dados: { ...item, ...extras },
-    });
-  });
+    const dataDoItem = comData ? data(campo(item, P_DATA)) : null;
+    // romaneio sem data reconhecida não é gravado: com a data da coleta na chave,
+    // a mesma entrega seria gravada de novo todo dia (achado 10 do ZamRev)
+    if (tipo === "romaneios" && !dataDoItem) {
+      contador.descartados++;
+      continue;
+    }
+    linhas.push(
+      montarLinha(matricula, tipo, contador, prefixo + (num ?? hashItem(item)), {
+        data_referencia: dataDoItem || diaDaColeta,
+        numero: num,
+        produto: texto(campo(item, P_PRODUTO)),
+        safra: texto(campo(item, P_SAFRA)),
+        quantidade: numero(campo(item, P_QUANTIDADE)),
+        unidade: texto(campo(item, P_UNIDADE)),
+        valor: numero(campo(item, P_VALOR)),
+        dados: { ...item, ...extras },
+      }),
+    );
+  }
+  return linhas;
 }
 
 // Saldos e limites (PW0007/saldos_nova, formato visto em 02/12/2026): um objeto
@@ -642,6 +762,24 @@ export function titulosConferemComSaldos(lote: LoteCapal): boolean | null {
     lote.titulos_pagar.titulos.reduce((s, t) => s + (decimal(t.pendente) ?? 0), 0),
   );
   return Math.abs(pendente - informado) < 0.005;
+}
+
+/** Recusas de senha seguidas que pausam a conta. Uma basta: repetir a senha errada
+ *  todo dia pode bloquear o acesso do cooperado na CAPAL (achado 13 do ZamRev). */
+export const LIMITE_RECUSAS_LOGIN = 1;
+
+/** O que gravar na conta depois do lote: null quando nada muda. */
+export function contagemDeRecusas(
+  recusasAntes: number,
+  lote: LoteCapal,
+): { recusas_login: number; pausar: boolean } | null {
+  if (lote.coleta.senha_recusada) {
+    const recusas = recusasAntes + 1;
+    return { recusas_login: recusas, pausar: recusas >= LIMITE_RECUSAS_LOGIN };
+  }
+  // login passou (veio documento): zera a contagem
+  if (recusasAntes > 0 && lote.documentos.length) return { recusas_login: 0, pausar: false };
+  return null;
 }
 
 /** Situação final: falha de gravação rebaixa a coleta para parcial. */

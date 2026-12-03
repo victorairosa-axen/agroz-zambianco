@@ -88,6 +88,8 @@ describe("situacaoDaMatricula", () => {
   it("cobre os estados da tela", () => {
     expect(s({})).toBe("em_dia");
     expect(s({ ativa: false })).toBe("pausada");
+    expect(s({ pausada_por_login_em: "2026-12-02T06:00:00Z" })).toBe("senha_recusada");
+    expect(s({ ativa: false, pausada_por_login_em: "2026-12-02T06:00:00Z" })).toBe("pausada");
     expect(s({ tem_senha: false })).toBe("sem_senha");
     expect(s({ ultima_status: null })).toBe("sem_coleta");
     expect(s({ ultima_status: "em_andamento", ultima_iniciada_em: "2026-12-02T11:50:00Z" })).toBe(
