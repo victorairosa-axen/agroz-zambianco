@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { getSupabase, getSupabaseAdmin, json, handle, ok, body, ApiError } from "@/lib/db.server";
 import { exigirPapel, exigirUsuario } from "@/lib/auth.server";
+import { mudancaPermitida, tiraAdmin } from "@/lib/auth/perfis";
 
 interface UsuarioUpdate {
   nome?: string;
@@ -22,16 +23,35 @@ export const Route = createFileRoute("/api/usuarios/$id")({
       PATCH: ({ params, request }) =>
         handle(async () => {
           const data = await body<UsuarioUpdate>(request);
-          const { senha, ...perfil } = data;
-          // admin altera qualquer usuário; os demais só o próprio nome e a própria senha
+          const { senha, ...dados } = data;
+          // admin altera nome, papel e acesso de qualquer usuário; os demais só o
+          // próprio nome e a própria senha; nenhuma outra coluna (src/lib/auth/perfis.ts)
           const quem = await exigirUsuario(request);
-          if (quem.papel !== "admin") {
-            if (quem.id !== params.id || perfil.papel !== undefined || perfil.ativo !== undefined)
-              throw new ApiError(403, "Ação permitida só para: admin");
-          }
+          const mudanca = mudancaPermitida(quem, params.id, dados);
+          if (!mudanca.ok) throw new ApiError(mudanca.status, mudanca.detalhe);
+          const perfil = mudanca.campos;
+          if (senha !== undefined && quem.papel !== "admin" && quem.id !== params.id)
+            throw new ApiError(403, "Ação permitida só para: admin");
           if (!senha && !Object.keys(perfil).length)
             throw new ApiError(400, "Nenhum campo para atualizar");
           const admin = getSupabaseAdmin();
+          if (perfil.papel !== undefined || perfil.ativo !== undefined) {
+            // não deixa o sistema sem nenhum admin ativo
+            const alvo = ok(
+              await admin.from("perfis").select("papel, ativo").eq("id", params.id).maybeSingle(),
+            );
+            if (alvo && tiraAdmin(alvo as { papel: string; ativo: boolean }, perfil)) {
+              const { count, error: eConta } = await admin
+                .from("perfis")
+                .select("id", { count: "exact", head: true })
+                .eq("papel", "admin")
+                .eq("ativo", true)
+                .neq("id", params.id);
+              if (eConta) throw new ApiError(500, eConta.message);
+              if (!count)
+                throw new ApiError(409, "Este é o último admin ativo: promova outro antes");
+            }
+          }
           if (senha) {
             const { error } = await admin.auth.admin.updateUserById(params.id, {
               password: senha,
@@ -51,7 +71,9 @@ export const Route = createFileRoute("/api/usuarios/$id")({
         }),
       DELETE: ({ params, request }) =>
         handle(async () => {
-          await exigirPapel(request, ["admin"]);
+          const quem = await exigirPapel(request, ["admin"]);
+          if (quem.id === params.id)
+            throw new ApiError(409, "Não é possível remover o próprio acesso");
           // Desativa o perfil e remove o acesso no Auth (perfil permanece para histórico).
           const admin = getSupabaseAdmin();
           const rows = ok(
