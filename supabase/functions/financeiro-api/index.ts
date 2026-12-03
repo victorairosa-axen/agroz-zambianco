@@ -7,6 +7,7 @@
 // GET /financeiro-api/resumo?inicio&fim   -> KPIs, fluxo mensal, categorias, saldos
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { exigirUsuarioAtivo } from "../_shared/acesso.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -25,6 +26,10 @@ function json(body: unknown, status = 200): Response {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "GET") return json({ erro: "Método não permitido" }, 405);
+
+  // só usuário logado com perfil ativo (antes a chave pública bastava)
+  const negado = await exigirUsuarioAtivo(req, CORS);
+  if (negado) return negado;
 
   const url = new URL(req.url);
   const rota = url.pathname.split("/").filter(Boolean).pop() ?? "";

@@ -7,6 +7,7 @@
 //        gerar_lancamento?: boolean, conta_id?, categoria_id?, centro_custo_id? }
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { exigirUsuarioAtivo } from "../_shared/acesso.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -72,6 +73,10 @@ export function parseNfeXml(xml: string): NotaParsed {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ erro: "Método não permitido" }, 405);
+
+  // só usuário logado com perfil ativo (antes a chave pública bastava)
+  const negado = await exigirUsuarioAtivo(req, CORS);
+  if (negado) return negado;
 
   let body: Record<string, unknown>;
   try {

@@ -7,6 +7,7 @@
 //   PATCH /previsao         POST /compras       POST /importar (multipart)
 
 import { createClient, SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { exigirUsuarioAtivo } from "../_shared/acesso.ts";
 import * as XLSX from "npm:xlsx@0.18.5";
 
 const CORS = {
@@ -117,6 +118,10 @@ function linhasDoArquivo(nome: string, bytes: Uint8Array): Linha[] {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+
+  // só usuário logado com perfil ativo (antes a chave pública bastava)
+  const negado = await exigirUsuarioAtivo(req, CORS);
+  if (negado) return negado;
   const url = new URL(req.url);
   const partes = url.pathname.split("/").filter(Boolean);
   const idx = partes.indexOf("fluxo-api");

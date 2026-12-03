@@ -6,6 +6,7 @@
 // POST { conta_id, formato: 'ofx' | 'csv', conteudo: string, arquivo_nome?: string }
 
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { exigirUsuarioAtivo } from "../_shared/acesso.ts";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -99,6 +100,10 @@ async function sha1(input: string): Promise<string> {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ erro: "Método não permitido" }, 405);
+
+  // só usuário logado com perfil ativo (antes a chave pública bastava)
+  const negado = await exigirUsuarioAtivo(req, CORS);
+  if (negado) return negado;
 
   let body: {
     conta_id?: string;

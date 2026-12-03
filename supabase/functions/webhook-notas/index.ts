@@ -5,9 +5,9 @@
 //
 // POST { nota: {...} }  |  { notas: [{...}, ...] }  |  { xml: "<nfeProc>..." }
 //
-// Segurança: se o secret ZAMBIANCO_WEBHOOK_TOKEN estiver configurado no
-// projeto, o header 'x-webhook-token' precisa bater com ele. Além disso a
-// function exige o header Authorization/apikey padrão do Supabase.
+// Segurança: o secret ZAMBIANCO_WEBHOOK_TOKEN é obrigatório e o header
+// 'x-webhook-token' precisa bater com ele (sem o secret, a função recusa tudo:
+// revisão de 2026-12-03, achado 5).
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -17,6 +17,15 @@ const CORS = {
     "authorization, x-client-info, apikey, content-type, x-webhook-token",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+
+/** Compara em tempo constante. */
+function tokenIgual(recebido: string, esperado: string): boolean {
+  const a = new TextEncoder().encode(recebido);
+  const b = new TextEncoder().encode(esperado);
+  let dif = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) dif |= (a[i] ?? 0) ^ (b[i] ?? 0);
+  return dif === 0;
+}
 
 function json(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -75,7 +84,8 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ erro: "Método não permitido" }, 405);
 
   const tokenEsperado = Deno.env.get("ZAMBIANCO_WEBHOOK_TOKEN");
-  if (tokenEsperado && req.headers.get("x-webhook-token") !== tokenEsperado) {
+  if (!tokenEsperado) return json({ erro: "Webhook desativado: secret não configurado" }, 503);
+  if (!tokenIgual(req.headers.get("x-webhook-token") ?? "", tokenEsperado)) {
     return json({ erro: "Token do webhook inválido" }, 401);
   }
 
