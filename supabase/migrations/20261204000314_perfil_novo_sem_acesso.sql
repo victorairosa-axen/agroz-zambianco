@@ -1,11 +1,11 @@
 -- Perfil novo nasce sem acesso: operador e inativo.
 --
--- STATUS: escrita em 2026-12-03, NÃO APLICADA. Aplicar só com aprovação do Victor,
--- ANTES de publicar o código de `capal-lovable` (passo da ordem de aprovações; R6
--- da 2ª revisão do ZamRev): fecha mais cedo o papel vindo do metadado. Efeito
--- colateral aceito: até a publicação, usuário criado pela tela antiga nasce
--- inativo (a `main` não tem login, então nada muda para quem usa). Depois de
--- publicar, a rota POST /api/usuarios nova define papel e ativo logo após criar.
+-- STATUS: JÁ APLICADA em nlohzfcaybxxtcdknevm em 2026-12-03 (aprovação do Victor),
+-- registrada como versão 20261204000314, nome perfil_novo_sem_acesso. NÃO REAPLICAR.
+-- Mudanças vão em migration nova. O conteúdo aplicado é este arquivo sem os
+-- comentários (escrita em 2026-12-03 como 20261203120000_perfil_novo_sem_acesso.sql).
+-- Foi aplicada antes de publicar o código de `capal-lovable` (R6 da 2ª revisão do
+-- ZamRev). A rota POST /api/usuarios define papel e ativo logo após criar.
 --
 -- Achado 2 da revisão do ZamRev (2026-12-03): o gatilho `handle_new_user`
 -- (0005_usuarios_perfis.sql) cria o perfil ATIVO e com o papel lido de

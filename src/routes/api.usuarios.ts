@@ -28,7 +28,7 @@ export const Route = createFileRoute("/api/usuarios")({
           if (!papelValido(papel)) throw new ApiError(400, "Papel inválido");
           const admin = getSupabaseAdmin();
           // o papel não vai no metadado: o gatilho cria o perfil como operador inativo
-          // (migration 20261203120000) e só esta rota, de admin, define papel e acesso
+          // (migration 20261204000314) e só esta rota, de admin, define papel e acesso
           const { data: created, error } = await admin.auth.admin.createUser({
             email: data.email,
             password: data.senha,

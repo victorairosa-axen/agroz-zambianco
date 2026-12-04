@@ -1,7 +1,8 @@
--- RLS: o banco só atende usuário logado COM perfil ativo, conforme o papel.
+-- RLS: o banco só atende usuário logado COM perfil ativo.
 --
 -- STATUS: escrita em 2026-12-02 (como 20261202100000_…), revista em 2026-12-03
--- (2ª revisão do ZamRev: R2 e R8; decisão D8 do Victor), NÃO APLICADA. Aplicar só
+-- (2ª revisão do ZamRev: R2 e R8; depois, a decisão do Victor de 2026-12-03 que
+-- tira o D8: sem papéis nos dados), NÃO APLICADA. Aplicar só
 -- com aprovação do Victor, ANTES da primeira carga da CAPAL, numa transação só
 -- (há begin/commit no arquivo; se a ferramenta já abre uma transação, tirar as
 -- duas linhas). Ao aplicar, alinhar o nome do arquivo à versão que o banco
@@ -23,15 +24,16 @@
 --      o desfazer ser exato);
 --   3. liga o RLS nas tabelas que não tinham (fora as de extensão);
 --   4. troca cada política "liberada" (permissiva, using/with check true ou vazio)
---      de anon, public ou authenticated pelas regras do D8, só para authenticated:
---        ler     = perfil ativo                    (select)
---        gravar  = papel admin ou gestor           (insert)
---        alterar = papel admin ou gestor           (update)
---        apagar  = papel admin                     (delete)
---      `papel_usuario_atual()` já devolve nulo para perfil inativo;
---   5. políticas com regra própria (ex.: perfis_admin_*, capal_contas_gravar)
---      ficam, só trocando anon/public por authenticated (NOTICE quando eram só do
---      anon);
+--      de anon, public ou authenticated por UMA política só para authenticated,
+--      com o mesmo comando (all, select…), que exige perfil ativo para ler,
+--      gravar, alterar e apagar: `<tabela>_ativo` (ou `<tabela>_ativo_<comando>`
+--      quando a original era de um comando só). Não há papel nos dados;
+--   5. políticas com regra própria ficam, só trocando anon/public por
+--      authenticated (NOTICE quando eram só do anon). Exceção: as de
+--      `capal_contas` por papel (gravar, alterar, remover) viram a mesma regra
+--      de perfil ativo. Em `perfis`, alterar e apagar continuam só de admin
+--      (perfis_admin_*, `eh_admin()`); ninguém insere (o gatilho insere como
+--      dono);
 --   6. views passam a `security_invoker` (senão a view lê como dona e passa por
 --      cima do RLS); a da CAPAL já era;
 --   7. tira do `anon` e do PUBLIC todo privilégio em tabelas, views e sequências;
@@ -41,17 +43,21 @@
 -- `capal_coletas`, `capal_documentos`, `capal_posicoes`, `vw_capal_status`) e
 -- `perfis` (gatilho `handle_new_user`, que roda como dono e não depende disto).
 -- Em `perfis`, ler exige perfil ativo (o inativo já recebe 403 do app); as
--- escritas continuam só de admin (perfis_admin_*).
+-- escritas continuam só de admin (perfis_admin_*). Em `capal_contas`, todo perfil
+-- ativo grava e remove, e a senha cifrada continua ilegível: o `select` de
+-- authenticated é só por coluna e não inclui `senha_cifrada` (migration
+-- 20261203093901; conferido no fim).
 --
--- A mesma regra de papéis está nas rotas do app (src/start.ts e
--- src/lib/auth/regras.ts). A service role (coletores, gestão de usuários) não
--- passa por RLS.
+-- A mesma regra está nas rotas do app (src/start.ts: perfil ativo; gestão de
+-- usuários só de admin em /api/usuarios). A service role (coletores, gestão de
+-- usuários) não passa por RLS.
 --
 -- Pré-requisitos (nessa ordem):
 --   1. Cadastro público e login anônimo desligados no Supabase Auth.
 --   2. Código com login publicado e conferido no ar, já com a correção do R12
---      (limpeza interna do gestor pela service role, commit 2932ba7): sem ela, o
---      gestor apaga zero linhas sem erro e duplica previsão e estoque.
+--      (a limpeza interna confere que apagou, `apagarConferido`): sem ela, um
+--      delete recusado pelo banco apagaria zero linhas sem erro e duplicaria
+--      previsão e estoque.
 --   3. Pelo menos um `admin` ativo em `perfis` conseguindo entrar.
 --   4. Secret SERVICE_ROLE_KEY no Lovable (coletores CAPAL e NF-e).
 --   5. Nenhum outro sistema usa este banco com a chave pública (conferir quem
@@ -126,11 +132,8 @@ declare
   t record;
   p record;
   papeis text;
-  cmds text[];
-  c text;
-  ler constant text := '(select public.usuario_ativo())';
-  grava constant text := '(select public.papel_usuario_atual()) in (''admin'', ''gestor'')';
-  apaga constant text := '(select public.papel_usuario_atual()) = ''admin''';
+  ativo constant text := '(select public.usuario_ativo())';
+  nome text;
 begin
   -- 3. RLS em toda tabela do public (fora as de extensão)
   for t in
@@ -144,10 +147,10 @@ begin
   loop
     execute format('alter table public.%I enable row level security', t.relname);
     insert into public._backup_rls_ligado_20261203 (tabela) values (t.relname) on conflict do nothing;
-    -- sem política nada passaria; recebe as quatro regras do D8 no passo 4
+    -- sem política nada passaria; recebe a regra de perfil ativo no passo 4
     execute format('create policy %I on public.%I for all to authenticated using (true) with check (true)',
       'rls_novo_' || t.relname, t.relname);
-    raise notice 'RLS ligado em % (recebe as regras do D8)', t.relname;
+    raise notice 'RLS ligado em % (recebe a regra de perfil ativo)', t.relname;
   end loop;
 
   -- 4 e 5. políticas
@@ -160,32 +163,17 @@ begin
     if p.permissive = 'PERMISSIVE'
        and coalesce(p.qual, 'true') = 'true'
        and coalesce(p.with_check, 'true') = 'true' then
-      -- liberada: vira as regras do D8
+      -- liberada: vira UMA política de perfil ativo, com o mesmo comando
       if not ('authenticated' = any (p.roles)) and not ('public' = any (p.roles)) then
-        raise notice 'política só do anon passa às regras do D8: %.% (%)', p.tablename, p.policyname, p.cmd;
+        raise notice 'política só do anon passa à regra de perfil ativo: %.% (%)', p.tablename, p.policyname, p.cmd;
       end if;
       execute format('drop policy %I on public.%I', p.policyname, p.tablename);
-      cmds := case p.cmd when 'ALL' then array['SELECT', 'INSERT', 'UPDATE', 'DELETE'] else array[p.cmd] end;
-      foreach c in array cmds loop
-        case c
-          when 'SELECT' then
-            execute format('drop policy if exists %I on public.%I', p.tablename || '_ler', p.tablename);
-            execute format('create policy %I on public.%I for select to authenticated using (%s)',
-              p.tablename || '_ler', p.tablename, ler);
-          when 'INSERT' then
-            execute format('drop policy if exists %I on public.%I', p.tablename || '_gravar', p.tablename);
-            execute format('create policy %I on public.%I for insert to authenticated with check (%s)',
-              p.tablename || '_gravar', p.tablename, grava);
-          when 'UPDATE' then
-            execute format('drop policy if exists %I on public.%I', p.tablename || '_alterar', p.tablename);
-            execute format('create policy %I on public.%I for update to authenticated using (%s) with check (%s)',
-              p.tablename || '_alterar', p.tablename, grava, grava);
-          when 'DELETE' then
-            execute format('drop policy if exists %I on public.%I', p.tablename || '_apagar', p.tablename);
-            execute format('create policy %I on public.%I for delete to authenticated using (%s)',
-              p.tablename || '_apagar', p.tablename, apaga);
-        end case;
-      end loop;
+      nome := p.tablename || '_ativo' || case when p.cmd = 'ALL' then '' else '_' || lower(p.cmd) end;
+      execute format('drop policy if exists %I on public.%I', nome, p.tablename);
+      execute format('create policy %I on public.%I for %s to authenticated %s %s',
+        nome, p.tablename, p.cmd,
+        case when p.cmd = 'INSERT' then '' else 'using (' || ativo || ')' end,
+        case when p.cmd in ('SELECT', 'DELETE') then '' else 'with check (' || ativo || ')' end);
     elsif p.roles && array['anon', 'public']::name[] then
       -- regra própria: mesma regra, só para authenticated
       select coalesce(string_agg(quote_ident(r), ', '), 'authenticated')
@@ -208,6 +196,19 @@ begin
       );
     end if;
   end loop;
+
+  -- 5b. capal_contas: as regras por papel viram a de perfil ativo (sem papéis).
+  -- O select continua por coluna, sem `senha_cifrada` (grant da 093901).
+  for p in
+    select policyname from pg_policies
+    where schemaname = 'public' and tablename = 'capal_contas'
+      and cmd in ('INSERT', 'UPDATE', 'DELETE')
+  loop
+    execute format('drop policy %I on public.capal_contas', p.policyname);
+  end loop;
+  execute format('create policy capal_contas_ativo_insert on public.capal_contas for insert to authenticated with check (%s)', ativo);
+  execute format('create policy capal_contas_ativo_update on public.capal_contas for update to authenticated using (%s) with check (%s)', ativo, ativo);
+  execute format('create policy capal_contas_ativo_delete on public.capal_contas for delete to authenticated using (%s)', ativo);
 
   -- 6. views leem como quem chama (senão passam por cima do RLS)
   for t in
@@ -269,7 +270,33 @@ begin
      and coalesce(qual, 'true') = 'true'
      and coalesce(with_check, 'true') = 'true';
   if sobra is not null then
-    raise exception 'ainda há política liberada, sem perfil ativo nem papel: %', sobra;
+    raise exception 'ainda há política liberada, sem perfil ativo: %', sobra;
+  end if;
+
+  -- sem papéis nos dados: só `perfis` (gestão de usuários) olha o papel
+  select string_agg(tablename || '.' || policyname, ', ') into sobra
+    from pg_policies
+   where schemaname = 'public'
+     and tablename not like '\_backup\_%'
+     and tablename <> 'perfis'
+     and (coalesce(qual, '') ~ '(papel_usuario_atual|eh_admin)'
+          or coalesce(with_check, '') ~ '(papel_usuario_atual|eh_admin)');
+  if sobra is not null then
+    raise exception 'ainda há política por papel fora de perfis: %', sobra;
+  end if;
+
+  -- perfis: ninguém insere; alterar e apagar só admin
+  if exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'perfis' and cmd in ('INSERT', 'ALL')) then
+    raise exception 'perfis ganhou política de inserir ou de tudo';
+  end if;
+  if exists (select 1 from pg_policies where schemaname = 'public' and tablename = 'perfis'
+              and cmd in ('UPDATE', 'DELETE') and coalesce(qual, '') !~ 'eh_admin') then
+    raise exception 'perfis: alterar ou apagar sem eh_admin()';
+  end if;
+
+  -- a senha cifrada da CAPAL continua ilegível para o usuário do app
+  if has_column_privilege('authenticated', 'public.capal_contas', 'senha_cifrada', 'SELECT') then
+    raise exception 'authenticated consegue ler capal_contas.senha_cifrada';
   end if;
 
   select string_agg(c.relname, ', ') into sobra

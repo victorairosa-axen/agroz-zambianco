@@ -7,7 +7,7 @@
  * insumos dão entrada no Estoque (estoque_insumos + movimentacoes_insumos). */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { ApiError, apagarConferido, clienteDeLimpeza, ok } from "@/lib/db.server";
+import { ApiError, apagarConferido, ok } from "@/lib/db.server";
 
 export type Recurso = "abastecimentos" | "manutencoes" | "compras-combustivel" | "compras-insumos";
 
@@ -120,17 +120,16 @@ export async function sincronizarFinanceiro(
   sb: SupabaseClient,
   recurso: Recurso,
   reg: Record<string, unknown>,
-  limpeza: SupabaseClient = clienteDeLimpeza(sb),
 ) {
   const tabela = TABELAS[recurso];
   const lancId = reg["lancamento_financeiro_id"] as string | null;
   if (!geraFinanceiro(recurso, reg)) {
     if (lancId) {
       ok(await sb.from(tabela).update({ lancamento_financeiro_id: null }).eq("id", reg["id"] as string));
-      // R12: o lançamento sai pela limpeza; se não sair, o vínculo volta e recusa
+      // R12: apaga o lançamento e confere; se não sair, o vínculo volta e recusa
       try {
         await apagarConferido(
-          limpeza,
+          sb,
           "lancamentos_financeiros",
           { id: lancId },
           "o lançamento financeiro",
@@ -187,20 +186,16 @@ export async function removerFinanceiro(sb: SupabaseClient, reg: Record<string, 
 // ---------------- Estoque (compras de insumos) ----------------
 
 /** Desfaz a entrada de estoque de uma compra. */
-export async function estornarEstoque(
-  sb: SupabaseClient,
-  reg: Record<string, unknown>,
-  limpeza: SupabaseClient = clienteDeLimpeza(sb),
-) {
+export async function estornarEstoque(sb: SupabaseClient, reg: Record<string, unknown>) {
   if (!reg["estoque_insumo_id"]) return;
-  // R12: primeiro solta o vínculo e apaga a movimentação (pela limpeza, com
-  // conferência); só depois baixa a quantidade. Se apagar falhar, o vínculo
+  // R12: primeiro solta o vínculo e apaga a movimentação (com conferência);
+  // só depois baixa a quantidade. Se apagar falhar, o vínculo
   // volta e nada mais muda.
   ok(await sb.from("compras_insumos").update({ estoque_insumo_id: null, movimentacao_id: null }).eq("id", reg["id"] as string));
   if (reg["movimentacao_id"]) {
     try {
       await apagarConferido(
-        limpeza,
+        sb,
         "movimentacoes_insumos",
         { id: reg["movimentacao_id"] as string },
         "a movimentação de estoque",

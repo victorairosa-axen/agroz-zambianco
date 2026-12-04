@@ -67,33 +67,14 @@ export function rotaExigeLogin(pathname: string, metodo = "GET"): boolean {
   return !METODOS_DE_LEITURA.includes(metodo.toUpperCase());
 }
 
-/**
- * Papéis (decisão D8 do Victor, 2026-12-03): operador só lê, gestor grava e
- * altera, só admin apaga. Vale para toda rota que exige login. Exceção: o PATCH
- * de /api/usuarios/<id>, em que a própria rota decide (qualquer papel muda o
- * próprio nome e a própria senha; o resto é de admin).
- * A mesma regra está no banco (migration 20261203140000) para quem chamar o
- * Supabase direto com o token do usuário.
+/*
+ * Sem papéis nos dados (decisão do Victor de 2026-12-03, que substitui o D8):
+ * todo usuário logado com perfil ativo lê, grava e apaga. Perfil inativo recebe
+ * 403 em `usuarioDoToken`. A gestão de usuários continua só de admin, nas
+ * próprias rotas /api/usuarios (criar, remover, mudar papel ou acesso de outro
+ * usuário; trava do último admin). A mesma regra está no banco (migration
+ * 20261203140000) para quem chamar o Supabase direto com o token do usuário.
  */
-const PAPEIS_QUE_GRAVAM = ["admin", "gestor"];
-const ROTA_DO_PROPRIO_PERFIL = /^\/api\/usuarios\/[^/]+$/;
-
-export function papelPermite(papel: string, metodo: string, pathname: string): boolean {
-  if (!["admin", "gestor", "operador"].includes(papel)) return false;
-  const m = metodo.toUpperCase();
-  if (METODOS_DE_LEITURA.includes(m)) return true;
-  if (m === "DELETE") return papel === "admin";
-  const p = caminhoLiteral(pathname);
-  if (m === "PATCH" && p !== null && ROTA_DO_PROPRIO_PERFIL.test(p)) return true;
-  return PAPEIS_QUE_GRAVAM.includes(papel);
-}
-
-/** Mensagem da recusa por papel (403). */
-export function motivoDaRecusa(papel: string, metodo: string): string {
-  if (metodo.toUpperCase() === "DELETE") return "Só administradores podem apagar";
-  if (papel === "operador") return "O papel operador só consulta: peça a um gestor para gravar";
-  return "Seu usuário não tem permissão para esta ação";
-}
 
 /** Compara dois segredos em tempo constante. */
 export function segredosBatem(recebido: string, esperado: string): boolean {

@@ -29,9 +29,9 @@ interface UsuarioFormDialogProps {
 }
 
 const PAPEIS: { valor: PapelUsuario; label: string; descricao: string }[] = [
-  { valor: "admin", label: "Administrador", descricao: "Gestão total, inclui usuários" },
-  { valor: "gestor", label: "Gestor", descricao: "Gestão operacional" },
-  { valor: "operador", label: "Operador", descricao: "Uso diário" },
+  { valor: "admin", label: "Administrador", descricao: "Dados e gestão de usuários" },
+  { valor: "gestor", label: "Gestor", descricao: "Lê, grava e apaga dados" },
+  { valor: "operador", label: "Operador", descricao: "Lê, grava e apaga dados" },
 ];
 
 export function UsuarioFormDialog({ isOpen, onClose, usuario, onSuccess }: UsuarioFormDialogProps) {

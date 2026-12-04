@@ -1,12 +1,12 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { afterEach, describe, expect, it } from "vitest";
-import { clienteDeLimpeza } from "./db.server";
+import { describe, expect, it } from "vitest";
 import { estornarEstoque, sincronizarFinanceiro } from "./frota.server";
 import { integrarFinanceiro } from "./producao.server";
 
-// R12: com o RLS do D8, o gestor não apaga, e o banco responde "0 linhas" sem
-// erro. Este cliente falso faz o mesmo: o do usuário (podeApagar = false)
-// apaga nada em silêncio; o de serviço apaga. Os dois veem as mesmas tabelas.
+// R12: a limpeza interna de uma gravação usa o mesmo cliente da gravação (sem
+// papéis, todo perfil ativo apaga). Com RLS, um banco que não deixa apagar
+// responde "0 linhas" sem erro (ex.: política que deixa ler mas não apagar); este cliente
+// falso faz o mesmo quando podeApagar = false, e o app tem de recusar.
 type Linha = Record<string, unknown>;
 type Banco = Record<string, Linha[]>;
 
@@ -73,25 +73,24 @@ function bancoDaSafra(): Banco {
   };
 }
 
-describe("R12: limpeza interna de uma gravação do gestor", () => {
+describe("R12: limpeza interna de uma gravação", () => {
   it("integrar a mesma safra duas vezes deixa uma previsão só", async () => {
     const b = bancoDaSafra();
-    const gestor = clienteFalso(b, false);
-    const servico = clienteFalso(b, true);
+    const usuario = clienteFalso(b, true);
     for (let i = 0; i < 2; i++) {
-      const r = await integrarFinanceiro(gestor, "s1", { ano: 2026, grupo: "SAFRA" }, servico);
+      const r = await integrarFinanceiro(usuario, "s1", { ano: 2026, grupo: "SAFRA" });
       expect(r.status).toBe(200);
     }
     expect(previsoes(b)).toHaveLength(12);
     expect(previsoes(b).reduce((s, l) => s + Number(l["valor"]), 0)).toBe(100);
   });
 
-  it("sem a service role, a segunda integração recusa em vez de duplicar", async () => {
+  it("banco que não deixa apagar: a segunda integração recusa em vez de duplicar", async () => {
     const b = bancoDaSafra();
-    const gestor = clienteFalso(b, false);
-    await integrarFinanceiro(gestor, "s1", { ano: 2026, grupo: "SAFRA" }, gestor);
+    const semApagar = clienteFalso(b, false);
+    await integrarFinanceiro(semApagar, "s1", { ano: 2026, grupo: "SAFRA" });
     await expect(
-      integrarFinanceiro(gestor, "s1", { ano: 2026, grupo: "SAFRA" }, gestor),
+      integrarFinanceiro(semApagar, "s1", { ano: 2026, grupo: "SAFRA" }),
     ).rejects.toMatchObject({
       status: 500,
     });
@@ -104,19 +103,18 @@ describe("R12: limpeza interna de uma gravação do gestor", () => {
       lancamentos_financeiros: [{ id: "l1", valor: 50 }],
     };
     const reg = { ...b["manutencoes"]![0]! };
-    await sincronizarFinanceiro(clienteFalso(b, false), "manutencoes", reg, clienteFalso(b, true));
+    await sincronizarFinanceiro(clienteFalso(b, true), "manutencoes", reg);
     expect(b["lancamentos_financeiros"]).toHaveLength(0);
     expect(b["manutencoes"]![0]!["lancamento_financeiro_id"]).toBeNull();
   });
 
-  it("frota sem a service role: recusa e devolve o vínculo", async () => {
+  it("frota com banco que não deixa apagar: recusa e devolve o vínculo", async () => {
     const b: Banco = {
       manutencoes: [{ id: "m1", lancamento_financeiro_id: "l1", valor_total: 0 }],
       lancamentos_financeiros: [{ id: "l1", valor: 50 }],
     };
-    const gestor = clienteFalso(b, false);
     await expect(
-      sincronizarFinanceiro(gestor, "manutencoes", { ...b["manutencoes"]![0]! }, gestor),
+      sincronizarFinanceiro(clienteFalso(b, false), "manutencoes", { ...b["manutencoes"]![0]! }),
     ).rejects.toMatchObject({ status: 500 });
     expect(b["lancamentos_financeiros"]).toHaveLength(1);
     expect(b["manutencoes"]![0]!["lancamento_financeiro_id"]).toBe("l1");
@@ -130,16 +128,12 @@ describe("R12: limpeza interna de uma gravação do gestor", () => {
       estoque_insumos: [{ id: "e1", quantidade_estoque: 30 }],
       movimentacoes_insumos: [{ id: "mv1", quantidade: 10 }],
     };
-    await estornarEstoque(
-      clienteFalso(b, false),
-      { ...b["compras_insumos"]![0]! },
-      clienteFalso(b, true),
-    );
+    await estornarEstoque(clienteFalso(b, true), { ...b["compras_insumos"]![0]! });
     expect(b["movimentacoes_insumos"]).toHaveLength(0);
     expect(b["estoque_insumos"]![0]!["quantidade_estoque"]).toBe(20);
   });
 
-  it("estoque sem a service role: recusa sem mexer na quantidade nem no vínculo", async () => {
+  it("estoque com banco que não deixa apagar: recusa sem mexer na quantidade nem no vínculo", async () => {
     const b: Banco = {
       compras_insumos: [
         { id: "c1", estoque_insumo_id: "e1", movimentacao_id: "mv1", quantidade: 10 },
@@ -147,9 +141,8 @@ describe("R12: limpeza interna de uma gravação do gestor", () => {
       estoque_insumos: [{ id: "e1", quantidade_estoque: 30 }],
       movimentacoes_insumos: [{ id: "mv1", quantidade: 10 }],
     };
-    const gestor = clienteFalso(b, false);
     await expect(
-      estornarEstoque(gestor, { ...b["compras_insumos"]![0]! }, gestor),
+      estornarEstoque(clienteFalso(b, false), { ...b["compras_insumos"]![0]! }),
     ).rejects.toMatchObject({
       status: 500,
     });
@@ -159,26 +152,5 @@ describe("R12: limpeza interna de uma gravação do gestor", () => {
       estoque_insumo_id: "e1",
       movimentacao_id: "mv1",
     });
-  });
-});
-
-describe("R12: qual cliente faz a limpeza", () => {
-  const antes = { ...process.env };
-  afterEach(() => {
-    process.env = { ...antes };
-  });
-
-  it("com a service role no servidor, é o cliente de serviço, não o do usuário", () => {
-    delete process.env["SUPABASE_SERVICE_ROLE_KEY"];
-    process.env["SERVICE_ROLE_KEY"] = "chave-de-teste";
-    const doUsuario = clienteFalso({}, false);
-    expect(clienteDeLimpeza(doUsuario)).not.toBe(doUsuario);
-  });
-
-  it("sem a service role, fica o cliente da rota (e apagarConferido recusa se não apagar)", () => {
-    delete process.env["SUPABASE_SERVICE_ROLE_KEY"];
-    delete process.env["SERVICE_ROLE_KEY"];
-    const doUsuario = clienteFalso({}, false);
-    expect(clienteDeLimpeza(doUsuario)).toBe(doUsuario);
   });
 });

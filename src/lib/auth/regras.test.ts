@@ -1,12 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  caminhoLiteral,
-  caminhoNormalizado,
-  motivoDaRecusa,
-  papelPermite,
-  rotaExigeLogin,
-  segredosBatem,
-} from "./regras";
+import { caminhoLiteral, caminhoNormalizado, rotaExigeLogin, segredosBatem } from "./regras";
 
 describe("rotaExigeLogin", () => {
   it("exige login em toda rota /api", () => {
@@ -80,55 +73,6 @@ describe("segredosBatem", () => {
   });
   it("segredo esperado vazio nunca bate", () => {
     expect(segredosBatem("", "")).toBe(false);
-  });
-});
-
-describe("papelPermite (D8: operador lê, gestor grava, admin apaga)", () => {
-  const rotas = ["/api/financeiro/fluxo/extrato", "/api/capal/contas/1234", "/api/fazendas/x"];
-
-  it("todos os papéis leem", () => {
-    for (const papel of ["admin", "gestor", "operador"])
-      for (const m of ["GET", "HEAD", "OPTIONS", "get"])
-        for (const r of rotas) expect(papelPermite(papel, m, r)).toBe(true);
-  });
-
-  it("operador não grava nem altera", () => {
-    for (const m of ["POST", "PUT", "PATCH", "DELETE"])
-      for (const r of rotas) expect(papelPermite("operador", m, r)).toBe(false);
-    expect(papelPermite("operador", "POST", "/api/importacao/validar")).toBe(false);
-    expect(papelPermite("operador", "POST", "/api/usuarios")).toBe(false);
-  });
-
-  it("gestor grava e altera, mas não apaga", () => {
-    for (const m of ["POST", "PUT", "PATCH"])
-      for (const r of rotas) expect(papelPermite("gestor", m, r)).toBe(true);
-    for (const r of rotas) expect(papelPermite("gestor", "DELETE", r)).toBe(false);
-  });
-
-  it("só admin apaga", () => {
-    for (const r of rotas) expect(papelPermite("admin", "DELETE", r)).toBe(true);
-    expect(papelPermite("admin", "POST", rotas[0]!)).toBe(true);
-  });
-
-  it("o próprio perfil (PATCH /api/usuarios/<id>) fica com a regra da rota", () => {
-    expect(papelPermite("operador", "PATCH", "/api/usuarios/abc")).toBe(true);
-    // só no caminho literal: grafia estranha cai na regra geral (operador não grava)
-    expect(papelPermite("operador", "PATCH", "/API//usuarios/abc/")).toBe(false);
-    expect(papelPermite("operador", "PATCH", "/api/usuarios/abc/")).toBe(true);
-    expect(papelPermite("operador", "DELETE", "/api/usuarios/abc")).toBe(false);
-    expect(papelPermite("operador", "PATCH", "/api/usuarios/abc/senha")).toBe(false);
-    expect(papelPermite("operador", "POST", "/api/usuarios/abc")).toBe(false);
-  });
-
-  it("papel desconhecido ou vazio não faz nada, nem ler", () => {
-    expect(papelPermite("", "GET", rotas[0]!)).toBe(false);
-    expect(papelPermite("Admin", "GET", rotas[0]!)).toBe(false);
-    expect(papelPermite("visitante", "POST", rotas[0]!)).toBe(false);
-  });
-
-  it("mensagens de recusa", () => {
-    expect(motivoDaRecusa("gestor", "delete")).toMatch(/administradores/);
-    expect(motivoDaRecusa("operador", "POST")).toMatch(/só consulta/);
   });
 });
 
@@ -222,11 +166,5 @@ describe("53 casos da 2ª passada do ZamRev (rotas-2a-passada.txt, seção G)", 
     expect(caminhoLiteral("/api/fazendas/..%2f..%2fusuarios%2fx")).toBeNull();
     expect(caminhoLiteral("/api/fazendas/../usuarios/x")).toBeNull();
     expect(caminhoLiteral("/API/usuarios/x")).toBeNull();
-  });
-
-  it("D8: a exceção do próprio perfil não vale por '..' (operador não altera outra rota)", () => {
-    expect(papelPermite("operador", "PATCH", "/api/fazendas/..%2f..%2fusuarios%2fx")).toBe(false);
-    expect(papelPermite("operador", "PATCH", "/api/fazendas/../../usuarios/x")).toBe(false);
-    expect(papelPermite("operador", "PATCH", "/api/usuarios/abc")).toBe(true);
   });
 });
