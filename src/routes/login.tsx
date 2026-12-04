@@ -123,10 +123,10 @@ function LoginPage() {
 
       {/* vitrine bento, só a partir do tablet largo; dados fictícios */}
       <aside
-        className="relative hidden overflow-hidden border-l border-[var(--sup-linha)] bg-[radial-gradient(120%_80%_at_80%_0%,var(--accent-soft),transparent_60%)] p-10 lg:block"
+        className="relative hidden overflow-hidden border-l border-[var(--sup-linha)] bg-[radial-gradient(120%_80%_at_80%_0%,var(--accent-soft),transparent_60%)] p-10 lg:flex lg:items-center lg:justify-center"
         aria-label="Vitrine com dados de exemplo"
       >
-        <div className="mx-auto grid max-w-2xl grid-cols-6 gap-4">
+        <div className="grid w-full max-w-2xl grid-cols-6 gap-4">
           <div className="col-span-6 flex items-center justify-between">
             <p className="font-display text-2xl font-bold tracking-tight text-ink">
               A safra inteira num lugar só
