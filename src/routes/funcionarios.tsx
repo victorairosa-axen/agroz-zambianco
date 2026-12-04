@@ -5,14 +5,20 @@ import { FuncionariosFolha } from "@/components/finance/FuncionariosFolha";
 import { FuncionarioFormDialog } from "@/components/funcionarios/FuncionarioFormDialog";
 import { FuncionariosList } from "@/components/funcionarios/FuncionariosList";
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { abaDaBusca, abaValida } from "@/components/layout/abaNaUrl";
 
 export const Route = createFileRoute("/funcionarios")({
+  validateSearch: abaDaBusca,
   component: FuncionariosPage,
 });
 
+const ABAS = ["funcionarios", "folha"] as const;
+
 function FuncionariosPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
+  const navigate = useNavigate({ from: Route.fullPath });
+  const aba = abaValida(Route.useSearch().aba, ABAS, "funcionarios");
 
   return (
     <div className="flex h-full flex-col space-y-5 pb-12">
@@ -35,7 +41,11 @@ function FuncionariosPage() {
         </Button>
       </div>
 
-      <Tabs defaultValue="funcionarios" className="flex min-h-0 flex-1 flex-col">
+      <Tabs
+        value={aba}
+        onValueChange={(v) => void navigate({ search: { aba: v }, replace: true })}
+        className="flex min-h-0 flex-1 flex-col"
+      >
         <TabsList className="mb-4 w-full sm:w-fit">
           <TabsTrigger value="funcionarios" className="flex-1 gap-2 px-5 sm:flex-none">
             <Users className="h-3.5 w-3.5" aria-hidden /> Funcionários

@@ -146,8 +146,9 @@ function MaquinaDetailPage() {
       <div className="flex flex-wrap items-center gap-3">
         <Link
           to="/patrimonio"
+          search={{ aba: "maquinas" }}
           className="inline-grid h-9 w-9 place-items-center rounded-xl text-ink-3 transition-colors hover:bg-[rgba(26,23,19,.06)] hover:text-ink"
-          aria-label="Voltar para Patrimônio"
+          aria-label="Voltar para Máquinas"
         >
           <ArrowLeft className="w-5 h-5" />
         </Link>

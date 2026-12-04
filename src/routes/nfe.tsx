@@ -3,8 +3,9 @@
 // acompanhamento de manifestação (ciência/confirmação) por nota.
 
 import { useMemo, useState, type Ref } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import useSWR from "swr";
+import { abaDaBusca, abaValida } from "@/components/layout/abaNaUrl";
 import { toast } from "sonner";
 import { AnimatePresence, motion } from "motion/react";
 import { apiFetch } from "@/lib/api";
@@ -53,8 +54,11 @@ import {
 } from "@/visual";
 
 export const Route = createFileRoute("/nfe")({
+  validateSearch: abaDaBusca,
   component: NfePage,
 });
+
+const ABAS = ["notas", "certificados"] as const;
 
 const TODOS = "__todos__";
 
@@ -152,6 +156,8 @@ const dataHora = (iso: string | null) =>
 const TH = "py-2.5 px-4 font-semibold";
 
 function NfePage() {
+  const navigate = useNavigate({ from: Route.fullPath });
+  const aba = abaValida(Route.useSearch().aba, ABAS, "notas");
   const [certificado, setCertificado] = useState(TODOS);
   const [situacao, setSituacao] = useState(TODOS);
   const [busca, setBusca] = useState("");
@@ -354,7 +360,7 @@ function NfePage() {
         </div>
       )}
 
-      <Tabs defaultValue="notas">
+      <Tabs value={aba} onValueChange={(v) => void navigate({ search: { aba: v }, replace: true })}>
         <TabsList className="mb-1 w-full justify-start sm:w-fit">
           <TabsTrigger value="notas">
             <FileText className="w-3.5 h-3.5" aria-hidden /> Notas recebidas
