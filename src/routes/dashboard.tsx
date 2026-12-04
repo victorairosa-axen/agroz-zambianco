@@ -3,30 +3,25 @@ import { createFileRoute } from "@tanstack/react-router";
 import useSWR from "swr";
 import { apiFetch } from "@/lib/api";
 import { useAppStore, useEffectiveFazendaId } from "@/lib/store";
-import { formatCurrency } from "@/lib/utils";
 import { FiltrosFazenda, type FiltroState } from "@/components/shared/FiltrosFazenda";
-import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { AlertCircle, TrendingUp, Target, Activity, PieChart as PieChartIcon } from "lucide-react";
-import {
-  PieChart,
-  Pie,
-  Cell,
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  XAxis,
-  Tooltip,
-  Legend,
-} from "recharts";
+import { Card } from "@/components/ui/card";
+import { Activity, Target, TrendingUp } from "lucide-react";
+import { KpiCartao } from "@/visual";
 import { FarmMapLazy } from "@/components/maps/FarmMapLazy";
 import { ActivityFeed } from "@/components/dashboard/ActivityFeed";
+import { EvolucaoOrcamento } from "@/components/dashboard/EvolucaoOrcamento";
+import { GastosCategoria } from "@/components/dashboard/GastosCategoria";
+import { KpiAlerta } from "@/components/dashboard/KpiAlerta";
+import {
+  acumular,
+  nivelDeAlerta,
+  normalizarEvolucao,
+  variacaoDoGasto,
+} from "@/components/dashboard/logica";
 
 export const Route = createFileRoute("/dashboard")({
   component: DashboardPage,
 });
-
-const currencyFmt = formatCurrency;
 
 interface Indicadores {
   orcamento_inicial: number;
@@ -46,21 +41,8 @@ interface CategoriaGasto {
   valor: number;
 }
 
-const CAIXA_COLORS = ["#3D7A4F", "#2C5F8A", "#C07B2A", "#B94040", "#78716C"];
-const MESES_LABEL = [
-  "Jan",
-  "Fev",
-  "Mar",
-  "Abr",
-  "Mai",
-  "Jun",
-  "Jul",
-  "Ago",
-  "Set",
-  "Out",
-  "Nov",
-  "Dez",
-];
+/** Na troca de filtro os números rolam do valor antigo ao novo, em vez de piscar o esqueleto. */
+const MANTER = { keepPreviousData: true } as const;
 
 function DashboardPage() {
   const { activeFazendaId } = useAppStore();
@@ -88,235 +70,115 @@ function DashboardPage() {
 
   const qs = queryParams.toString() ? `?${queryParams.toString()}` : "";
 
-  const { data: indicators } = useSWR<Indicadores>(`/dashboard/indicadores${qs}`, apiFetch);
+  const { data: indicators, isLoading: loadInd } = useSWR<Indicadores>(
+    `/dashboard/indicadores${qs}`,
+    apiFetch,
+    MANTER,
+  );
   const { data: evoData, isLoading: loadEvo } = useSWR<Evolucao[]>(
     `/dashboard/evolucao-orcamento${qs}`,
     apiFetch,
+    MANTER,
   );
   const { data: catData, isLoading: loadCat } = useSWR<CategoriaGasto[]>(
     `/dashboard/gastos-por-categoria${qs}`,
     apiFetch,
+    MANTER,
   );
 
+  const evolucao = normalizarEvolucao(evoData);
+  const orcado = Number(indicators?.orcamento_inicial) || 0;
+  const gasto = Number(indicators?.valor_gasto) || 0;
+  const livre = Number(indicators?.orcamento_livre) || 0;
+  const alerta = nivelDeAlerta(gasto, orcado);
+  const primeiraCarga = indicators === undefined && loadInd;
+  const atualizando = (loadInd || loadEvo || loadCat) && !primeiraCarga;
+  const pctLivre = orcado > 0 ? (livre / orcado) * 100 : null;
+
   return (
-    <div className="space-y-4 pb-12 animate-in fade-in duration-500">
-      {/* Filters Section */}
+    <div className="space-y-4 pb-12" aria-busy={loadInd || loadEvo || loadCat}>
       <FiltrosFazenda filtros={filtros} onChange={handleFiltroChange} />
 
-      {/* KPI Row (Compact) */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
-        {[
-          {
-            label: "Orçamento Total",
-            val: Number(indicators?.orcamento_inicial) || 0,
-            icon: Target,
-            color: "text-sidebar-primary",
-          },
-          {
-            label: "Total Gasto",
-            val: Number(indicators?.valor_gasto) || 0,
-            icon: Activity,
-            color: "text-destructive",
-          },
-          {
-            label: "Crédito Disponível",
-            val: Number(indicators?.orcamento_livre) || 0,
-            icon: TrendingUp,
-            color: "text-agro-green",
-          },
-          {
-            label: "Nível de Alerta",
-            val:
-              indicators?.valor_gasto && indicators?.orcamento_inicial
-                ? (
-                    (Number(indicators.valor_gasto) / Number(indicators.orcamento_inicial)) *
-                    100
-                  ).toFixed(1) + "%"
-                : "0%",
-            icon: AlertCircle,
-            color: "text-agro-amber",
-          },
-        ].map((kpi, i) => (
-          <Card
-            key={i}
-            className="border-border/50 shadow-sm hover:shadow-md transition-shadow duration-300"
-          >
-            <CardContent className="p-4 flex items-center space-x-3">
-              <div
-                className={`w-10 h-10 rounded-xl bg-muted/50 flex items-center justify-center ${kpi.color} shrink-0`}
-              >
-                <kpi.icon className="w-5 h-5" />
-              </div>
-              <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/70 truncate">
-                  {kpi.label}
-                </p>
-                <h3 className="text-lg font-bold font-mono tracking-tighter truncate">
-                  {typeof kpi.val === "number" && i < 3 ? currencyFmt(kpi.val) : kpi.val}
-                </h3>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
+      {/* Indicadores: dígitos que rolam na troca de filtro, tendência mensal no rodapé */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <KpiCartao
+          rotulo="Orçamento Total"
+          valor={orcado}
+          formato="moeda"
+          icone={Target}
+          apoio="orçado no período, acumulado por mês"
+          serie={acumular(evolucao.map((m) => m.orcado))}
+          carregando={primeiraCarga}
+          indice={0}
+        />
+        <KpiCartao
+          rotulo="Total Gasto"
+          valor={gasto}
+          formato="moeda"
+          icone={Activity}
+          delta={variacaoDoGasto(evolucao)}
+          serie={evolucao.map((m) => m.gasto)}
+          carregando={primeiraCarga}
+          indice={1}
+        />
+        <KpiCartao
+          rotulo="Crédito Disponível"
+          valor={livre}
+          formato="moeda"
+          icone={TrendingUp}
+          apoio={
+            pctLivre === null
+              ? "sem orçamento no filtro"
+              : `${pctLivre.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% do orçamento livre`
+          }
+          serie={acumular(evolucao.map((m) => m.orcado - m.gasto))}
+          carregando={primeiraCarga}
+          indice={2}
+        />
+        <KpiAlerta percentual={alerta} carregando={primeiraCarga} indice={3} />
       </div>
 
-      {/* Charts Row: Line (2/3) + Pie (1/3) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-2 border-border/50 shadow-sm flex flex-col">
-          <CardContent className="p-6 flex-1 flex flex-col">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-bold uppercase tracking-wider flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-sidebar-primary" /> Evolução Orçamentária
-              </h3>
-            </div>
-            <div className="flex-1 min-h-[300px]">
-              {loadEvo ? (
-                <Skeleton className="w-full h-full rounded-lg" />
-              ) : (
-                <ResponsiveContainer width="100%" height="100%">
-                  <LineChart
-                    data={evoData || []}
-                    margin={{ top: 5, right: 20, left: 10, bottom: 5 }}
-                  >
-                    <XAxis
-                      dataKey="mes"
-                      tickLine={false}
-                      axisLine={false}
-                      tick={{ fontSize: 12, fill: "#78716C" }}
-                      tickFormatter={(mes: number) => MESES_LABEL[(mes || 1) - 1] || `${mes}`}
-                    />
-                    <Tooltip
-                      formatter={(value: unknown) => [
-                        value !== undefined ? formatCurrency(Number(value)) : "R$ 0,00",
-                        "Valor",
-                      ]}
-                      labelFormatter={(label: unknown) =>
-                        `Mês: ${MESES_LABEL[Number(label) - 1] || String(label)}`
-                      }
-                      contentStyle={{ borderRadius: "8px", border: "1px solid #E2DDD6" }}
-                    />
-                    <Legend
-                      iconType="circle"
-                      wrapperStyle={{ fontSize: "11px", paddingTop: "10px" }}
-                    />
-                    <Line
-                      name="Orçado"
-                      type="monotone"
-                      dataKey="orcado"
-                      stroke="#2C5F8A"
-                      strokeWidth={3}
-                      dot={{ r: 4, fill: "#2C5F8A", strokeWidth: 2, stroke: "#fff" }}
-                      activeDot={{ r: 6 }}
-                    />
-                    <Line
-                      name="Gasto"
-                      type="monotone"
-                      dataKey="gasto"
-                      stroke="#B94040"
-                      strokeWidth={3}
-                      dot={{ r: 4, fill: "#B94040", strokeWidth: 2, stroke: "#fff" }}
-                      activeDot={{ r: 6 }}
-                    />
-                  </LineChart>
-                </ResponsiveContainer>
-              )}
-            </div>
-          </CardContent>
+      {/* Evolução (2/3) + categorias (1/3) */}
+      <div
+        className={`grid grid-cols-1 gap-4 transition-opacity duration-300 lg:grid-cols-3 ${
+          atualizando ? "opacity-70" : ""
+        }`}
+      >
+        <Card className="flex flex-col lg:col-span-2">
+          <EvolucaoOrcamento dados={evolucao} carregando={loadEvo && evoData === undefined} />
         </Card>
-
-        <Card className="border-border/50 shadow-sm flex flex-col">
-          <CardContent className="p-6 flex-1 flex flex-col">
-            <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-bold uppercase tracking-wider">Gastos por Categoria</h3>
-            </div>
-            <div className="flex-1 min-h-[300px]">
-              {loadCat ? (
-                <Skeleton className="w-full h-full" />
-              ) : !catData || catData.length === 0 ? (
-                <div className="h-full flex flex-col items-center justify-center text-muted-foreground text-xs italic">
-                  <PieChartIcon className="w-12 h-12 mb-3 opacity-20" />
-                  <span>Nenhum dado por categoria</span>
-                </div>
-              ) : (
-                (() => {
-                  const chartData = catData
-                    .map((c) => ({ ...c, valor: Number(c.valor) }))
-                    .filter((c) => c.valor > 0);
-
-                  if (chartData.length === 0)
-                    return (
-                      <div className="h-full flex flex-col items-center justify-center text-muted-foreground text-xs italic">
-                        <PieChartIcon className="w-12 h-12 mb-3 opacity-20" />
-                        <span>Todas as categorias estão zeradas</span>
-                      </div>
-                    );
-
-                  return (
-                    <ResponsiveContainer width="100%" height="100%">
-                      <PieChart>
-                        <Pie
-                          data={chartData}
-                          dataKey="valor"
-                          nameKey="categoria"
-                          cx="50%"
-                          cy="50%"
-                          innerRadius={60}
-                          outerRadius={90}
-                          paddingAngle={2}
-                          stroke="none"
-                        >
-                          {chartData.map((_: unknown, index: number) => (
-                            <Cell
-                              key={`cell-${index}`}
-                              fill={CAIXA_COLORS[index % CAIXA_COLORS.length]}
-                            />
-                          ))}
-                        </Pie>
-                        <Tooltip formatter={(value: unknown) => currencyFmt(Number(value || 0))} />
-                        <Legend
-                          layout="horizontal"
-                          verticalAlign="bottom"
-                          align="center"
-                          iconType="circle"
-                          wrapperStyle={{ fontSize: "10px", paddingTop: "16px" }}
-                        />
-                      </PieChart>
-                    </ResponsiveContainer>
-                  );
-                })()
-              )}
-            </div>
-          </CardContent>
+        <Card className="flex flex-col">
+          <GastosCategoria dados={catData} carregando={loadCat && catData === undefined} />
         </Card>
       </div>
 
-      {/* Bottom Row: Table (1/3) + Map (2/3) */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="border-border/50 shadow-sm flex flex-col h-full min-h-[450px]">
-          <CardContent className="p-0 flex-1 overflow-auto">
+      {/* Insumos (1/3) + mapa (2/3) */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card className="flex h-full min-h-[450px] flex-col overflow-hidden">
+          <div className="flex-1 overflow-auto">
             <ActivityFeed queryStr={qs} />
-          </CardContent>
+          </div>
         </Card>
 
-        <Card className="lg:col-span-2 min-h-[450px] border-border/50 shadow-sm overflow-hidden flex flex-col">
-          <CardContent className="p-0 flex-1 relative">
+        <Card className="relative flex min-h-[450px] flex-col overflow-hidden lg:col-span-2">
+          <div className="relative flex-1">
             <FarmMapLazy activeFazendaId={activeFazendaId} />
-            <div className="absolute bottom-4 right-4 z-[1000] space-y-2 pointer-events-none">
-              <div className="bg-background/95 backdrop-blur-md p-3 rounded-xl border border-border shadow-2xl space-y-2 pointer-events-auto">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground border-b pb-1 mb-2">
+            <div className="pointer-events-none absolute bottom-4 right-4 z-[1000]">
+              <div className="pointer-events-auto space-y-1.5 rounded-xl border border-[var(--sup-borda)] bg-surface/90 px-3 py-2.5 shadow-[0_12px_30px_-12px_rgba(28,25,23,.35)] backdrop-blur-md">
+                <p className="mb-1 border-b border-[var(--sup-linha)] pb-1 texto-micro font-bold uppercase tracking-[.06em] text-ink-3">
                   Legenda de Status
                 </p>
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-[#3D7A4F]" />
-                  <span className="text-[11px] font-medium">Saudável</span>
+                  <span className="h-2.5 w-2.5 rounded-full bg-accent" aria-hidden />
+                  <span className="texto-mini font-medium text-ink-2">Saudável</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-[#C07B2A]" />
-                  <span className="text-[11px] font-medium">Atenção</span>
+                  <span className="h-2.5 w-2.5 rounded-full bg-warn" aria-hidden />
+                  <span className="texto-mini font-medium text-ink-2">Atenção</span>
                 </div>
               </div>
             </div>
-          </CardContent>
+          </div>
         </Card>
       </div>
     </div>
