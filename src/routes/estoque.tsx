@@ -1,17 +1,38 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import useSWR from "swr";
+import { useReducedMotion } from "motion/react";
 import { apiFetch } from "@/lib/api";
 import { useAppStore, isAllFazendas } from "@/lib/store";
 import { FiltrosFazenda, type FiltroState } from "@/components/shared/FiltrosFazenda";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { AlertCircle, Plus, ArrowDownCircle, ArrowRightLeft, PackageCheck } from "lucide-react";
+import {
+  AlertTriangle,
+  ArrowRight,
+  ArrowRightLeft,
+  Boxes,
+  Flame,
+  PackageCheck,
+  Plus,
+  TrendingUp,
+} from "lucide-react";
 import { ModalApropriacao } from "@/components/estoque/ModalApropriacao";
 import { InsumosCadastro } from "@/components/estoque/InsumosCadastro";
 import type { Talhao } from "@/types";
 import { formatCurrency, formatDataBR } from "@/lib/utils";
+import {
+  BarraSelecao,
+  EsqueletoTabela,
+  KpiCartao,
+  Legenda,
+  MedidorFaixa,
+  RankingBarras,
+  Selo,
+  Superficie,
+  type ItemRanking,
+  type Tom,
+} from "@/visual";
 
 interface EstoqueItem {
   id: string;
@@ -39,11 +60,35 @@ interface Movimentacao {
   talhao_id: string | null;
 }
 
-const TIPO_LABELS: Record<string, { label: string; color: string }> = {
-  entrada: { label: "Entrada", color: "text-agro-green bg-agro-green/10" },
-  saida: { label: "Saída", color: "text-destructive bg-destructive/10" },
-  apropriacao: { label: "Apropriação", color: "text-agro-amber bg-agro-amber/10" },
+const TIPO_LABELS: Record<string, { label: string; tom: Tom }> = {
+  entrada: { label: "Entrada", tom: "ok" },
+  saida: { label: "Saída", tom: "neutro" },
+  apropriacao: { label: "Apropriação", tom: "accent" },
 };
+
+/** Mesma regra de antes: estouro vem do servidor; acima de 80% do orçado é alerta. */
+function percentConsumido(item: EstoqueItem): number {
+  return item.qtd_orcada > 0 ? (item.qtd_consumida / item.qtd_orcada) * 100 : 0;
+}
+
+type Situacao = "estouro" | "alerta" | "normal";
+
+function situacaoItem(item: EstoqueItem): Situacao {
+  if (item.alerta_estouro) return "estouro";
+  return percentConsumido(item) > 80 ? "alerta" : "normal";
+}
+
+const SITUACAO: Record<Situacao, { texto: string; tom: Tom; cor: string }> = {
+  estouro: { texto: "Estourou", tom: "error", cor: "var(--error)" },
+  alerta: { texto: "Em alerta", tom: "warn", cor: "var(--warn)" },
+  normal: { texto: "Normal", tom: "ok", cor: "var(--accent)" },
+};
+
+type Visao = "todos" | "alerta" | "estouro";
+
+const fmtPct = (v: number) => `${Math.round(v).toLocaleString("pt-BR")}%`;
+
+const TH = "py-2.5 px-4 font-semibold";
 
 export const Route = createFileRoute("/estoque")({
   component: EstoquePage,
@@ -51,6 +96,7 @@ export const Route = createFileRoute("/estoque")({
 
 function EstoquePage() {
   const { activeFazendaId } = useAppStore();
+  const reduzir = useReducedMotion();
   const [filtros, setFiltros] = useState<FiltroState>({
     talhao_id: null,
     safra_id: null,
@@ -121,6 +167,9 @@ function EstoquePage() {
   talhoesList?.forEach((t) => talhaoNameMap.set(t.id, t.nome));
 
   const [modalApropriacao, setModalApropriacao] = useState(false);
+  const [aba, setAba] = useState("estoque");
+  const [visao, setVisao] = useState<Visao>("todos");
+  const listaRef = useRef<HTMLDivElement | null>(null);
 
   const resolveTalhaoName = (item: EstoqueItem): { name: string; isMuted: boolean } => {
     if (item.talhao && item.talhao !== "Geral" && item.talhao !== "") {
@@ -141,218 +190,359 @@ function EstoquePage() {
     mutateMovs();
   };
 
+  // Contagens só de exibição, sobre a lista que já chegou (nenhuma chamada nova).
+  const itens = estoque ?? [];
+  const contagem = {
+    todos: itens.length,
+    alerta: itens.filter((i) => situacaoItem(i) === "alerta").length,
+    estouro: itens.filter((i) => situacaoItem(i) === "estouro").length,
+  };
+  const visiveis = visao === "todos" ? itens : itens.filter((i) => situacaoItem(i) === visao);
+
+  const ranking: ItemRanking[] = itens
+    .map((item, idx) => ({ item, idx, pct: percentConsumido(item) }))
+    .filter((r) => r.item.qtd_orcada > 0)
+    .sort((a, b) => b.pct - a.pct)
+    .slice(0, 8)
+    .map(({ item, idx, pct }) => ({
+      id: String(idx),
+      rotulo: item.insumo,
+      apoio: `${resolveTalhaoName(item).name} · ${formatQty(item.qtd_consumida, item.unidade)} de ${formatQty(item.qtd_orcada, item.unidade)}`,
+      valor: pct,
+      cor: pct > 100 ? "var(--error)" : SITUACAO[situacaoItem(item)].cor,
+      marcadores: [{ valor: 100, rotulo: "Orçado", cor: "var(--ink)" }],
+    }));
+  const maximoRanking = Math.min(200, Math.max(100, ...ranking.map((r) => r.valor)));
+
+  const verEstouros = () => {
+    setAba("estoque");
+    setVisao("estouro");
+    requestAnimationFrame(() =>
+      listaRef.current?.scrollIntoView({ behavior: reduzir ? "auto" : "smooth", block: "start" }),
+    );
+  };
+
+  const temAlertas = Array.isArray(alertas) && alertas.length > 0;
+
   return (
-    <div className="space-y-6 pb-12 flex flex-col h-[calc(100vh-theme('spacing.16')-48px)]">
+    <div className="space-y-5 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold text-foreground tracking-wide">Controle de Insumos</h2>
-        <Button
-          onClick={() => setModalApropriacao(true)}
-          className="gap-2 font-semibold uppercase tracking-wide bg-primary text-primary-foreground"
-        >
-          <Plus className="w-4 h-4" /> Apropriar Insumo
+        <div>
+          <h2 className="font-display texto-subtitulo font-bold tracking-tight text-ink">
+            Controle de insumos
+          </h2>
+          <p className="texto-pequeno text-ink-3">Orçado, consumido e saldo por talhão</p>
+        </div>
+        <Button onClick={() => setModalApropriacao(true)} className="gap-2">
+          <Plus className="w-4 h-4" aria-hidden /> Apropriar insumo
         </Button>
       </div>
 
       <FiltrosFazenda filtros={filtros} onChange={handleFiltroChange} />
 
-      {/* Alertas Banner */}
-      {Array.isArray(alertas) && alertas.length > 0 && (
-        <div className="bg-destructive/10 border border-destructive/20 rounded-xl p-4 flex items-start gap-3 shrink-0">
-          <AlertCircle className="w-5 h-5 text-destructive mt-0.5" />
-          <div>
-            <h4 className="text-sm font-semibold text-destructive uppercase tracking-wide">
-              Atenção: Estouro de Orçamento de Insumos
-            </h4>
-            <p className="text-sm text-destructive/80 mt-1 font-medium">
+      {/* Faixa de aviso: leva direto aos itens que estouraram */}
+      {temAlertas && (
+        <button
+          type="button"
+          onClick={verEstouros}
+          className="flex w-full items-center gap-3 rounded-2xl border border-[color-mix(in_oklab,var(--warn)_35%,transparent)] bg-warn-soft px-4 py-3 text-left transition-[filter,transform] hover:brightness-[.97] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-warn active:scale-[.995] motion-reduce:transition-none motion-reduce:active:scale-100"
+        >
+          <span className="sup__icone bg-surface text-warn" aria-hidden>
+            <AlertTriangle className="h-4 w-4" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block texto-pequeno font-bold text-ink">
+              Atenção: estouro de orçamento de insumos
+            </span>
+            <span className="block texto-mini text-ink-2">
               {alertas.length} insumo(s) registraram consumo superior ao valor inicialmente orçado.
               Reveja o planejamento.
-            </p>
-          </div>
-        </div>
+            </span>
+          </span>
+          <span className="hidden shrink-0 items-center gap-1 texto-mini font-semibold text-ink-2 sm:inline-flex">
+            Ver os itens <ArrowRight className="h-3.5 w-3.5" aria-hidden />
+          </span>
+        </button>
       )}
 
-      <Tabs defaultValue="estoque" className="flex-1 flex flex-col min-h-0">
-        <TabsList className="bg-muted p-1 rounded-xl h-11 mb-4 shrink-0 w-full sm:w-fit">
-          <TabsTrigger
-            value="estoque"
-            className="rounded-lg px-5 data-[state=active]:bg-background data-[state=active]:shadow text-sm font-medium tracking-wide flex items-center gap-2"
-          >
-            <PackageCheck className="w-4 h-4" /> Estoque
+      {activeFazendaId ? (
+        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+          <KpiCartao
+            rotulo="Itens"
+            valor={contagem.todos}
+            formato="inteiro"
+            icone={Boxes}
+            apoio={<span className="hidden sm:inline">talhão × insumo</span>}
+            carregando={estoqueLoading}
+            indice={0}
+          />
+          <KpiCartao
+            rotulo="Alerta"
+            valor={contagem.alerta}
+            formato="inteiro"
+            icone={TrendingUp}
+            apoio={<span className="hidden sm:inline">acima de 80% do orçado</span>}
+            carregando={estoqueLoading}
+            indice={1}
+          />
+          <KpiCartao
+            rotulo="Estouro"
+            valor={contagem.estouro}
+            formato="inteiro"
+            icone={Flame}
+            apoio={<span className="hidden sm:inline">consumo acima do orçado</span>}
+            carregando={estoqueLoading}
+            indice={2}
+          />
+        </div>
+      ) : null}
+
+      <Tabs value={aba} onValueChange={setAba}>
+        <TabsList className="mb-1 w-full justify-start overflow-x-auto sm:w-fit">
+          <TabsTrigger value="estoque">
+            <PackageCheck className="w-4 h-4" aria-hidden /> Estoque
           </TabsTrigger>
-          <TabsTrigger
-            value="apropriados"
-            className="rounded-lg px-5 data-[state=active]:bg-background data-[state=active]:shadow text-sm font-medium tracking-wide flex items-center gap-2"
-          >
-            <ArrowRightLeft className="w-4 h-4" /> Insumos Apropriados
+          <TabsTrigger value="apropriados">
+            <ArrowRightLeft className="w-4 h-4" aria-hidden /> Insumos apropriados
           </TabsTrigger>
-          <TabsTrigger
-            value="cadastro"
-            className="rounded-lg px-5 data-[state=active]:bg-background data-[state=active]:shadow text-sm font-medium tracking-wide flex items-center gap-2"
-          >
-            <Plus className="w-4 h-4" /> Cadastro de Insumos
+          <TabsTrigger value="cadastro">
+            <Plus className="w-4 h-4" aria-hidden /> Cadastro de insumos
           </TabsTrigger>
         </TabsList>
 
         {/* ABA: ESTOQUE */}
-        <TabsContent value="estoque" className="flex-1 min-h-0 mt-0 outline-none">
-          <div className="bg-card border border-border rounded-xl flex flex-col h-full overflow-hidden">
-            <div className="flex-1 overflow-auto">
-              {!activeFazendaId ? (
-                <div className="p-8 text-center text-muted-foreground">Selecione uma fazenda</div>
-              ) : estoqueLoading ? (
-                <div className="p-4 space-y-3">
-                  {[...Array(5)].map((_, i) => (
-                    <Skeleton key={i} className="w-full h-12" />
-                  ))}
-                </div>
-              ) : !estoque || estoque.length === 0 ? (
-                <div className="p-12 text-center text-muted-foreground text-sm font-medium">
-                  Nenhum insumo no estoque. Valide uma nota fiscal para adicionar itens.
-                </div>
-              ) : (
-                <table className="w-full min-w-[720px] text-sm text-left">
-                  <thead className="text-xs uppercase tracking-wide text-muted-foreground bg-muted sticky top-0">
-                    <tr>
-                      <th className="py-3 px-4 font-semibold">Talhão</th>
-                      <th className="py-3 px-4 font-semibold">Insumo</th>
-                      <th className="py-3 px-4 font-semibold text-right">Qtd. Orçada</th>
-                      <th className="py-3 px-4 font-semibold text-right">Qtd. Consumida</th>
-                      <th className="py-3 px-4 font-semibold text-right text-agro-green">
-                        Estoque Atual
-                      </th>
-                      <th className="py-3 px-4 font-semibold text-center">Status</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {estoque.map((item, idx) => {
-                      const percentConsumido =
-                        item.qtd_orcada > 0 ? (item.qtd_consumida / item.qtd_orcada) * 100 : 0;
-                      const talhaoInfo = resolveTalhaoName(item);
-                      let statusColor = "bg-agro-green/10 text-agro-green";
-                      if (item.alerta_estouro) statusColor = "bg-destructive/10 text-destructive";
-                      else if (percentConsumido > 80)
-                        statusColor = "bg-agro-amber/10 text-agro-amber";
-
-                      return (
-                        <tr
-                          key={idx}
-                          className="border-b border-border hover:bg-muted/30 transition-colors"
-                        >
-                          <td
-                            className={`py-3 px-4 font-medium ${talhaoInfo.isMuted ? "text-muted-foreground italic" : "text-foreground"}`}
-                          >
-                            {talhaoInfo.name}
-                          </td>
-                          <td className="py-3 px-4 text-foreground">{item.insumo}</td>
-                          <td className="py-3 px-4 text-right font-mono text-muted-foreground">
-                            {formatQty(item.qtd_orcada, item.unidade)}
-                          </td>
-                          <td className="py-3 px-4 text-right font-mono text-muted-foreground">
-                            {formatQty(item.qtd_consumida, item.unidade)}
-                          </td>
-                          <td className="py-3 px-4 text-right font-mono font-semibold text-foreground">
-                            {formatQty(item.qtd_estoque, item.unidade)}
-                          </td>
-                          <td className="py-3 px-4 text-center">
-                            <span
-                              className={`text-xs px-2 py-1 rounded uppercase tracking-wide font-bold ${statusColor}`}
-                            >
-                              {item.alerta_estouro
-                                ? "Estourou"
-                                : percentConsumido > 80
-                                  ? "Em Alerta"
-                                  : "Normal"}
-                            </span>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              )}
+        <TabsContent value="estoque" className="space-y-4 outline-none">
+          {!activeFazendaId ? (
+            <div className="sup sup--estatico vazio texto-corpo text-ink-3">
+              Selecione uma fazenda
             </div>
-          </div>
+          ) : estoqueLoading ? (
+            <EsqueletoTabela linhas={5} colunas={6} rotulo="Carregando o estoque" />
+          ) : itens.length === 0 ? (
+            <div className="sup sup--estatico vazio">
+              <span className="vazio__icone" aria-hidden>
+                <PackageCheck className="h-5 w-5" />
+              </span>
+              <p className="texto-corpo font-medium text-ink-2">
+                Nenhum insumo no estoque. Valide uma nota fiscal para adicionar itens.
+              </p>
+            </div>
+          ) : (
+            <>
+              {ranking.length > 0 ? (
+                <Superficie
+                  titulo="Orçado × consumido"
+                  subtitulo="Os itens que mais consumiram do orçado. O traço escuro marca o orçado."
+                  icone={<TrendingUp className="h-4 w-4" />}
+                  acoes={
+                    <div className="hidden md:block">
+                      <Legenda
+                        itens={[
+                          { rotulo: "Normal", cor: "var(--accent)" },
+                          { rotulo: "Em alerta", cor: "var(--warn)" },
+                          { rotulo: "Acima do orçado", cor: "var(--error)" },
+                        ]}
+                      />
+                    </div>
+                  }
+                  estatico
+                >
+                  <RankingBarras
+                    itens={ranking}
+                    rotulo="Consumo sobre o orçado, por item"
+                    formatar={fmtPct}
+                    maximo={maximoRanking}
+                  />
+                </Superficie>
+              ) : null}
+
+              <div ref={listaRef} className="scroll-mt-4">
+                <Superficie
+                  titulo="Itens do estoque"
+                  subtitulo={`${visiveis.length} de ${itens.length} itens`}
+                  icone={<PackageCheck className="h-4 w-4" />}
+                  estatico
+                  className="overflow-hidden"
+                >
+                  <div className="mb-3 overflow-x-auto">
+                    <BarraSelecao<Visao>
+                      tamanho="sm"
+                      rotulo="Mostrar itens"
+                      ativa={visao}
+                      aoTrocar={setVisao}
+                      opcoes={[
+                        { id: "todos", rotulo: `Todos · ${contagem.todos}` },
+                        { id: "alerta", rotulo: `Em alerta · ${contagem.alerta}` },
+                        { id: "estouro", rotulo: `Estouraram · ${contagem.estouro}` },
+                      ]}
+                    />
+                  </div>
+                  {visiveis.length === 0 ? (
+                    <div className="vazio texto-corpo text-ink-3">
+                      Nenhum item nesta situação com os filtros atuais.
+                    </div>
+                  ) : (
+                    <div className="rolagem-x -mx-4 -mb-3.5 max-h-[70vh] overflow-auto">
+                      <table className="w-full min-w-[860px] texto-pequeno text-left">
+                        <thead className="sticky top-0 z-[1] bg-surface-sunk texto-micro uppercase tracking-[.06em] text-ink-3">
+                          <tr>
+                            <th className={TH}>Talhão</th>
+                            <th className={TH}>Insumo</th>
+                            <th className={`${TH} w-[34%]`}>Orçado × consumido</th>
+                            <th className={`${TH} text-right`}>Estoque atual</th>
+                            <th className={`${TH} text-center`}>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {visiveis.map((item, idx) => {
+                            const pct = percentConsumido(item);
+                            const talhaoInfo = resolveTalhaoName(item);
+                            const sit = SITUACAO[situacaoItem(item)];
+                            return (
+                              <tr
+                                key={idx}
+                                className="tab-linha border-t border-[var(--sup-linha)]"
+                              >
+                                <td
+                                  className={`py-3 px-4 font-medium ${talhaoInfo.isMuted ? "text-ink-3 italic" : "text-ink"}`}
+                                >
+                                  {talhaoInfo.name}
+                                </td>
+                                <td className="py-3 px-4 text-ink">{item.insumo}</td>
+                                <td className="py-3 px-4">
+                                  {item.qtd_orcada > 0 ? (
+                                    <div className="space-y-1.5">
+                                      <MedidorFaixa
+                                        segmentos={[
+                                          {
+                                            chave: "consumido",
+                                            rotulo: "Consumido",
+                                            valor: pct,
+                                            cor: sit.cor,
+                                          },
+                                        ]}
+                                        {...(pct <= 100
+                                          ? {
+                                              marcador: {
+                                                valor: 100,
+                                                cor: "var(--ink)",
+                                                rotulo: "Orçado",
+                                              },
+                                            }
+                                          : {})}
+                                        rotulo={`Consumido ${formatQty(item.qtd_consumida, item.unidade)} de ${formatQty(item.qtd_orcada, item.unidade)} orçados (${fmtPct(pct)})`}
+                                      />
+                                      <div className="flex items-baseline justify-between gap-2 texto-micro text-ink-3">
+                                        <span className="tabular">
+                                          {formatQty(item.qtd_consumida, item.unidade)} de{" "}
+                                          {formatQty(item.qtd_orcada, item.unidade)}
+                                        </span>
+                                        <span
+                                          className={`tabular font-semibold ${pct > 100 ? "text-error-strong" : "text-ink-2"}`}
+                                        >
+                                          {fmtPct(pct)}
+                                        </span>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <span className="texto-mini text-ink-3">
+                                      Sem orçamento · {formatQty(item.qtd_consumida, item.unidade)}{" "}
+                                      consumido
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="py-3 px-4 text-right font-display tabular font-semibold text-ink">
+                                  {formatQty(item.qtd_estoque, item.unidade)}
+                                </td>
+                                <td className="py-3 px-4 text-center">
+                                  <Selo tom={sit.tom}>{sit.texto}</Selo>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </Superficie>
+              </div>
+            </>
+          )}
         </TabsContent>
 
         {/* ABA: INSUMOS APROPRIADOS */}
-        <TabsContent value="apropriados" className="flex-1 min-h-0 mt-0 outline-none">
-          <div className="bg-card border border-border rounded-xl flex flex-col h-full overflow-hidden">
-            <div className="flex-1 overflow-auto">
-              {!activeFazendaId ? (
-                <div className="p-8 text-center text-muted-foreground">Selecione uma fazenda</div>
-              ) : movLoading ? (
-                <div className="p-4 space-y-3">
-                  {[...Array(5)].map((_, i) => (
-                    <Skeleton key={i} className="w-full h-12" />
-                  ))}
-                </div>
-              ) : !movimentacoes || movimentacoes.length === 0 ? (
-                <div className="p-12 text-center text-muted-foreground text-sm font-medium">
-                  Nenhuma apropriação registrada. Use "Apropriar Insumo" para registrar o uso em um
-                  talhão.
-                </div>
-              ) : (
-                <table className="w-full min-w-[720px] text-sm text-left">
-                  <thead className="text-xs uppercase tracking-wide text-muted-foreground bg-muted sticky top-0">
+        <TabsContent value="apropriados" className="outline-none">
+          {!activeFazendaId ? (
+            <div className="sup sup--estatico vazio texto-corpo text-ink-3">
+              Selecione uma fazenda
+            </div>
+          ) : movLoading ? (
+            <EsqueletoTabela linhas={5} colunas={7} rotulo="Carregando as apropriações" />
+          ) : !movimentacoes || movimentacoes.length === 0 ? (
+            <div className="sup sup--estatico vazio">
+              <span className="vazio__icone" aria-hidden>
+                <ArrowRightLeft className="h-5 w-5" />
+              </span>
+              <p className="texto-corpo font-medium text-ink-2">
+                Nenhuma apropriação registrada. Use "Apropriar insumo" para registrar o uso em um
+                talhão.
+              </p>
+            </div>
+          ) : (
+            <div className="sup sup--estatico overflow-hidden">
+              <div className="rolagem-x max-h-[70vh] overflow-auto">
+                <table className="w-full min-w-[760px] texto-pequeno text-left">
+                  <thead className="sticky top-0 z-[1] bg-surface-sunk texto-micro uppercase tracking-[.06em] text-ink-3">
                     <tr>
-                      <th className="py-3 px-4 font-semibold">Data</th>
-                      <th className="py-3 px-4 font-semibold">Insumo</th>
-                      <th className="py-3 px-4 font-semibold">Talhão Destino</th>
-                      <th className="py-3 px-4 font-semibold text-right">Quantidade</th>
-                      <th className="py-3 px-4 font-semibold text-right">Vlr. Total</th>
-                      <th className="py-3 px-4 font-semibold">Tipo</th>
-                      <th className="py-3 px-4 font-semibold">Obs.</th>
+                      <th className={TH}>Data</th>
+                      <th className={TH}>Insumo</th>
+                      <th className={TH}>Talhão destino</th>
+                      <th className={`${TH} text-right`}>Quantidade</th>
+                      <th className={`${TH} text-right`}>Vlr. total</th>
+                      <th className={TH}>Tipo</th>
+                      <th className={TH}>Obs.</th>
                     </tr>
                   </thead>
                   <tbody>
                     {movimentacoes.map((mov) => {
                       const tipoInfo = TIPO_LABELS[mov.tipo] || {
                         label: mov.tipo,
-                        color: "text-muted-foreground bg-muted",
+                        tom: "neutro" as Tom,
                       };
                       const talhaoNome = mov.talhao_id
                         ? talhaoNameMap.get(mov.talhao_id) || mov.talhao_id.slice(0, 8)
                         : "— Geral";
 
                       return (
-                        <tr
-                          key={mov.id}
-                          className="border-b border-border hover:bg-muted/30 transition-colors"
-                        >
-                          <td className="py-3 px-4 font-mono text-xs text-muted-foreground">
+                        <tr key={mov.id} className="tab-linha border-t border-[var(--sup-linha)]">
+                          <td className="py-3 px-4 tabular texto-mini text-ink-3">
                             {formatDataBR(mov.data_movimentacao)}
                           </td>
-                          <td className="py-3 px-4 font-medium">{mov.insumo}</td>
-                          <td className="py-3 px-4 text-muted-foreground">{talhaoNome}</td>
-                          <td className="py-3 px-4 text-right font-mono">
+                          <td className="py-3 px-4 font-medium text-ink">{mov.insumo}</td>
+                          <td className="py-3 px-4 text-ink-2">{talhaoNome}</td>
+                          <td className="py-3 px-4 text-right tabular">
                             {Number(mov.quantidade).toLocaleString("pt-BR", {
                               maximumFractionDigits: 2,
                             })}{" "}
                             {mov.unidade}
                           </td>
-                          <td className="py-3 px-4 text-right font-mono font-semibold">
+                          <td className="py-3 px-4 text-right font-display tabular font-semibold text-ink">
                             {mov.valor_total ? formatCurrency(Number(mov.valor_total)) : "—"}
                           </td>
                           <td className="py-3 px-4">
-                            <span
-                              className={`text-xs px-2 py-1 rounded uppercase tracking-wide font-bold ${tipoInfo.color}`}
-                            >
-                              {tipoInfo.label}
-                            </span>
+                            <Selo tom={tipoInfo.tom}>{tipoInfo.label}</Selo>
                           </td>
-                          <td className="py-3 px-4 text-muted-foreground text-xs">
-                            {mov.obs || "—"}
-                          </td>
+                          <td className="py-3 px-4 texto-mini text-ink-3">{mov.obs || "—"}</td>
                         </tr>
                       );
                     })}
                   </tbody>
                 </table>
-              )}
+              </div>
             </div>
-          </div>
+          )}
         </TabsContent>
-        <TabsContent value="cadastro" className="flex-1 min-h-0 mt-0 outline-none">
+        <TabsContent value="cadastro" className="outline-none">
           <InsumosCadastro />
         </TabsContent>
       </Tabs>
