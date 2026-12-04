@@ -1,16 +1,18 @@
 import { Link } from "@tanstack/react-router";
 import useSWR from "swr";
+import { motion } from "motion/react";
 import { apiFetch } from "@/lib/api";
 import { useAppStore, useEffectiveFazendaId } from "@/lib/store";
 import { Maquina } from "@/types";
-import { Card, CardContent, CardFooter } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { formatCurrency } from "@/lib/utils";
-import { Tractor, TrendingDown, Gauge, Plus } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Tractor, TrendingDown, Gauge, Pencil } from "lucide-react";
+import { BarraProgresso, Esqueleto, ITEM_LISTA, ListaAnimada, Selo } from "@/visual";
 
 import { MaquinaFormDialog } from "./MaquinaFormDialog";
 import { useState } from "react";
+
+/** Listas longas: só os primeiros cartões animam a entrada; o resto aparece direto. */
+const ANIMA_ATE = 30;
 
 export function MaquinasGrid() {
   const { activeFazendaId } = useAppStore();
@@ -33,30 +35,38 @@ export function MaquinasGrid() {
   };
 
   if (!activeFazendaId) {
-    return <div className="p-8 text-center text-muted-foreground">Selecione uma fazenda</div>;
+    return (
+      <div className="sup sup--estatico vazio">
+        <span className="vazio__icone" aria-hidden>
+          <Tractor className="w-5 h-5" />
+        </span>
+        <p className="texto-pequeno text-ink-3">Selecione uma fazenda</p>
+      </div>
+    );
   }
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        <div className="flex justify-end">
-          <Skeleton className="h-10 w-40" />
-        </div>
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[...Array(6)].map((_, i) => (
-            <Skeleton key={i} className="h-48 w-full rounded-xl" />
-          ))}
-        </div>
+      <div
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
+        aria-busy="true"
+        aria-label="Carregando máquinas"
+      >
+        {[...Array(6)].map((_, i) => (
+          <Esqueleto key={i} altura={196} raio={16} />
+        ))}
       </div>
     );
   }
 
   if (!data || data.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center h-64 border border-dashed border-border rounded-xl">
-        <Tractor className="w-12 h-12 text-muted-foreground mb-4 opacity-50" />
-        <p className="text-muted-foreground font-medium">Nenhuma máquina cadastrada.</p>
-        <p className="text-xs text-muted-foreground mt-1">
+      <div className="vazio rounded-2xl border border-dashed border-border-strong h-64 justify-center">
+        <span className="vazio__icone" aria-hidden>
+          <Tractor className="w-5 h-5" />
+        </span>
+        <p className="texto-corpo font-semibold text-ink-2">Nenhuma máquina cadastrada.</p>
+        <p className="texto-mini text-ink-3">
           Use o botão &quot;Nova Máquina&quot; acima para adicionar.
         </p>
       </div>
@@ -65,84 +75,92 @@ export function MaquinasGrid() {
 
   return (
     <>
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-        {data.map((maquina) => {
+      <ListaAnimada
+        como="ul"
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
+        rotulo="Máquinas e equipamentos"
+      >
+        {data.map((maquina, i) => {
           const valueLost = maquina.valor_inicial - maquina.valor_atual;
           const depPerc = maquina.valor_inicial > 0 ? (valueLost / maquina.valor_inicial) * 100 : 0;
 
-          return (
+          const cartao = (
             <Link
-              key={maquina.id}
               to="/patrimonio/maquinas/$id"
               params={{ id: maquina.id }}
-              className="block"
+              className="sup sup--estatico sup--interativo group h-full overflow-hidden focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              <Card className="flex flex-col hover:border-sidebar-primary/50 hover:shadow-md transition-all cursor-pointer group h-full">
-                <CardContent className="p-5 flex-1">
-                  <div className="flex justify-between items-start mb-4">
-                    <div className="flex gap-1">
-                      <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center group-hover:bg-sidebar-primary/10 transition-colors">
-                        <Tractor className="w-5 h-5 text-sidebar-primary" />
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 opacity-0 group-hover:opacity-100 transition-opacity"
-                        onClick={(e) => handleEdit(e, maquina)}
-                      >
-                        <Plus className="w-4 h-4" />
-                      </Button>
-                    </div>
-                    <span className="text-xs font-mono bg-muted/50 text-muted-foreground px-2 py-1 rounded border border-border">
-                      {maquina.tipo}
-                    </span>
+              <div className="p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <span
+                    className="sup__icone bg-accent-soft text-accent-ink"
+                    style={{ width: 36, height: 36, borderRadius: 12 }}
+                    aria-hidden
+                  >
+                    <Tractor className="w-[18px] h-[18px]" />
+                  </span>
+                  <div className="flex items-center gap-1">
+                    <Selo tom="neutro">{maquina.tipo}</Selo>
+                    <button
+                      type="button"
+                      className="inline-grid h-7 w-7 place-items-center rounded-lg text-ink-3 opacity-0 transition-opacity hover:bg-[rgba(26,23,19,.06)] hover:text-ink group-hover:opacity-100 focus-visible:opacity-100"
+                      onClick={(e) => handleEdit(e, maquina)}
+                      aria-label={`Editar ${maquina.nome}`}
+                      title="Editar"
+                    >
+                      <Pencil className="w-3.5 h-3.5" />
+                    </button>
                   </div>
-
-                  <h3 className="font-semibold text-lg text-foreground mb-1 group-hover:text-sidebar-primary transition-colors">
-                    {maquina.nome}
-                  </h3>
-
-                  <div className="mt-6 space-y-3">
-                    <div>
-                      <span className="text-xs uppercase tracking-wide text-muted-foreground font-semibold block mb-1">
-                        Valor Atual
-                      </span>
-                      <div className="text-xl font-mono font-medium text-foreground">
-                        {formatCurrency(maquina.valor_atual)}
-                      </div>
-                    </div>
-
-                    <div className="flex items-center justify-between text-sm">
-                      <div className="flex items-center text-muted-foreground">
-                        <Gauge className="w-4 h-4 mr-1.5" />
-                        <span className="font-mono">
-                          {maquina.km_atual.toLocaleString("pt-BR")} km
-                        </span>
-                      </div>
-                      <div className="flex items-center text-destructive font-medium bg-destructive/10 px-2 py-0.5 rounded text-xs">
-                        <TrendingDown className="w-3 h-3 mr-1" />-{depPerc.toFixed(1)}%
-                      </div>
-                    </div>
-                  </div>
-                </CardContent>
-
-                <div className="h-1.5 w-full bg-muted overflow-hidden">
-                  <div
-                    className="h-full bg-destructive transition-all"
-                    style={{ width: `${Math.min(depPerc, 100)}%` }}
-                  />
                 </div>
 
-                <CardFooter className="p-3 bg-muted/20 border-t border-border flex justify-between items-center">
-                  <span className="text-xs text-muted-foreground">
-                    Inicial: {formatCurrency(maquina.valor_inicial)}
+                <h3 className="mt-3 font-display texto-grande font-bold text-ink truncate group-hover:text-accent-ink transition-colors">
+                  {maquina.nome}
+                </h3>
+
+                <p className="mt-3 texto-micro font-bold uppercase tracking-[.08em] text-ink-3">
+                  Valor atual
+                </p>
+                <p className="font-display text-[22px] leading-tight font-bold tabular text-ink">
+                  {formatCurrency(maquina.valor_atual)}
+                </p>
+
+                <div className="mt-3 flex items-center justify-between texto-pequeno">
+                  <span className="inline-flex items-center gap-1.5 text-ink-3">
+                    <Gauge className="w-4 h-4" aria-hidden />
+                    <span className="tabular">{maquina.km_atual.toLocaleString("pt-BR")} km</span>
                   </span>
-                </CardFooter>
-              </Card>
+                  <span className="inline-flex items-center gap-1 rounded-full bg-surface-sunk px-2 py-0.5 texto-mini font-semibold text-ink-2 tabular">
+                    <TrendingDown className="w-3 h-3" aria-hidden />-{depPerc.toFixed(1)}%
+                  </span>
+                </div>
+              </div>
+
+              <div className="px-4 pb-3">
+                <BarraProgresso
+                  valor={Math.min(depPerc, 100)}
+                  tom={depPerc >= 50 ? "warn" : "neutro"}
+                  altura={6}
+                  rotulo={`Depreciação de ${maquina.nome}`}
+                />
+              </div>
+
+              <div className="border-t border-[var(--sup-linha)] bg-[rgba(26,23,19,.02)] px-4 py-2.5 texto-mini text-ink-3">
+                Inicial: <span className="tabular">{formatCurrency(maquina.valor_inicial)}</span>
+              </div>
             </Link>
           );
+
+          return i < ANIMA_ATE ? (
+            <motion.li key={maquina.id} {...ITEM_LISTA} className="min-w-0">
+              {cartao}
+            </motion.li>
+          ) : (
+            <li key={maquina.id} className="min-w-0">
+              {cartao}
+            </li>
+          );
         })}
-      </div>
+      </ListaAnimada>
 
       {/* Dialog de edição — nova máquina é controlada pela página pai */}
       <MaquinaFormDialog

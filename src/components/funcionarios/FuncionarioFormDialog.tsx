@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -21,7 +21,12 @@ import { apiFetch } from "@/lib/api";
 import { hojeISO } from "@/lib/utils";
 import { Funcionario } from "@/types";
 import { useAppStore } from "@/lib/store";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
+import { BotaoSalvar } from "@/visual";
+
+/** Tempo para o check de "Salvo" aparecer antes de o diálogo fechar. */
+const MS_FECHAR = 650;
+const ROTULO = "texto-pequeno font-semibold text-ink-2";
 
 interface FuncionarioFormDialogProps {
   isOpen: boolean;
@@ -54,6 +59,15 @@ export function FuncionarioFormDialog({
   const [cargo, setCargo] = useState("");
   const [salarioBase, setSalarioBase] = useState("");
   const [dataAdmissao, setDataAdmissao] = useState(hojeISO());
+  // Depois de salvar, o botão mostra o check e o diálogo fecha logo em seguida (sem salvar de novo).
+  const [concluido, setConcluido] = useState(false);
+  const fechar = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (fechar.current) clearTimeout(fechar.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (funcionario) {
@@ -70,13 +84,14 @@ export function FuncionarioFormDialog({
       setDataAdmissao(hojeISO());
     }
     setError(null);
+    setConcluido(false);
   }, [funcionario, isOpen]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     if (!activeFazendaId) {
-      setError("Selecione uma fazenda ativa no topo da página.");
-      return;
+      const aviso = "Selecione uma fazenda ativa no topo da página.";
+      setError(aviso);
+      throw new Error(aviso);
     }
     setSubmitting(true);
     setError(null);
@@ -101,10 +116,12 @@ export function FuncionarioFormDialog({
       });
 
       onSuccess();
-      onClose();
+      setConcluido(true);
+      fechar.current = setTimeout(onClose, MS_FECHAR);
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Erro ao salvar funcionário";
       setError(message);
+      throw err;
     } finally {
       setSubmitting(false);
     }
@@ -114,18 +131,17 @@ export function FuncionarioFormDialog({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="uppercase tracking-tight font-bold">
-            {funcionario ? "Editar Funcionário" : "Novo Funcionário"}
-          </DialogTitle>
+          <DialogTitle>{funcionario ? "Editar Funcionário" : "Novo Funcionário"}</DialogTitle>
           <DialogDescription>Cadastre as informações básicas do colaborador.</DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4 py-4">
+        <form onSubmit={(e) => e.preventDefault()} className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label className="text-[10px] uppercase font-bold text-muted-foreground">
-              Nome Completo
+            <Label htmlFor="funcionario-nome" className={ROTULO}>
+              Nome completo
             </Label>
             <Input
+              id="funcionario-nome"
               value={nome}
               onChange={(e) => setNome(e.target.value)}
               placeholder="Ex: João da Silva"
@@ -135,8 +151,11 @@ export function FuncionarioFormDialog({
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">CPF</Label>
+              <Label htmlFor="funcionario-cpf" className={ROTULO}>
+                CPF
+              </Label>
               <Input
+                id="funcionario-cpf"
                 value={cpf}
                 onChange={(e) => setCpf(e.target.value)}
                 placeholder="000.000.000-00"
@@ -144,9 +163,11 @@ export function FuncionarioFormDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Cargo</Label>
+              <Label htmlFor="funcionario-cargo" className={ROTULO}>
+                Cargo
+              </Label>
               <Select value={cargo} onValueChange={setCargo} required>
-                <SelectTrigger>
+                <SelectTrigger id="funcionario-cargo">
                   <SelectValue placeholder="Selecione..." />
                 </SelectTrigger>
                 <SelectContent>
@@ -162,10 +183,11 @@ export function FuncionarioFormDialog({
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">
-                Salário Base (R$)
+              <Label htmlFor="funcionario-salario" className={ROTULO}>
+                Salário base (R$)
               </Label>
               <Input
+                id="funcionario-salario"
                 type="number"
                 step="0.01"
                 value={salarioBase}
@@ -174,10 +196,11 @@ export function FuncionarioFormDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">
-                Data Admissão
+              <Label htmlFor="funcionario-admissao" className={ROTULO}>
+                Data de admissão
               </Label>
               <Input
+                id="funcionario-admissao"
                 type="date"
                 value={dataAdmissao}
                 onChange={(e) => setDataAdmissao(e.target.value)}
@@ -187,29 +210,27 @@ export function FuncionarioFormDialog({
           </div>
 
           {error && (
-            <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs font-medium">
-              <AlertCircle className="w-4 h-4 shrink-0" />
+            <div
+              role="alert"
+              className="campo-tremer flex items-center gap-2 rounded-xl border border-[var(--error)]/25 bg-error-soft p-3 texto-pequeno font-medium text-error-strong"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
               {error}
             </div>
           )}
 
-          <DialogFooter className="pt-4">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={onClose}
-              disabled={submitting}
-              className="uppercase font-bold text-xs"
-            >
+          <DialogFooter className="gap-2 pt-2">
+            <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>
               Cancelar
             </Button>
-            <Button
+            <BotaoSalvar
               type="submit"
-              disabled={submitting}
-              className="uppercase font-bold text-xs bg-sidebar-primary text-sidebar-primary-foreground min-w-[120px]"
+              aoSalvar={handleSubmit}
+              disabled={concluido}
+              className="h-9 min-w-[170px] px-4"
             >
-              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Salvar Funcionário"}
-            </Button>
+              Salvar funcionário
+            </BotaoSalvar>
           </DialogFooter>
         </form>
       </DialogContent>

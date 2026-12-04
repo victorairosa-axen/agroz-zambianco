@@ -2,6 +2,8 @@ import { useEffect, useMemo } from "react";
 import { MapContainer, TileLayer, Polygon, Popup, useMap } from "react-leaflet";
 import "leaflet/dist/leaflet.css";
 import useSWR from "swr";
+import { motion } from "motion/react";
+import { EXPO } from "@/visual/movimento";
 import { apiFetch } from "@/lib/api";
 import { Talhao } from "@/types";
 import { formatHectares } from "@/lib/utils";
@@ -49,24 +51,28 @@ export default function FarmMap({ activeFazendaId }: FarmMapProps) {
 
   if (!activeFazendaId) {
     return (
-      <div className="absolute inset-0 flex items-center justify-center bg-muted/20">
-        <p className="text-sm text-muted-foreground font-medium">Selecione uma fazenda</p>
+      <div className="absolute inset-0 flex items-center justify-center bg-surface-sunk">
+        <p className="texto-pequeno font-medium text-ink-3">Selecione uma fazenda</p>
       </div>
     );
   }
 
   if (isLoading) {
     return (
-      <div className="absolute inset-0 flex items-center justify-center bg-muted/20">
-        <span className="text-sm font-medium animate-pulse text-muted-foreground">
-          Carregando mapa...
-        </span>
+      <div className="sup-esqueleto absolute inset-0 flex items-center justify-center rounded-none">
+        <span className="texto-pequeno font-medium text-ink-3">Carregando mapa...</span>
       </div>
     );
   }
 
   return (
-    <div className="absolute inset-0 z-0">
+    // Só opacidade: transform no contêiner atrapalha o cálculo de posição do Leaflet.
+    <motion.div
+      className="absolute inset-0 z-0"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={EXPO}
+    >
       <MapContainer
         center={
           bounds && bounds.length > 0 ? (bounds[0] as [number, number]) : [-23.5505, -46.6333]
@@ -121,6 +127,6 @@ export default function FarmMap({ activeFazendaId }: FarmMapProps) {
           );
         })}
       </MapContainer>
-    </div>
+    </motion.div>
   );
 }

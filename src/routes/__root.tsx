@@ -10,6 +10,7 @@ import {
   type ErrorComponentProps,
 } from "@tanstack/react-router";
 import { useEffect, useState, type ReactNode } from "react";
+import { MotionConfig, motion } from "motion/react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -18,6 +19,8 @@ import { TopBar } from "@/components/layout/TopBar";
 import { Toaster } from "@/components/ui/sonner";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useSessaoObrigatoria } from "@/lib/sessao";
+import { MOLA_SUAVE } from "@/visual/movimento";
+import { useRecolhido } from "@/visual/useRecolhido";
 
 function NotFoundComponent() {
   return (
@@ -97,7 +100,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400..700&family=Space+Grotesk:wght@500..700&display=swap",
       },
     ],
   }),
@@ -125,6 +128,8 @@ function RootComponent() {
   const { queryClient } = Route.useRouteContext();
   // No celular o menu vira gaveta; a partir de lg ele fica fixo à esquerda.
   const [menuAberto, setMenuAberto] = useState(false);
+  // No desktop o menu recolhe para um trilho de ícones (lembrado no navegador).
+  const [recolhido, alternarMenu] = useRecolhido("menu");
   // Todas as telas exigem login, menos a própria tela de login.
   const { pathname } = useLocation();
   const telaDeLogin = pathname === "/login";
@@ -132,10 +137,12 @@ function RootComponent() {
 
   if (telaDeLogin) {
     return (
-      <QueryClientProvider client={queryClient}>
-        <Outlet />
-        <Toaster />
-      </QueryClientProvider>
+      <MotionConfig reducedMotion="user">
+        <QueryClientProvider client={queryClient}>
+          <Outlet />
+          <Toaster />
+        </QueryClientProvider>
+      </MotionConfig>
     );
   }
 
@@ -148,28 +155,35 @@ function RootComponent() {
   }
 
   return (
-    <QueryClientProvider client={queryClient}>
-      <div className="flex h-screen overflow-hidden bg-background font-sans text-foreground">
-        <div className="hidden w-64 shrink-0 border-r border-sidebar-border lg:block">
-          <Sidebar />
-        </div>
+    <MotionConfig reducedMotion="user">
+      <QueryClientProvider client={queryClient}>
+        <div className="flex h-screen overflow-hidden bg-background font-sans text-foreground">
+          <motion.div
+            className="hidden shrink-0 overflow-hidden border-r border-sidebar-border lg:block"
+            initial={false}
+            animate={{ width: recolhido ? 68 : 256 }}
+            transition={MOLA_SUAVE}
+          >
+            <Sidebar recolhido={recolhido} aoAlternar={alternarMenu} />
+          </motion.div>
 
-        <Sheet open={menuAberto} onOpenChange={setMenuAberto}>
-          <SheetContent side="left" className="w-72 border-sidebar-border bg-sidebar p-0">
-            <SheetTitle className="sr-only">Menu de navegação</SheetTitle>
-            <Sidebar aoNavegar={() => setMenuAberto(false)} />
-          </SheetContent>
-        </Sheet>
+          <Sheet open={menuAberto} onOpenChange={setMenuAberto}>
+            <SheetContent side="left" className="w-72 border-sidebar-border bg-sidebar p-0">
+              <SheetTitle className="sr-only">Menu de navegação</SheetTitle>
+              <Sidebar aoNavegar={() => setMenuAberto(false)} />
+            </SheetContent>
+          </Sheet>
 
-        <div className="flex min-w-0 flex-1 flex-col">
-          <TopBar aoAbrirMenu={() => setMenuAberto(true)} />
-          <main className="flex-1 overflow-y-auto bg-background p-4 md:p-6">
-            {/* Rotas filhas renderizam aqui */}
-            <Outlet />
-          </main>
+          <div className="flex min-w-0 flex-1 flex-col">
+            <TopBar aoAbrirMenu={() => setMenuAberto(true)} />
+            <main className="flex-1 overflow-y-auto bg-background p-4 md:p-6">
+              {/* Rotas filhas renderizam aqui */}
+              <Outlet />
+            </main>
+          </div>
         </div>
-      </div>
-      <Toaster />
-    </QueryClientProvider>
+        <Toaster />
+      </QueryClientProvider>
+    </MotionConfig>
   );
 }

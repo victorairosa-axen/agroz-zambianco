@@ -1,0 +1,215 @@
+import { LayoutGroup, motion } from "motion/react";
+import { FlaskConical, Truck } from "lucide-react";
+import { AjudaGrade, Coluna, Grade, mono } from "@/components/producao/grade";
+import { BarraProgresso, MOLA, NumerosDetalhe, Superficie } from "@/visual";
+import { Aplicacao, compact, fmt, linhaStyle, num, th } from "./comum";
+import type { Producao } from "./useProducao";
+
+export function AbaOrcamentoPreparo({ fin }: { fin: Producao }) {
+  const {
+    D,
+    aplicacoesGleba,
+    colAplicacoes,
+    colarBloco,
+    criarLinha,
+    custoTotal,
+    excluirLinha,
+    glebaAtual,
+    glebasFiltradas,
+    gravarCelula,
+    setGlebaSel,
+  } = fin;
+  return (
+    <div className="grid-resp-lateral">
+      <div
+        className="sup sup--estatico"
+        style={{ maxHeight: 700, overflow: "auto", padding: 0 }}
+        aria-label="Glebas"
+      >
+        <div
+          className="border-b border-[var(--sup-linha)] px-4 py-3.5"
+          style={{
+            position: "sticky",
+            top: 0,
+            background: "rgba(255,255,255,.94)",
+            backdropFilter: "blur(10px)",
+            zIndex: 2,
+          }}
+        >
+          <h2 className="m-0 font-display texto-grande font-semibold text-ink">Glebas</h2>
+          <p className="m-0 texto-pequeno text-ink-3">Escolha a gleba para lançar o receituário</p>
+        </div>
+        <LayoutGroup id="orcamento-glebas">
+          <div className="p-1.5">
+            {glebasFiltradas.map((g) => {
+              const ativa = g.id === glebaAtual?.id;
+              return (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => setGlebaSel(g.id)}
+                  aria-pressed={ativa}
+                  className={`relative block w-full cursor-pointer rounded-xl px-3 py-2.5 text-left transition-colors ${
+                    ativa ? "" : "hover:bg-[rgba(28,25,23,.035)]"
+                  }`}
+                >
+                  {ativa && (
+                    <motion.span
+                      layoutId="orcamento-gleba-cursor"
+                      className="absolute inset-0 rounded-xl bg-accent-soft shadow-[inset_3px_0_0_var(--accent)]"
+                      transition={MOLA}
+                      aria-hidden
+                    />
+                  )}
+                  <span className="relative flex items-baseline justify-between gap-2">
+                    <span
+                      className={`font-display text-[13px] font-bold ${ativa ? "text-accent-ink" : "text-ink"}`}
+                    >
+                      {g.codigo}
+                    </span>
+                    <span className="font-display text-[11px] tabular text-ink-3">
+                      {compact(num(g.custo_total))}
+                    </span>
+                  </span>
+                  <span className="relative mt-0.5 block text-[11px] text-ink-3">
+                    {g.talhao ?? g.imovel} · {fmt(g.area_ha, 1)} ha · {g.qtd_aplicacoes} itens
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </LayoutGroup>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+        {glebaAtual && (
+          <Superficie
+            titulo={`Gleba ${glebaAtual.codigo} — ${glebaAtual.talhao ?? glebaAtual.imovel}`}
+            subtitulo={
+              <>
+                {glebaAtual.imovel} · {fmt(glebaAtual.area_ha)} ha ({fmt(glebaAtual.area_alq)} alq)
+                ·{" "}
+                {glebaAtual.especie && glebaAtual.especie !== "0"
+                  ? glebaAtual.especie
+                  : "sem cultura"}{" "}
+                {glebaAtual.cultivar && glebaAtual.cultivar !== "0"
+                  ? `· ${glebaAtual.cultivar}`
+                  : ""}
+              </>
+            }
+            icone={<FlaskConical className="size-4" />}
+            className="overflow-hidden"
+          >
+            <div className="mb-3">
+              <NumerosDetalhe
+                itens={[
+                  { rotulo: "Custo/ha", valor: `R$ ${fmt(glebaAtual.custo_ha)}` },
+                  { rotulo: "Custo/alq", valor: `R$ ${fmt(glebaAtual.custo_alq)}` },
+                  { rotulo: "Custo total", valor: `R$ ${fmt(glebaAtual.custo_total)}` },
+                  { rotulo: "Passadas", valor: String(glebaAtual.passadas) },
+                ]}
+              />
+            </div>
+            <div className="-mx-4 -mb-3.5 border-t border-[var(--sup-linha)]">
+              <Grade<Aplicacao>
+                colunas={colAplicacoes}
+                linhas={aplicacoesGleba}
+                chaveLinha={(a) => a.id}
+                obrigatorios={["nome_comercial"]}
+                alturaMax={520}
+                aoEditar={(a, chave, texto) =>
+                  gravarCelula(`/producao/aplicacoes/${a.id}`, chave, texto)
+                }
+                aoCriar={(valores) =>
+                  criarLinha("/producao/aplicacoes", { gleba_id: glebaAtual.id }, valores)
+                }
+                aoExcluir={(a) =>
+                  excluirLinha(
+                    `/producao/aplicacoes/${a.id}`,
+                    `o lançamento de ${a.nome_comercial ?? "insumo"}`,
+                  )
+                }
+                aoColar={(matriz, coluna) =>
+                  colarBloco(
+                    matriz,
+                    coluna,
+                    colAplicacoes as unknown as Coluna<never>[],
+                    "/producao/aplicacoes/lote",
+                    { gleba_id: glebaAtual.id },
+                  )
+                }
+                vazio="Nenhum insumo nesta gleba. Digite na última linha ou cole o bloco da planilha."
+              />
+              <AjudaGrade extra="Preço/ha e Total saem de preço × dose × área — não se digita" />
+            </div>
+          </Superficie>
+        )}
+
+        <Superficie
+          titulo="Compromisso por fornecedor — safra inteira"
+          subtitulo="O que a safra deve a cada empresa, somando todas as glebas"
+          icone={<Truck className="size-4" />}
+          className="overflow-hidden"
+          indice={1}
+        >
+          <div className="rolagem-x -mx-4 -mb-3.5 border-t border-[var(--sup-linha)]">
+            <table style={{ width: "100%", fontSize: 12.5, borderCollapse: "collapse" }}>
+              <thead>
+                <tr style={{ background: "var(--surface-sunk)" }}>
+                  <th style={{ ...th, padding: "10px 16px" }}>Fornecedor</th>
+                  <th style={{ ...th, textAlign: "right" }}>Itens</th>
+                  <th style={{ ...th, textAlign: "right" }}>Valor</th>
+                  <th style={{ ...th, padding: "10px 16px", width: "32%" }}>Participação</th>
+                </tr>
+              </thead>
+              <tbody>
+                {D.por_fornecedor.map((f, i) => (
+                  <motion.tr
+                    key={f.empresa}
+                    className="tab-linha"
+                    style={linhaStyle}
+                    initial={i < 30 ? { opacity: 0 } : false}
+                    animate={{ opacity: 1 }}
+                    transition={{ duration: 0.3, delay: Math.min(i, 30) * 0.02 }}
+                  >
+                    <td style={{ padding: "11px 16px", fontWeight: 600 }}>{f.empresa}</td>
+                    <td
+                      style={{
+                        padding: "11px 10px",
+                        textAlign: "right",
+                        fontFamily: mono,
+                        color: "var(--ink-3)",
+                      }}
+                    >
+                      {f.itens}
+                    </td>
+                    <td style={{ padding: "11px 10px", textAlign: "right", fontFamily: mono }}>
+                      {fmt(f.valor)}
+                    </td>
+                    <td style={{ padding: "11px 16px" }}>
+                      <div className="flex items-center gap-2.5">
+                        <div className="min-w-[70px] flex-1">
+                          <BarraProgresso
+                            valor={custoTotal > 0 ? (f.valor / custoTotal) * 100 : 0}
+                            altura={7}
+                            rotulo={`Participação de ${f.empresa}`}
+                          />
+                        </div>
+                        <span
+                          className="w-[46px] shrink-0 text-right text-ink-2"
+                          style={{ fontFamily: mono }}
+                        >
+                          {custoTotal > 0 ? `${((f.valor / custoTotal) * 100).toFixed(1)}%` : "—"}
+                        </span>
+                      </div>
+                    </td>
+                  </motion.tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Superficie>
+      </div>
+    </div>
+  );
+}

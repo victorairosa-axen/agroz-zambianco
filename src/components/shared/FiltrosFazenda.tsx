@@ -66,11 +66,11 @@ export function FiltrosFazenda({
   };
 
   return (
-    <div className="bg-card border border-border rounded-xl p-4 mb-6 shadow-sm sticky top-0 z-10">
+    <div className="sup sup--estatico mb-6 p-4 sticky top-0 z-10">
       <div className="flex flex-wrap items-end gap-4">
         {/* Talhão */}
         <div className="flex-1 min-w-[200px]">
-          <span className="text-xs uppercase tracking-wide text-muted-foreground font-semibold mb-1.5 block">
+          <span className="text-[11px] uppercase tracking-[0.08em] text-ink-3 font-bold mb-1.5 block">
             Talhão
           </span>
           <Select
@@ -78,7 +78,7 @@ export function FiltrosFazenda({
             onValueChange={(val) => onChange("talhao_id", val === "todos" ? null : val)}
             disabled={!activeFazendaId}
           >
-            <SelectTrigger className="bg-background">
+            <SelectTrigger className="rounded-xl bg-surface">
               <SelectValue placeholder="Todos os talhões" />
             </SelectTrigger>
             <SelectContent>
@@ -94,14 +94,14 @@ export function FiltrosFazenda({
 
         {/* Safra */}
         <div className="flex-1 min-w-[200px]">
-          <span className="text-xs uppercase tracking-wide text-muted-foreground font-semibold mb-1.5 block">
+          <span className="text-[11px] uppercase tracking-[0.08em] text-ink-3 font-bold mb-1.5 block">
             Safra
           </span>
           <Select
             value={filtros.safra_id || "todas"}
             onValueChange={(val) => onChange("safra_id", val === "todas" ? null : val)}
           >
-            <SelectTrigger className="bg-background">
+            <SelectTrigger className="rounded-xl bg-surface">
               <SelectValue placeholder="Todas as safras" />
             </SelectTrigger>
             <SelectContent>
@@ -117,14 +117,14 @@ export function FiltrosFazenda({
 
         {/* Cultivo */}
         <div className="flex-1 min-w-[200px]">
-          <span className="text-xs uppercase tracking-wide text-muted-foreground font-semibold mb-1.5 block">
+          <span className="text-[11px] uppercase tracking-[0.08em] text-ink-3 font-bold mb-1.5 block">
             Cultivo
           </span>
           <Select
             value={filtros.cultivo_id || "todos"}
             onValueChange={(val) => onChange("cultivo_id", val === "todos" ? null : val)}
           >
-            <SelectTrigger className="bg-background">
+            <SelectTrigger className="rounded-xl bg-surface">
               <SelectValue placeholder="Todos os cultivos" />
             </SelectTrigger>
             <SelectContent>
@@ -141,14 +141,14 @@ export function FiltrosFazenda({
         {/* Ano */}
         {showAno && (
           <div className="w-[120px]">
-            <span className="text-xs uppercase tracking-wide text-muted-foreground font-semibold mb-1.5 block">
+            <span className="text-[11px] uppercase tracking-[0.08em] text-ink-3 font-bold mb-1.5 block">
               Ano
             </span>
             <Select
               value={filtros.ano || "todos"}
               onValueChange={(val) => onChange("ano", val === "todos" ? null : val)}
             >
-              <SelectTrigger className="bg-background">
+              <SelectTrigger className="rounded-xl bg-surface">
                 <SelectValue placeholder="Ano" />
               </SelectTrigger>
               <SelectContent>
@@ -166,22 +166,22 @@ export function FiltrosFazenda({
       {/* Meses Toggles */}
       {showMeses && (
         <div className="mt-4 pt-4 border-t border-border">
-          <span className="text-xs uppercase tracking-wide text-muted-foreground font-semibold mb-2 block">
+          <span className="text-[11px] uppercase tracking-[0.08em] text-ink-3 font-bold mb-2 block">
             Meses
           </span>
-          <div className="flex flex-wrap gap-2">
+          <div className="seg flex-wrap" role="group" aria-label="Meses">
             {MESES.map((mes, idx) => {
               const mesNumber = idx + 1;
               const isSelected = filtros.meses.includes(mesNumber);
               return (
                 <button
                   key={mes}
+                  type="button"
                   onClick={() => toggleMes(mesNumber)}
+                  aria-pressed={isSelected}
                   className={cn(
-                    "px-3 py-1 text-sm font-medium rounded-md transition-colors border",
-                    isSelected
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-background text-foreground hover:bg-muted border-border",
+                    "seg__item",
+                    isSelected && "bg-accent! text-white! shadow-[0_1px_2px_rgba(28,25,23,.12)]",
                   )}
                 >
                   {mes}
@@ -196,7 +196,7 @@ export function FiltrosFazenda({
       {showDateRange && (
         <div className="mt-4 pt-4 border-t border-border flex gap-4">
           <div className="flex-1 min-w-[200px]">
-            <span className="text-xs uppercase tracking-wide text-muted-foreground font-semibold mb-1.5 block">
+            <span className="text-[11px] uppercase tracking-[0.08em] text-ink-3 font-bold mb-1.5 block">
               Data Início
             </span>
             <input
@@ -207,7 +207,7 @@ export function FiltrosFazenda({
             />
           </div>
           <div className="flex-1 min-w-[200px]">
-            <span className="text-xs uppercase tracking-wide text-muted-foreground font-semibold mb-1.5 block">
+            <span className="text-[11px] uppercase tracking-[0.08em] text-ink-3 font-bold mb-1.5 block">
               Data Fim
             </span>
             <input

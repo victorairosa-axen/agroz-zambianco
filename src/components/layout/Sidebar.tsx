@@ -1,16 +1,22 @@
 import { Link, useLocation } from "@tanstack/react-router";
+import { AnimatePresence, LayoutGroup, motion } from "motion/react";
 import {
   BarChart3,
   Calculator,
+  ChevronDown,
   FileText,
   Map,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
   ShieldCheck,
   Sprout,
   Tractor,
 } from "lucide-react";
+import { useState } from "react";
 import { cn } from "@/lib/utils";
+import { EXPO, MOLA, MOLA_SUAVE, SAIDA } from "@/visual/movimento";
 
 const ABAS_FINANCEIRO = [
   { name: "Visão geral", aba: "geral" },
@@ -46,120 +52,212 @@ const NAV_ITEMS = [
   { name: "Ajustes", href: "/ajustes", icon: Settings },
 ] as const;
 
-export function Sidebar({ aoNavegar }: { aoNavegar?: () => void } = {}) {
+type Sub = { name: string; to: "/financeiro" | "/producao" | "/funcionarios"; aba?: string };
+
+const SUBS: Partial<Record<string, Sub[]>> = {
+  "/financeiro": [
+    ...ABAS_FINANCEIRO.map((s) => ({ name: s.name, to: "/financeiro" as const, aba: s.aba })),
+    { name: "Funcionários", to: "/funcionarios" },
+  ],
+  "/producao": ABAS_PRODUCAO.map((s) => ({ name: s.name, to: "/producao" as const, aba: s.aba })),
+};
+
+/**
+ * Menu lateral (onda 1 do redesign): trilho escuro que recolhe para os ícones, item ativo com
+ * um cursor que desliza (mola) e subabas que abrem só na seção ativa (ou pela seta).
+ * Com "reduzir movimento" o MotionConfig do app corta as transformações.
+ */
+export function Sidebar({
+  aoNavegar,
+  recolhido = false,
+  aoAlternar,
+}: {
+  aoNavegar?: (() => void) | undefined;
+  recolhido?: boolean | undefined;
+  aoAlternar?: (() => void) | undefined;
+} = {}) {
   const location = useLocation();
   const pathname = location.pathname;
-  const abaAtiva =
-    pathname.startsWith("/financeiro") && ((location.search as { aba?: string }).aba ?? "geral");
-  const abaProducao =
-    pathname.startsWith("/producao") && ((location.search as { aba?: string }).aba ?? "geral");
+  const abaAtual = (location.search as { aba?: string }).aba ?? "geral";
+  const [abertas, setAbertas] = useState<Record<string, boolean>>({});
+
+  const secaoAtiva = (href: string) =>
+    pathname === href ||
+    pathname.startsWith(`${href}/`) ||
+    (href === "/financeiro" && pathname === "/funcionarios");
 
   return (
-    <aside className="flex h-full w-full flex-col bg-sidebar">
-      <div className="flex h-16 items-center border-b border-sidebar-border px-6">
-        <Tractor className="mr-3 h-6 w-6 text-agro-green" />
-        <span className="text-lg font-semibold uppercase tracking-wide text-sidebar-foreground">
-          AGRO ERP
+    <aside
+      className="flex h-full w-full flex-col bg-sidebar text-sidebar-foreground"
+      aria-label="Menu principal"
+    >
+      <div
+        className={cn(
+          "flex h-16 shrink-0 items-center border-b border-sidebar-border",
+          recolhido ? "justify-center px-2" : "gap-3 px-5",
+        )}
+      >
+        <span className="inline-grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-[color-mix(in_oklab,var(--accent)_22%,transparent)] text-[var(--ink-on-nav)]">
+          <Tractor className="h-5 w-5" aria-hidden />
         </span>
+        {!recolhido && (
+          <span className="font-display text-[15px] font-bold uppercase tracking-[0.08em] text-sidebar-foreground">
+            Agro ERP
+          </span>
+        )}
       </div>
 
-      <nav className="flex-1 space-y-1 overflow-y-auto px-4 py-6">
-        {NAV_ITEMS.map((item) => {
-          const isActive = pathname === item.href || pathname.startsWith(`${item.href}/`);
-          const Icon = item.icon;
-
-          return (
-            <div key={item.name} className="space-y-1">
-              <Link
-                onClick={aoNavegar}
-                to={item.href}
-                className={cn(
-                  "flex items-center space-x-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                  isActive
-                    ? "bg-sidebar-primary text-sidebar-primary-foreground shadow-sm"
-                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground",
-                )}
-              >
-                <Icon className="h-5 w-5 shrink-0" />
-                <span>{item.name}</span>
-              </Link>
-
-              {item.href === "/financeiro" && (
-                <div className="ml-9 space-y-1 border-l border-sidebar-border/50 pl-2">
-                  {ABAS_FINANCEIRO.map((sub) => {
-                    const isSubActive = abaAtiva === sub.aba;
-                    return (
-                      <Link
-                        key={sub.aba}
-                        onClick={aoNavegar}
-                        to="/financeiro"
-                        search={{ aba: sub.aba }}
-                        className={cn(
-                          "block rounded-md px-3 py-1.5 text-[13px] transition-colors",
-                          isSubActive
-                            ? "bg-sidebar-primary/10 font-bold text-sidebar-primary"
-                            : "text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
-                        )}
-                      >
-                        {sub.name}
-                      </Link>
-                    );
-                  })}
-                  <Link
-                    onClick={aoNavegar}
-                    to="/funcionarios"
-                    className={cn(
-                      "block rounded-md px-3 py-1.5 text-[13px] transition-colors",
-                      pathname === "/funcionarios"
-                        ? "bg-sidebar-primary/10 font-bold text-sidebar-primary"
-                        : "text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+      <LayoutGroup id="menu-lateral">
+        <nav className={cn("flex-1 overflow-y-auto py-4", recolhido ? "px-2" : "px-3")}>
+          <ul className="space-y-0.5">
+            {NAV_ITEMS.map((item) => {
+              const ativo = secaoAtiva(item.href);
+              const Icon = item.icon;
+              const subs = SUBS[item.href];
+              const aberta = !recolhido && !!subs && (abertas[item.href] ?? ativo);
+              const sub = subs?.find((s) =>
+                s.aba ? pathname.startsWith(s.to) && abaAtual === s.aba : pathname === s.to,
+              );
+              return (
+                <li key={item.name}>
+                  <div className="relative flex items-center">
+                    {ativo && (
+                      <motion.span
+                        layoutId="menu-cursor"
+                        className="absolute inset-0 rounded-xl bg-sidebar-accent shadow-[inset_0_0_0_1px_rgba(255,255,255,0.05)]"
+                        transition={MOLA}
+                        aria-hidden
+                      />
                     )}
-                  >
-                    Funcionários
-                  </Link>
-                </div>
-              )}
-
-              {item.href === "/producao" && (
-                <div className="ml-9 space-y-1 border-l border-sidebar-border/50 pl-2">
-                  {ABAS_PRODUCAO.map((sub) => {
-                    const isSubActive = abaProducao === sub.aba;
-                    return (
-                      <Link
-                        key={sub.aba}
-                        onClick={aoNavegar}
-                        to="/producao"
-                        search={{ aba: sub.aba }}
+                    {ativo && (
+                      <motion.span
+                        layoutId="menu-marca"
+                        className="absolute bottom-2 left-0 top-2 w-[3px] rounded-full bg-[var(--ink-on-nav)]"
+                        transition={MOLA}
+                        aria-hidden
+                      />
+                    )}
+                    <Link
+                      onClick={aoNavegar}
+                      to={item.href}
+                      title={recolhido ? item.name : undefined}
+                      aria-current={ativo ? "page" : undefined}
+                      className={cn(
+                        "relative z-[1] flex min-h-10 flex-1 items-center rounded-xl text-sm font-semibold transition-colors",
+                        recolhido ? "justify-center px-0" : "gap-3 px-3",
+                        ativo
+                          ? "text-white"
+                          : "text-[var(--ink-nav)] hover:bg-white/[0.04] hover:text-white",
+                      )}
+                    >
+                      <Icon
                         className={cn(
-                          "block rounded-md px-3 py-1.5 text-[13px] transition-colors",
-                          isSubActive
-                            ? "bg-sidebar-primary/10 font-bold text-sidebar-primary"
-                            : "text-sidebar-foreground/50 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground",
+                          "h-[18px] w-[18px] shrink-0",
+                          ativo && "text-[var(--ink-on-nav)]",
                         )}
+                        aria-hidden
+                      />
+                      {!recolhido && <span className="truncate">{item.name}</span>}
+                    </Link>
+                    {subs && !recolhido && (
+                      <button
+                        type="button"
+                        onClick={() => setAbertas((a) => ({ ...a, [item.href]: !aberta }))}
+                        aria-expanded={aberta}
+                        aria-label={`${aberta ? "Recolher" : "Abrir"} as abas de ${item.name}`}
+                        className="relative z-[1] mr-1 inline-grid h-7 w-7 place-items-center rounded-lg text-[var(--ink-nav)] hover:bg-white/[0.06] hover:text-white"
                       >
-                        {sub.name}
-                      </Link>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </nav>
+                        <motion.span animate={{ rotate: aberta ? 0 : -90 }} transition={MOLA}>
+                          <ChevronDown className="h-4 w-4" aria-hidden />
+                        </motion.span>
+                      </button>
+                    )}
+                  </div>
 
-      <div className="border-t border-sidebar-border bg-muted/20 p-4">
-        <div className="flex items-center">
-          <div className="flex h-8 w-8 items-center justify-center rounded-full bg-sidebar-primary text-xs font-bold uppercase text-sidebar-primary-foreground shadow-sm">
-            ZA
-          </div>
-          <div className="ml-3 overflow-hidden">
-            <p className="truncate text-sm font-bold text-sidebar-foreground">Zambianco</p>
-            <p className="text-[10px] font-bold uppercase tracking-tighter text-sidebar-foreground/50">
+                  <AnimatePresence initial={false}>
+                    {aberta && subs && (
+                      <motion.ul
+                        key="subs"
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{
+                          height: "auto",
+                          opacity: 1,
+                          transition: { ...MOLA_SUAVE, opacity: EXPO },
+                        }}
+                        exit={{ height: 0, opacity: 0, transition: SAIDA }}
+                        className="relative ml-[22px] overflow-hidden border-l border-white/10 pl-2"
+                      >
+                        {subs.map((s) => {
+                          const subAtivo = s === sub;
+                          return (
+                            <li key={s.name} className="relative my-0.5">
+                              {subAtivo && (
+                                <motion.span
+                                  layoutId={`sub-cursor-${item.href}`}
+                                  className="absolute inset-0 rounded-lg bg-white/[0.07]"
+                                  transition={MOLA}
+                                  aria-hidden
+                                />
+                              )}
+                              <Link
+                                onClick={aoNavegar}
+                                to={s.to}
+                                {...(s.aba ? { search: { aba: s.aba } } : {})}
+                                aria-current={subAtivo ? "page" : undefined}
+                                className={cn(
+                                  "relative z-[1] block rounded-lg px-3 py-1.5 text-[13px] transition-colors",
+                                  subAtivo
+                                    ? "font-semibold text-white"
+                                    : "text-[var(--ink-nav)] hover:text-white",
+                                )}
+                              >
+                                {s.name}
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </motion.ul>
+                    )}
+                  </AnimatePresence>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+      </LayoutGroup>
+
+      <div
+        className={cn(
+          "flex shrink-0 items-center border-t border-sidebar-border",
+          recolhido ? "flex-col gap-2 px-2 py-3" : "gap-3 px-4 py-3",
+        )}
+      >
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-sidebar-primary text-xs font-bold uppercase text-sidebar-primary-foreground">
+          ZA
+        </div>
+        {!recolhido && (
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-sidebar-foreground">Zambianco</p>
+            <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-[var(--ink-nav)]">
               Administrador
             </p>
           </div>
-        </div>
+        )}
+        {aoAlternar && (
+          <button
+            type="button"
+            onClick={aoAlternar}
+            aria-label={recolhido ? "Abrir o menu" : "Recolher o menu"}
+            title={recolhido ? "Abrir o menu" : "Recolher o menu"}
+            className="inline-grid h-8 w-8 shrink-0 place-items-center rounded-lg text-[var(--ink-nav)] hover:bg-white/[0.06] hover:text-white"
+          >
+            {recolhido ? (
+              <PanelLeftOpen className="h-4 w-4" aria-hidden />
+            ) : (
+              <PanelLeftClose className="h-4 w-4" aria-hidden />
+            )}
+          </button>
+        )}
       </div>
     </aside>
   );

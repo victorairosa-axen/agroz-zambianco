@@ -63,7 +63,7 @@ export function TopBar({ aoAbrirMenu }: { aoAbrirMenu?: () => void } = {}) {
   }, [fazendas, activeFazendaId, setActiveFazendaId]);
 
   return (
-    <header className="z-10 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-border bg-card px-3 md:px-6">
+    <header className="z-10 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-[var(--sup-linha)] bg-[rgba(255,255,255,.78)] px-3 backdrop-blur-xl backdrop-saturate-150 md:px-6">
       <div className="flex min-w-0 items-center gap-2">
         <Button
           variant="ghost"
@@ -74,18 +74,20 @@ export function TopBar({ aoAbrirMenu }: { aoAbrirMenu?: () => void } = {}) {
         >
           <Menu className="h-5 w-5" />
         </Button>
-        <h1 className="truncate text-base font-semibold text-foreground md:text-xl">{pageTitle}</h1>
+        <h1 className="truncate font-display text-base font-bold tracking-tight text-ink md:text-xl">
+          {pageTitle}
+        </h1>
       </div>
 
       <div className="flex shrink-0 items-center gap-2 md:gap-4">
-        <span className="hidden text-sm font-medium uppercase tracking-wide text-muted-foreground lg:inline">
+        <span className="hidden text-[11px] font-bold uppercase tracking-[0.08em] text-ink-3 lg:inline">
           Fazenda Ativa
         </span>
         {isLoading ? (
           <Skeleton className="h-10 w-[130px] md:w-[200px]" />
         ) : (
           <Select value={activeFazendaId || ""} onValueChange={(val) => setActiveFazendaId(val)}>
-            <SelectTrigger className="w-[140px] bg-background md:w-[220px]">
+            <SelectTrigger className="w-[140px] rounded-xl bg-surface md:w-[220px]">
               <SelectValue placeholder="Selecione..." />
             </SelectTrigger>
             <SelectContent>
@@ -105,14 +107,12 @@ export function TopBar({ aoAbrirMenu }: { aoAbrirMenu?: () => void } = {}) {
           size="sm"
           onClick={() => setIsFazendaSheetOpen(true)}
           aria-label="Nova fazenda"
-          className="h-9 gap-2 bg-sidebar-primary px-3 text-[10px] font-bold uppercase text-sidebar-primary-foreground shadow-sm md:px-4"
+          className="h-9 gap-2 px-3 text-xs md:px-4"
         >
-          <Plus className="h-4 w-4" /> <span className="hidden md:inline">Nova Fazenda</span>
+          <Plus className="h-4 w-4" /> <span className="hidden md:inline">Nova fazenda</span>
         </Button>
 
-        <span className="hidden max-w-[180px] truncate text-xs text-muted-foreground xl:inline">
-          {email}
-        </span>
+        <span className="hidden max-w-[180px] truncate text-xs text-ink-3 xl:inline">{email}</span>
         <Button variant="ghost" size="icon" onClick={sair} aria-label="Sair" title="Sair">
           <LogOut className="h-4 w-4" />
         </Button>

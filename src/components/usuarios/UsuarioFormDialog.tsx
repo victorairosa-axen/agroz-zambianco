@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import {
   Dialog,
   DialogContent,
@@ -19,7 +19,11 @@ import {
 } from "@/components/ui/select";
 import { apiFetch } from "@/lib/api";
 import { Perfil, PapelUsuario } from "@/types";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
+import { BotaoSalvar } from "@/visual";
+
+/** Tempo para o check de "Salvo" aparecer antes de o diálogo fechar. */
+const MS_FECHAR = 650;
 
 interface UsuarioFormDialogProps {
   isOpen: boolean;
@@ -27,6 +31,8 @@ interface UsuarioFormDialogProps {
   usuario?: Perfil | null;
   onSuccess: () => void;
 }
+
+const ROTULO = "texto-pequeno font-semibold text-ink-2";
 
 const PAPEIS: { valor: PapelUsuario; label: string; descricao: string }[] = [
   { valor: "admin", label: "Administrador", descricao: "Dados e gestão de usuários" },
@@ -42,6 +48,15 @@ export function UsuarioFormDialog({ isOpen, onClose, usuario, onSuccess }: Usuar
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [papel, setPapel] = useState<PapelUsuario>("operador");
+  // Depois de salvar, o botão mostra o check e o diálogo fecha logo em seguida (sem salvar de novo).
+  const [concluido, setConcluido] = useState(false);
+  const fechar = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (fechar.current) clearTimeout(fechar.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     if (usuario) {
@@ -55,10 +70,10 @@ export function UsuarioFormDialog({ isOpen, onClose, usuario, onSuccess }: Usuar
     }
     setSenha("");
     setError(null);
+    setConcluido(false);
   }, [usuario, isOpen]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSubmit = async () => {
     setSubmitting(true);
     setError(null);
 
@@ -77,9 +92,11 @@ export function UsuarioFormDialog({ isOpen, onClose, usuario, onSuccess }: Usuar
         });
       }
       onSuccess();
-      onClose();
+      setConcluido(true);
+      fechar.current = setTimeout(onClose, MS_FECHAR);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Erro ao salvar usuário");
+      throw err;
     } finally {
       setSubmitting(false);
     }
@@ -89,9 +106,7 @@ export function UsuarioFormDialog({ isOpen, onClose, usuario, onSuccess }: Usuar
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="uppercase tracking-tight font-bold">
-            {usuario ? "Editar Usuário" : "Novo Usuário"}
-          </DialogTitle>
+          <DialogTitle>{usuario ? "Editar Usuário" : "Novo Usuário"}</DialogTitle>
           <DialogDescription>
             {usuario
               ? "Altere o nome, o papel ou defina uma nova senha."
@@ -99,12 +114,13 @@ export function UsuarioFormDialog({ isOpen, onClose, usuario, onSuccess }: Usuar
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4 py-4">
+        <form onSubmit={(e) => e.preventDefault()} className="space-y-4 py-2">
           <div className="space-y-2">
-            <Label className="text-[10px] uppercase font-bold text-muted-foreground">
-              Nome Completo
+            <Label htmlFor="usuario-nome" className={ROTULO}>
+              Nome completo
             </Label>
             <Input
+              id="usuario-nome"
               value={nome}
               onChange={(e) => setNome(e.target.value)}
               placeholder="Ex: Maria Souza"
@@ -113,8 +129,11 @@ export function UsuarioFormDialog({ isOpen, onClose, usuario, onSuccess }: Usuar
           </div>
 
           <div className="space-y-2">
-            <Label className="text-[10px] uppercase font-bold text-muted-foreground">E-mail</Label>
+            <Label htmlFor="usuario-email" className={ROTULO}>
+              E-mail
+            </Label>
             <Input
+              id="usuario-email"
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -126,10 +145,11 @@ export function UsuarioFormDialog({ isOpen, onClose, usuario, onSuccess }: Usuar
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">
+              <Label htmlFor="usuario-senha" className={ROTULO}>
                 {usuario ? "Nova senha (opcional)" : "Senha"}
               </Label>
               <Input
+                id="usuario-senha"
                 type="password"
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
@@ -139,16 +159,18 @@ export function UsuarioFormDialog({ isOpen, onClose, usuario, onSuccess }: Usuar
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Papel</Label>
+              <Label htmlFor="usuario-papel" className={ROTULO}>
+                Papel
+              </Label>
               <Select value={papel} onValueChange={(v) => setPapel(v as PapelUsuario)}>
-                <SelectTrigger>
+                <SelectTrigger id="usuario-papel">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
                   {PAPEIS.map((p) => (
                     <SelectItem key={p.valor} value={p.valor}>
                       <span className="font-medium">{p.label}</span>
-                      <span className="text-muted-foreground text-xs"> — {p.descricao}</span>
+                      <span className="texto-mini text-ink-3"> — {p.descricao}</span>
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -157,29 +179,27 @@ export function UsuarioFormDialog({ isOpen, onClose, usuario, onSuccess }: Usuar
           </div>
 
           {error && (
-            <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs font-medium">
-              <AlertCircle className="w-4 h-4 shrink-0" />
+            <div
+              role="alert"
+              className="campo-tremer flex items-center gap-2 rounded-xl border border-[var(--error)]/25 bg-error-soft p-3 texto-pequeno font-medium text-error-strong"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
               {error}
             </div>
           )}
 
-          <DialogFooter className="pt-4">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={onClose}
-              disabled={submitting}
-              className="uppercase font-bold text-xs"
-            >
+          <DialogFooter className="gap-2 pt-2">
+            <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>
               Cancelar
             </Button>
-            <Button
+            <BotaoSalvar
               type="submit"
-              disabled={submitting}
-              className="uppercase font-bold text-xs bg-sidebar-primary text-sidebar-primary-foreground min-w-[120px]"
+              aoSalvar={handleSubmit}
+              disabled={concluido}
+              className="h-9 min-w-[150px] px-4"
             >
-              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Salvar Usuário"}
-            </Button>
+              Salvar usuário
+            </BotaoSalvar>
           </DialogFooter>
         </form>
       </DialogContent>

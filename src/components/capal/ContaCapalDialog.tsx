@@ -13,7 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { apiFetch } from "@/lib/api";
 import { cifrarSenha } from "@/lib/capal/contas";
-import { AlertCircle, Loader2, Lock } from "lucide-react";
+import { AlertCircle, Lock } from "lucide-react";
 import type { ContaCapal } from "./tipos";
 
 interface Props {
@@ -84,7 +84,7 @@ export function ContaCapalDialog({ aberto, aoFechar, conta, aoSalvar }: Props) {
     <Dialog open={aberto} onOpenChange={aoFechar}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="uppercase tracking-tight font-bold">
+          <DialogTitle className="font-display texto-subtitulo font-bold tracking-tight text-ink">
             {conta ? `Matrícula ${conta.matricula}` : "Nova matrícula CAPAL"}
           </DialogTitle>
           <DialogDescription>
@@ -96,7 +96,7 @@ export function ContaCapalDialog({ aberto, aoFechar, conta, aoSalvar }: Props) {
         <form onSubmit={salvar} className="space-y-4 py-2">
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">
+              <Label className="texto-micro font-bold uppercase tracking-[0.08em] text-ink-3">
                 Matrícula
               </Label>
               <Input
@@ -109,7 +109,7 @@ export function ContaCapalDialog({ aberto, aoFechar, conta, aoSalvar }: Props) {
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">
+              <Label className="texto-micro font-bold uppercase tracking-[0.08em] text-ink-3">
                 Usuário
               </Label>
               <Input
@@ -122,16 +122,21 @@ export function ContaCapalDialog({ aberto, aoFechar, conta, aoSalvar }: Props) {
           </div>
 
           <div className="space-y-2">
-            <Label className="text-[10px] uppercase font-bold text-muted-foreground">Titular</Label>
+            <Label className="texto-micro font-bold uppercase tracking-[0.08em] text-ink-3">
+              Titular
+            </Label>
             <Input value={titular} onChange={(e) => setTitular(e.target.value)} maxLength={120} />
           </div>
 
           <div className="space-y-2">
-            <Label className="text-[10px] uppercase font-bold text-muted-foreground">
+            <Label className="texto-micro font-bold uppercase tracking-[0.08em] text-ink-3">
               {conta ? "Nova senha (opcional)" : "Senha"}
             </Label>
             <div className="relative">
-              <Lock className="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Lock
+                className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-3"
+                aria-hidden
+              />
               <Input
                 type="password"
                 value={senha}
@@ -144,10 +149,10 @@ export function ContaCapalDialog({ aberto, aoFechar, conta, aoSalvar }: Props) {
             </div>
           </div>
 
-          <label className="flex items-center justify-between rounded-lg border border-border px-3 py-2">
-            <span className="text-sm">
+          <label className="flex items-center justify-between rounded-xl border border-[var(--sup-linha)] bg-surface-sunk px-3 py-2.5">
+            <span className="texto-pequeno font-medium text-ink">
               Coletar todo dia
-              <span className="block text-xs text-muted-foreground">
+              <span className="block texto-mini font-normal text-ink-3">
                 Desligada, a matrícula fica pausada
               </span>
             </span>
@@ -155,28 +160,32 @@ export function ContaCapalDialog({ aberto, aoFechar, conta, aoSalvar }: Props) {
           </label>
 
           {erro && (
-            <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs font-medium">
-              <AlertCircle className="w-4 h-4 shrink-0" />
+            <div
+              role="alert"
+              className="campo-tremer flex items-center gap-2 rounded-xl border border-error/25 bg-error-soft p-3 texto-mini font-medium text-error-strong"
+            >
+              <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
               {erro}
             </div>
           )}
 
           <DialogFooter className="pt-2">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={aoFechar}
-              disabled={salvando}
-              className="uppercase font-bold text-xs"
-            >
+            <Button type="button" variant="ghost" onClick={aoFechar} disabled={salvando}>
               Cancelar
             </Button>
             <Button
               type="submit"
               disabled={salvando}
-              className="uppercase font-bold text-xs bg-sidebar-primary text-sidebar-primary-foreground min-w-[120px]"
+              className="min-w-[120px]"
+              aria-busy={salvando || undefined}
             >
-              {salvando ? <Loader2 className="w-4 h-4 animate-spin" /> : "Salvar"}
+              {salvando ? (
+                <>
+                  <span aria-hidden className="btn-giro" /> Salvando…
+                </>
+              ) : (
+                "Salvar"
+              )}
             </Button>
           </DialogFooter>
         </form>

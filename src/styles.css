@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "./estilos/superficies.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -10,6 +11,12 @@
  * O bloco @theme inline mapeia CSS custom properties para utilitários
  * Tailwind (ex.: --color-primary -> bg-primary, text-primary).
  * Os valores reais ficam em :root (paleta terrosa clara do design original).
+ *
+ * Redesign (2026-12-03, decisões do Victor): verde #3D7A4F como a única cor de
+ * destaque, âmbar só para "atenção"; texto em Hanken Grotesk e títulos e
+ * números em Space Grotesk com algarismos tabulares. Os tokens novos (ground,
+ * surface, ink, ok, warn, error, info...) são os mesmos nomes da base visual
+ * trazida da Hive (src/visual), para os componentes valerem aqui sem mudança.
  */
 
 @theme inline {
@@ -59,14 +66,95 @@
   --color-agro-amber: #c07b2a;
   --color-agro-red: #b94040;
   --color-agro-blue: #2c5f8a;
+
+  /* base visual (src/visual) */
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-surface-sunk: var(--surface-sunk);
+  --color-nav: var(--nav);
+  --color-nav-active: var(--nav-active);
+  --color-border-strong: var(--border-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-ink-nav: var(--ink-nav);
+  --color-ink-on-nav: var(--ink-on-nav);
+  --color-accent-ink: var(--accent-ink);
+  --color-accent-ink-2: var(--accent-ink-2);
+  --color-accent-soft: var(--accent-soft);
+  --color-ia: var(--ia);
+  --color-ia-soft: var(--ia-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-error: var(--error);
+  --color-error-soft: var(--error-soft);
+  --color-error-strong: var(--error-strong);
+  --font-display: var(--fonte-titulo);
+  --font-display--font-feature-settings: "tnum" 1;
+  --shadow-overlay: var(--shadow-overlay);
 }
 
 :root {
   --radius: 0.75rem;
-  --font-sans-stack: "Archivo", ui-sans-serif, system-ui, sans-serif;
-  --font-mono-stack: "IBM Plex Mono", ui-monospace, monospace;
+  /* Texto em Hanken Grotesk; títulos e números (antes IBM Plex Mono) em Space Grotesk tabular */
+  --font-sans-stack: "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-mono-stack: "Space Grotesk", "Hanken Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --fonte-texto: var(--font-sans-stack);
+  --fonte-titulo: "Space Grotesk", "Hanken Grotesk", system-ui, sans-serif;
 
-  --background: #f7f6f2;
+  /* superfícies */
+  --ground: #f4f2ed;
+  --surface: #ffffff;
+  --surface-sunk: #faf9f6;
+  --nav: #1a1c19;
+  --nav-active: #26302a;
+  --border-strong: #cec8bd;
+
+  /* tinta */
+  --ink: #1c1917;
+  --ink-2: #4a443e;
+  --ink-3: #6b645c;
+  --ink-4: #948c82;
+  --ink-nav: #b9b3aa;
+  --ink-on-nav: #9fd0ac;
+
+  /* marca: o verde é a única cor de destaque */
+  --accent-ink: #2f6340;
+  --accent-ink-2: #244d32;
+  --accent-soft: #e6f0e8;
+
+  /* situação (ok, atenção, crítico, neutro/informação) */
+  --ok: #2f6f4e;
+  --ok-soft: #e3f0e7;
+  --warn: #a8641c;
+  --warn-soft: #fbefd9;
+  --error: #b94040;
+  --error-soft: #f8e5e3;
+  --error-strong: #8e2c2c;
+  --info: #2c5f8a;
+  --info-soft: #e3ecf5;
+  --ia: #2c5f8a;
+  --ia-soft: #e3ecf5;
+
+  --chart-grid: #e3dfd7;
+  --chart-axis: #6b645c;
+  --shadow-overlay: 0 8px 24px rgba(28, 25, 23, 0.12);
+
+  /* escala de texto (classes texto-* no JSX; var(--texto-*) no CSS) */
+  --texto-micro: 11px;
+  --texto-mini: 12px;
+  --texto-pequeno: 13px;
+  --texto-corpo: 14px;
+  --texto-medio: 15px;
+  --texto-grande: 16px;
+  --texto-subtitulo: 19px;
+
+  --background: #f4f2ed;
   --foreground: #1c1917;
 
   --card: #ffffff;
@@ -84,28 +172,28 @@
   --muted: #e2ddd6;
   --muted-foreground: #78716c;
 
-  --accent: #c07b2a;
+  --accent: #3d7a4f;
   --accent-foreground: #ffffff;
 
   --destructive: #b94040;
   --destructive-foreground: #ffffff;
 
-  --border: #e2ddd6;
-  --input: #e2ddd6;
+  --border: #e3dfd7;
+  --input: #e3dfd7;
   --ring: #3d7a4f;
 
   /* Sidebar em superfície escura */
-  --sidebar: #1c1917;
+  --sidebar: #1a1c19;
   --sidebar-foreground: #f7f6f2;
   --sidebar-primary: #3d7a4f;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #332d29;
+  --sidebar-accent: #26302a;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #332d29;
+  --sidebar-border: #2b2e2a;
   --sidebar-ring: #3d7a4f;
 
   --chart-1: #3d7a4f;
-  --chart-2: #c07b2a;
+  --chart-2: #a8641c;
   --chart-3: #2c5f8a;
   --chart-4: #b94040;
   --chart-5: #78716c;
@@ -121,8 +209,47 @@
     background-color: var(--color-background);
     color: var(--color-foreground);
     font-family: var(--font-sans-stack);
+    font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
+
+  :focus-visible {
+    outline: 2px solid var(--accent-ink);
+    outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@utility texto-micro {
+  font-size: var(--texto-micro);
+}
+@utility texto-mini {
+  font-size: var(--texto-mini);
+}
+@utility texto-pequeno {
+  font-size: var(--texto-pequeno);
+}
+@utility texto-corpo {
+  font-size: var(--texto-corpo);
+}
+@utility texto-medio {
+  font-size: var(--texto-medio);
+}
+@utility texto-grande {
+  font-size: var(--texto-grande);
+}
+@utility texto-subtitulo {
+  font-size: var(--texto-subtitulo);
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---------------------------------------------------------------------------

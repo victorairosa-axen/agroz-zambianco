@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import useSWR from "swr";
 import { apiFetch } from "@/lib/api";
 import { hojeISO } from "@/lib/utils";
@@ -23,6 +23,11 @@ import {
 import { useAppStore } from "@/lib/store";
 import { Talhao } from "@/types";
 import { AlertCircle } from "lucide-react";
+import { BotaoSalvar } from "@/visual";
+
+/** Tempo para o "Salvo" aparecer no botão antes de o diálogo fechar. */
+const MS_FECHAR = 650;
+const ROTULO = "texto-micro font-semibold uppercase tracking-[.06em] text-ink-3";
 
 interface Insumo {
   id: string;
@@ -46,6 +51,13 @@ export function ModalApropriacao({ isOpen, onClose, onSuccess }: ModalApropriaca
   const [obs, setObs] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const fechar = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (fechar.current) clearTimeout(fechar.current);
+    },
+    [],
+  );
 
   const { data: insumos } = useSWR<Insumo[]>("/insumos", apiFetch);
   const { data: talhoes } = useSWR<Talhao[]>(
@@ -53,8 +65,8 @@ export function ModalApropriacao({ isOpen, onClose, onSuccess }: ModalApropriaca
     apiFetch,
   );
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  /** Mesma chamada de antes; o botão mostra salvando → salvo ou o erro. */
+  const handleSubmit = async () => {
     if (!activeFazendaId) return;
 
     setSubmitting(true);
@@ -73,15 +85,18 @@ export function ModalApropriacao({ isOpen, onClose, onSuccess }: ModalApropriaca
         }),
       });
       onSuccess();
-      onClose();
-      setInsumoId("");
-      setTalhaoId("");
-      setQuantidade("");
-      setObs("");
-      setDataMov(hojeISO());
+      fechar.current = setTimeout(() => {
+        onClose();
+        setInsumoId("");
+        setTalhaoId("");
+        setQuantidade("");
+        setObs("");
+        setDataMov(hojeISO());
+      }, MS_FECHAR);
     } catch (err) {
       const message = err instanceof Error ? err.message : "Erro desconhecido ao apropriar insumo";
       setErrorMsg(message);
+      throw err;
     } finally {
       setSubmitting(false);
     }
@@ -91,17 +106,15 @@ export function ModalApropriacao({ isOpen, onClose, onSuccess }: ModalApropriaca
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle className="text-xl uppercase tracking-wide">Apropriar Insumo</DialogTitle>
+          <DialogTitle className="font-display tracking-tight">Apropriar insumo</DialogTitle>
           <DialogDescription>
             Registre o consumo de um insumo no campo para dar baixa no estoque.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4 py-4">
+        <form onSubmit={(e) => e.preventDefault()} className="space-y-4 py-4">
           <div className="space-y-2">
-            <Label className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">
-              Insumo
-            </Label>
+            <Label className={ROTULO}>Insumo</Label>
             <Select value={insumoId} onValueChange={setInsumoId} required>
               <SelectTrigger>
                 <SelectValue placeholder="Selecione o insumo" />
@@ -117,9 +130,7 @@ export function ModalApropriacao({ isOpen, onClose, onSuccess }: ModalApropriaca
           </div>
 
           <div className="space-y-2">
-            <Label className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">
-              Talhão de Destino
-            </Label>
+            <Label className={ROTULO}>Talhão de Destino</Label>
             <Select value={talhaoId} onValueChange={setTalhaoId}>
               <SelectTrigger>
                 <SelectValue placeholder="Fazenda Geral (Sem Talhão)" />
@@ -137,9 +148,7 @@ export function ModalApropriacao({ isOpen, onClose, onSuccess }: ModalApropriaca
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">
-                Quantidade
-              </Label>
+              <Label className={ROTULO}>Quantidade</Label>
               <Input
                 type="number"
                 step="0.01"
@@ -152,9 +161,7 @@ export function ModalApropriacao({ isOpen, onClose, onSuccess }: ModalApropriaca
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">
-                Data
-              </Label>
+              <Label className={ROTULO}>Data</Label>
               <Input
                 type="date"
                 required
@@ -166,30 +173,33 @@ export function ModalApropriacao({ isOpen, onClose, onSuccess }: ModalApropriaca
           </div>
 
           <div className="space-y-2">
-            <Label className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">
-              Observações
-            </Label>
+            <Label className={ROTULO}>Observações</Label>
             <Input value={obs} onChange={(e) => setObs(e.target.value)} placeholder="Opcional..." />
           </div>
 
           {errorMsg && (
-            <div className="bg-destructive/10 border border-destructive/20 p-3 rounded-md flex items-start gap-2">
-              <AlertCircle className="w-4 h-4 text-destructive mt-0.5 shrink-0" />
-              <p className="text-xs text-destructive font-medium">{errorMsg}</p>
+            <div
+              key={errorMsg}
+              role="alert"
+              className="campo-tremer flex items-start gap-2 rounded-lg border border-error bg-error-soft p-3"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-error-strong" aria-hidden />
+              <p className="campo-erro">{errorMsg}</p>
             </div>
           )}
 
-          <DialogFooter className="mt-6 pt-4 border-t border-border">
+          <DialogFooter className="mt-6 border-t border-[var(--sup-linha)] pt-4">
             <Button variant="outline" type="button" onClick={onClose} disabled={submitting}>
               Cancelar
             </Button>
-            <Button
+            <BotaoSalvar
               type="submit"
-              disabled={submitting || !insumoId || !quantidade}
-              className="font-semibold uppercase tracking-wide bg-primary text-primary-foreground"
+              aoSalvar={handleSubmit}
+              disabled={!activeFazendaId || !insumoId || !quantidade}
+              className="h-10 px-4"
             >
-              {submitting ? "Salvando..." : "Confirmar Apropriação"}
-            </Button>
+              Confirmar apropriação
+            </BotaoSalvar>
           </DialogFooter>
         </form>
       </DialogContent>

@@ -13,7 +13,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { apiFetch } from "@/lib/api";
 import { hojeISO } from "@/lib/utils";
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
+import { BotaoSalvar } from "@/visual";
 
 interface RegistrarKmDialogProps {
   isOpen: boolean;
@@ -35,8 +36,8 @@ export function RegistrarKmDialog({
   const [data, setData] = useState(hojeISO());
   const [obs, setObs] = useState("");
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Lança o erro de volta para o BotaoSalvar mostrar "Tentar de novo"; a mensagem fica no formulário.
+  const registrar = async () => {
     setSubmitting(true);
     setError(null);
 
@@ -57,6 +58,7 @@ export function RegistrarKmDialog({
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Erro ao registrar quilometragem";
       setError(message);
+      throw err;
     } finally {
       setSubmitting(false);
     }
@@ -66,18 +68,22 @@ export function RegistrarKmDialog({
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle className="uppercase tracking-tight font-bold text-agro-blue">
-            Registrar Quilometragem
-          </DialogTitle>
+          <DialogTitle>Registrar quilometragem</DialogTitle>
           <DialogDescription>
             Adicione um novo evento de uso ou atualização de KM.
           </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-4 py-4">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            registrar().catch(() => undefined);
+          }}
+          className="space-y-4 py-4"
+        >
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">
+              <Label className="texto-micro uppercase font-bold tracking-[.06em] text-ink-3">
                 Novo KM
               </Label>
               <Input
@@ -89,13 +95,15 @@ export function RegistrarKmDialog({
               />
             </div>
             <div className="space-y-2">
-              <Label className="text-[10px] uppercase font-bold text-muted-foreground">Data</Label>
+              <Label className="texto-micro uppercase font-bold tracking-[.06em] text-ink-3">
+                Data
+              </Label>
               <Input type="date" value={data} onChange={(e) => setData(e.target.value)} required />
             </div>
           </div>
 
           <div className="space-y-2">
-            <Label className="text-[10px] uppercase font-bold text-muted-foreground">
+            <Label className="texto-micro uppercase font-bold tracking-[.06em] text-ink-3">
               Observações (Opcional)
             </Label>
             <Textarea
@@ -107,28 +115,18 @@ export function RegistrarKmDialog({
           </div>
 
           {error && (
-            <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs font-medium">
-              {error}
+            <div role="alert" className="campo-erro campo-tremer flex items-center gap-2">
+              <AlertCircle className="w-4 h-4 shrink-0" aria-hidden /> {error}
             </div>
           )}
 
           <DialogFooter className="pt-4">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={onClose}
-              disabled={submitting}
-              className="uppercase font-bold text-xs"
-            >
+            <Button type="button" variant="ghost" onClick={onClose} disabled={submitting}>
               Cancelar
             </Button>
-            <Button
-              type="submit"
-              disabled={submitting}
-              className="uppercase font-bold text-xs bg-agro-blue text-white min-w-[120px]"
-            >
-              {submitting ? <Loader2 className="w-4 h-4 animate-spin" /> : "Registrar"}
-            </Button>
+            <BotaoSalvar type="submit" aoSalvar={registrar} className="h-9 min-w-[120px]">
+              Registrar
+            </BotaoSalvar>
           </DialogFooter>
         </form>
       </DialogContent>
