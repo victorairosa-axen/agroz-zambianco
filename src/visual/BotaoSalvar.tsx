@@ -29,12 +29,13 @@ export function BotaoSalvar({
 }) {
   const [estado, setEstado] = useState<EstadoSalvar>("ocioso");
   const vivo = useRef(true);
-  useEffect(
-    () => () => {
+  // Liga de novo ao montar: o StrictMode (vite dev) desmonta e remonta o efeito uma vez.
+  useEffect(() => {
+    vivo.current = true;
+    return () => {
       vivo.current = false;
-    },
-    [],
-  );
+    };
+  }, []);
   useEffect(() => {
     if (estado !== "salvo" && estado !== "erro") return;
     const t = setTimeout(() => {
