@@ -15,47 +15,41 @@ function FuncionariosPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
 
   return (
-    <div className="space-y-6 pb-12 flex flex-col h-full">
+    <div className="flex h-full flex-col space-y-5 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-sidebar-primary/10 flex items-center justify-center">
-            <Users className="w-5 h-5 text-sidebar-primary" />
-          </div>
+          <span className="inline-grid h-10 w-10 place-items-center rounded-xl bg-accent-soft text-accent-ink">
+            <Users className="h-5 w-5" aria-hidden />
+          </span>
           <div>
-            <h2 className="text-xl font-bold text-foreground tracking-wide uppercase">
+            <h2 className="font-display texto-subtitulo font-bold tracking-tight text-ink">
               Gestão de Pessoal
             </h2>
-            <p className="text-xs text-muted-foreground font-medium">
+            <p className="texto-pequeno text-ink-3">
               Controle de pessoal e geração de folha de pagamento
             </p>
           </div>
         </div>
-        <Button
-          onClick={() => setIsFormOpen(true)}
-          className="gap-2 font-bold uppercase tracking-wide bg-sidebar-primary text-sidebar-primary-foreground shadow-md hover:shadow-lg transition-all"
-        >
-          <UserPlus className="w-4 h-4" /> Novo Funcionário
+        <Button onClick={() => setIsFormOpen(true)} className="gap-2">
+          <UserPlus className="h-4 w-4" aria-hidden /> Novo Funcionário
         </Button>
       </div>
 
-      <Tabs defaultValue="funcionarios" className="flex-1 flex flex-col min-h-0">
-        <TabsList className="grid w-full sm:w-fit grid-cols-2 mb-6">
-          <TabsTrigger
-            value="funcionarios"
-            className="gap-2 uppercase font-bold text-[10px] px-8 py-2.5"
-          >
-            <Users className="w-3.5 h-3.5" /> Funcionários
+      <Tabs defaultValue="funcionarios" className="flex min-h-0 flex-1 flex-col">
+        <TabsList className="mb-4 w-full sm:w-fit">
+          <TabsTrigger value="funcionarios" className="flex-1 gap-2 px-5 sm:flex-none">
+            <Users className="h-3.5 w-3.5" aria-hidden /> Funcionários
           </TabsTrigger>
-          <TabsTrigger value="folha" className="gap-2 uppercase font-bold text-[10px] px-8 py-2.5">
-            <Receipt className="w-3.5 h-3.5" /> Folha de Pagamento
+          <TabsTrigger value="folha" className="flex-1 gap-2 px-5 sm:flex-none">
+            <Receipt className="h-3.5 w-3.5" aria-hidden /> Folha de Pagamento
           </TabsTrigger>
         </TabsList>
 
-        <TabsContent value="funcionarios" className="flex-1 min-h-0 mt-0 outline-none">
+        <TabsContent value="funcionarios" className="mt-0 min-h-0 flex-1 outline-none">
           <FuncionariosList />
         </TabsContent>
 
-        <TabsContent value="folha" className="flex-1 min-h-0 mt-0 outline-none">
+        <TabsContent value="folha" className="mt-0 min-h-0 flex-1 outline-none">
           <FuncionariosFolha />
         </TabsContent>
       </Tabs>

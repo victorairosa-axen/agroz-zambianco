@@ -7,8 +7,10 @@ import useSWR from "swr";
 import { toast } from "sonner";
 import { apiFetch } from "@/lib/api";
 import { Perfil, PapelUsuario } from "@/types";
+import { motion } from "motion/react";
 import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,16 +23,20 @@ import {
 } from "@/components/ui/alert-dialog";
 import { UsuarioFormDialog } from "@/components/usuarios/UsuarioFormDialog";
 import { ShieldCheck, UserPlus, Pencil, Ban, CheckCircle2, AlertCircle } from "lucide-react";
+import { ENTRADA, ESCALONADO, EsqueletoTabela, Selo, type Tom } from "@/visual";
 
 export const Route = createFileRoute("/usuarios")({
   component: UsuariosPage,
 });
 
-const PAPEL_BADGE: Record<PapelUsuario, { label: string; classe: string }> = {
-  admin: { label: "Admin", classe: "text-agro-amber bg-agro-amber/10" },
-  gestor: { label: "Gestor", classe: "text-agro-blue bg-agro-blue/10" },
-  operador: { label: "Operador", classe: "text-muted-foreground bg-muted" },
+const PAPEL_BADGE: Record<PapelUsuario, { label: string; tom: Tom }> = {
+  admin: { label: "Admin", tom: "accent" },
+  gestor: { label: "Gestor", tom: "info" },
+  operador: { label: "Operador", tom: "neutro" },
 };
+
+/** Mínimo de letras do motivo: só confirma a intenção, o motivo não é gravado. */
+const MOTIVO_MINIMO = 3;
 
 function UsuariosPage() {
   const { data: usuarios, isLoading, error, mutate } = useSWR<Perfil[]>("/usuarios", apiFetch);
@@ -38,6 +44,7 @@ function UsuariosPage() {
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editing, setEditing] = useState<Perfil | null>(null);
   const [desativando, setDesativando] = useState<Perfil | null>(null);
+  const [motivo, setMotivo] = useState("");
 
   const handleEdit = (u: Perfil) => {
     setEditing(u);
@@ -75,132 +82,144 @@ function UsuariosPage() {
       toast.error(err instanceof Error ? err.message : "Erro ao desativar usuário");
     } finally {
       setDesativando(null);
+      setMotivo("");
     }
   };
 
+  const total = usuarios?.length ?? 0;
+  const ativos = usuarios?.filter((u) => u.ativo).length ?? 0;
+  const admins = usuarios?.filter((u) => u.papel === "admin").length ?? 0;
+
   return (
-    <div className="space-y-6 pb-12 flex flex-col h-full">
+    <div className="flex h-full flex-col space-y-5 pb-12">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-sidebar-primary/10 flex items-center justify-center">
-            <ShieldCheck className="w-5 h-5 text-sidebar-primary" />
-          </div>
+          <span className="inline-grid h-10 w-10 place-items-center rounded-xl bg-accent-soft text-accent-ink">
+            <ShieldCheck className="h-5 w-5" aria-hidden />
+          </span>
           <div>
-            <h2 className="text-xl font-bold text-foreground tracking-wide uppercase">
+            <h2 className="font-display texto-subtitulo font-bold tracking-tight text-ink">
               Gestão de Usuários
             </h2>
-            <p className="text-xs text-muted-foreground font-medium">
-              Acessos ao sistema, papéis e permissões
-            </p>
+            <p className="texto-pequeno text-ink-3">Acessos ao sistema, papéis e permissões</p>
           </div>
         </div>
-        <Button
-          onClick={handleNovo}
-          className="gap-2 font-bold uppercase tracking-wide bg-sidebar-primary text-sidebar-primary-foreground shadow-md hover:shadow-lg transition-all"
-        >
-          <UserPlus className="w-4 h-4" /> Novo Usuário
+        <Button onClick={handleNovo} className="gap-2">
+          <UserPlus className="h-4 w-4" aria-hidden /> Novo Usuário
         </Button>
       </div>
 
+      {usuarios && usuarios.length > 0 ? (
+        <div className="flex flex-wrap gap-2" aria-label="Resumo dos acessos">
+          <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[var(--sup-borda)] bg-surface px-3 texto-pequeno text-ink-3">
+            <b className="font-display tabular text-ink">{total}</b> usuários
+          </span>
+          <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[var(--sup-borda)] bg-surface px-3 texto-pequeno text-ink-3">
+            <b className="font-display tabular text-ink">{ativos}</b> com acesso ativo
+          </span>
+          <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-[var(--sup-borda)] bg-surface px-3 texto-pequeno text-ink-3">
+            <b className="font-display tabular text-ink">{admins}</b> admin
+          </span>
+        </div>
+      ) : null}
+
       {error && (
-        <div className="flex items-center gap-2 p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs font-medium">
-          <AlertCircle className="w-4 h-4 shrink-0" />
+        <div
+          role="alert"
+          className="flex items-center gap-2 rounded-xl border border-[var(--error)]/25 bg-error-soft p-3 texto-pequeno font-medium text-error-strong"
+        >
+          <AlertCircle className="h-4 w-4 shrink-0" aria-hidden />
           {error instanceof Error ? error.message : "Não foi possível carregar os usuários."}
         </div>
       )}
 
-      <div className="rolagem-x flex-1 min-h-0 overflow-auto rounded-xl border border-border bg-card">
-        {isLoading ? (
-          <div className="p-4 space-y-4">
-            <Skeleton className="w-full h-12" />
-            <Skeleton className="w-full h-12" />
-            <Skeleton className="w-full h-12" />
-          </div>
-        ) : !usuarios || usuarios.length === 0 ? (
-          <div className="p-12 text-center text-muted-foreground text-sm font-medium">
-            Nenhum usuário cadastrado. Use &quot;Novo Usuário&quot; para criar o primeiro acesso.
-          </div>
-        ) : (
-          <table className="w-full min-w-[760px] text-sm text-left">
-            <thead className="text-xs uppercase tracking-wide text-muted-foreground bg-muted sticky top-0">
-              <tr>
-                <th className="py-3 px-4 font-semibold">Nome</th>
-                <th className="py-3 px-4 font-semibold">E-mail</th>
-                <th className="py-3 px-4 font-semibold text-center">Papel</th>
-                <th className="py-3 px-4 font-semibold text-center">Status</th>
-                <th className="py-3 px-4 font-semibold">Criado em</th>
-                <th className="py-3 px-4 font-semibold text-right">Ações</th>
+      {isLoading ? (
+        <EsqueletoTabela linhas={4} colunas={6} rotulo="Carregando os usuários" />
+      ) : !usuarios || usuarios.length === 0 ? (
+        <div className="sup sup--estatico vazio">
+          <span className="vazio__icone bg-accent-soft text-accent-ink" aria-hidden>
+            <UserPlus className="h-5 w-5" />
+          </span>
+          <p className="texto-corpo font-semibold text-ink-2">Nenhum usuário cadastrado.</p>
+          <p className="texto-pequeno text-ink-3">
+            Use &quot;Novo Usuário&quot; para criar o primeiro acesso.
+          </p>
+        </div>
+      ) : (
+        <div className="sup sup--estatico rolagem-x min-h-0 overflow-auto">
+          <table className="w-full min-w-[760px] text-left texto-pequeno">
+            <thead className="sticky top-0 z-[1] bg-surface-sunk/95 backdrop-blur-sm">
+              <tr className="border-b border-[var(--sup-linha)]">
+                {["Nome", "E-mail", "Papel", "Status", "Criado em", "Ações"].map((t, i) => (
+                  <th
+                    key={t}
+                    className={`px-4 py-2.5 texto-micro font-bold uppercase tracking-[.06em] text-ink-3 ${
+                      i === 2 || i === 3 ? "text-center" : i === 5 ? "text-right" : ""
+                    }`}
+                  >
+                    {t}
+                  </th>
+                ))}
               </tr>
             </thead>
-            <tbody>
+            <motion.tbody variants={ESCALONADO(0.035)} initial="oculto" animate="visivel">
               {usuarios.map((u) => {
                 const badge = PAPEL_BADGE[u.papel] ?? PAPEL_BADGE.operador;
                 return (
-                  <tr
+                  <motion.tr
                     key={u.id}
-                    className="border-b border-border hover:bg-muted/30 transition-colors"
+                    variants={ENTRADA}
+                    className="tab-linha border-b border-[var(--sup-linha)] last:border-0"
                   >
-                    <td className="py-3 px-4 font-medium text-foreground">{u.nome}</td>
-                    <td className="py-3 px-4 text-muted-foreground">{u.email}</td>
-                    <td className="py-3 px-4 text-center">
-                      <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${badge.classe}`}
-                      >
-                        {badge.label}
-                      </span>
+                    <td className="px-4 py-3 font-semibold text-ink">{u.nome}</td>
+                    <td className="px-4 py-3 text-ink-3">{u.email}</td>
+                    <td className="px-4 py-3 text-center">
+                      <Selo tom={badge.tom}>{badge.label}</Selo>
                     </td>
-                    <td className="py-3 px-4 text-center">
-                      <span
-                        className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wide ${
-                          u.ativo
-                            ? "text-agro-green bg-agro-green/10"
-                            : "text-destructive bg-destructive/10"
-                        }`}
-                      >
-                        {u.ativo ? "Ativo" : "Inativo"}
-                      </span>
+                    <td className="px-4 py-3 text-center">
+                      <Selo tom={u.ativo ? "ok" : "neutro"}>{u.ativo ? "Ativo" : "Inativo"}</Selo>
                     </td>
-                    <td className="py-3 px-4 text-muted-foreground font-mono text-xs">
+                    <td className="px-4 py-3 tabular text-ink-3">
                       {new Date(u.created_at).toLocaleDateString("pt-BR")}
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="px-4 py-3">
                       <div className="flex items-center justify-end gap-1">
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => handleEdit(u)}
-                          className="h-8 gap-1.5 text-xs font-bold uppercase"
+                          className="h-8 gap-1.5"
                         >
-                          <Pencil className="w-3.5 h-3.5" /> Editar
+                          <Pencil className="h-3.5 w-3.5" aria-hidden /> Editar
                         </Button>
                         {u.ativo ? (
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => setDesativando(u)}
-                            className="h-8 gap-1.5 text-xs font-bold uppercase text-destructive hover:text-destructive"
+                            className="h-8 gap-1.5 text-error hover:bg-error-soft hover:text-error-strong"
                           >
-                            <Ban className="w-3.5 h-3.5" /> Desativar
+                            <Ban className="h-3.5 w-3.5" aria-hidden /> Desativar
                           </Button>
                         ) : (
                           <Button
                             variant="ghost"
                             size="sm"
                             onClick={() => handleReativar(u)}
-                            className="h-8 gap-1.5 text-xs font-bold uppercase text-agro-green hover:text-agro-green"
+                            className="h-8 gap-1.5 text-accent-ink hover:bg-accent-soft hover:text-accent-ink"
                           >
-                            <CheckCircle2 className="w-3.5 h-3.5" /> Reativar
+                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> Reativar
                           </Button>
                         )}
                       </div>
                     </td>
-                  </tr>
+                  </motion.tr>
                 );
               })}
-            </tbody>
+            </motion.tbody>
           </table>
-        )}
-      </div>
+        </div>
+      )}
 
       <UsuarioFormDialog
         isOpen={isFormOpen}
@@ -212,20 +231,47 @@ function UsuariosPage() {
         }}
       />
 
-      <AlertDialog open={!!desativando} onOpenChange={(open) => !open && setDesativando(null)}>
-        <AlertDialogContent>
+      <AlertDialog
+        open={!!desativando}
+        onOpenChange={(open) => {
+          if (!open) {
+            setDesativando(null);
+            setMotivo("");
+          }
+        }}
+      >
+        <AlertDialogContent className="dialogo max-w-md rounded-2xl border-[var(--sup-borda)] bg-surface">
           <AlertDialogHeader>
-            <AlertDialogTitle>Desativar acesso de {desativando?.nome}?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle className="font-display text-lg font-semibold tracking-tight text-ink">
+              Desativar acesso de {desativando?.nome}?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="texto-pequeno text-ink-3">
               O usuário não conseguirá mais entrar no sistema. O histórico é preservado e o acesso
               pode ser reativado a qualquer momento.
             </AlertDialogDescription>
           </AlertDialogHeader>
+          <div className="space-y-1.5">
+            <Label htmlFor="motivo-desativar" className="texto-pequeno font-semibold text-ink-2">
+              Motivo da desativação
+            </Label>
+            <Input
+              id="motivo-desativar"
+              value={motivo}
+              onChange={(e) => setMotivo(e.target.value)}
+              placeholder="Ex.: saiu da equipe"
+              autoComplete="off"
+              aria-describedby="motivo-desativar-ajuda"
+            />
+            <p id="motivo-desativar-ajuda" className="texto-mini text-ink-4">
+              Só para confirmar. O motivo não fica gravado no sistema.
+            </p>
+          </div>
           <AlertDialogFooter>
-            <AlertDialogCancel className="uppercase font-bold text-xs">Cancelar</AlertDialogCancel>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
             <AlertDialogAction
               onClick={confirmarDesativar}
-              className="uppercase font-bold text-xs bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              disabled={motivo.trim().length < MOTIVO_MINIMO}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
               Desativar
             </AlertDialogAction>
