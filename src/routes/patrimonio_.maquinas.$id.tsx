@@ -4,8 +4,7 @@ import { apiFetch } from "@/lib/api";
 import type { Maquina } from "@/types";
 import { formatCurrency, parseDataLocal } from "@/lib/utils";
 import { Card, CardContent } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { ArrowLeft, Gauge, TrendingDown, Plus, History } from "lucide-react";
+import { ArrowLeft, Gauge, TrendingDown, Plus, History, Wallet, Banknote } from "lucide-react";
 import {
   AreaChart,
   Area,
@@ -18,6 +17,14 @@ import {
 import { RegistrarKmDialog } from "@/components/patrimonio/RegistrarKmDialog";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import {
+  Esqueleto,
+  EsqueletoCartoes,
+  KpiCartao,
+  LinhaDoTempo,
+  Selo,
+  type MarcoLinhaDoTempo,
+} from "@/visual";
 
 interface HistoricoKm {
   id: string;
@@ -29,6 +36,12 @@ interface HistoricoKm {
 export const Route = createFileRoute("/patrimonio_/maquinas/$id")({
   component: MaquinaDetailPage,
 });
+
+/** Linha do tempo anima só os marcos mais recentes; o resto fica numa lista simples. */
+const MARCOS_ANIMADOS = 30;
+
+const EIXO = { fontSize: 11, fill: "var(--ink-3)" };
+const GRADE = "rgba(28,25,23,.08)";
 
 function MaquinaDetailPage() {
   const { id } = Route.useParams();
@@ -52,131 +65,154 @@ function MaquinaDetailPage() {
 
   if (isLoading) {
     return (
-      <div className="space-y-6 p-6">
-        <Skeleton className="h-8 w-64" />
-        <Skeleton className="h-64 w-full" />
+      <div className="space-y-5 pb-12" aria-busy="true">
+        <Esqueleto altura={36} largura={280} raio={10} />
+        <EsqueletoCartoes quantos={4} rotulo="Carregando a máquina" />
+        <Esqueleto altura={260} raio={16} />
       </div>
     );
   }
 
   if (!maquina) {
-    return <div className="p-8 text-center text-muted-foreground">Máquina não encontrada.</div>;
+    return (
+      <div className="vazio">
+        <p className="texto-corpo text-ink-3">Máquina não encontrada.</p>
+      </div>
+    );
   }
 
   const valueLost = maquina.valor_inicial - maquina.valor_atual;
   const depPerc = maquina.valor_inicial > 0 ? (valueLost / maquina.valor_inicial) * 100 : 0;
 
+  const ordenado = [...(historico || [])].sort(
+    (a, b) => parseDataLocal(a.data_registro).getTime() - parseDataLocal(b.data_registro).getTime(),
+  );
+
   // KM chart data
-  const kmChartData = (historico || [])
-    .sort((a, b) => parseDataLocal(a.data_registro).getTime() - parseDataLocal(b.data_registro).getTime())
-    .map((h) => ({
+  const kmChartData = ordenado.map((h) => ({
+    data: parseDataLocal(h.data_registro).toLocaleDateString("pt-BR", {
+      day: "2-digit",
+      month: "short",
+    }),
+    km: h.km_registrado,
+  }));
+
+  // Valor estimado ao longo do tempo (depreciação baseada no km de cada registro)
+  const valorChartData = ordenado.map((h) => {
+    const depFactor =
+      maquina.depreciacao_intervalo_km > 0
+        ? Math.pow(
+            1 - maquina.depreciacao_percentual / 100,
+            h.km_registrado / maquina.depreciacao_intervalo_km,
+          )
+        : 1;
+    return {
       data: parseDataLocal(h.data_registro).toLocaleDateString("pt-BR", {
         day: "2-digit",
         month: "short",
       }),
-      km: h.km_registrado,
-    }));
+      valor: Math.round(maquina.valor_inicial * depFactor),
+    };
+  });
 
-  // Valor estimado ao longo do tempo (depreciação baseada no km de cada registro)
-  const valorChartData = (historico || [])
-    .sort((a, b) => parseDataLocal(a.data_registro).getTime() - parseDataLocal(b.data_registro).getTime())
-    .map((h) => {
-      const depFactor =
-        maquina.depreciacao_intervalo_km > 0
-          ? Math.pow(
-              1 - maquina.depreciacao_percentual / 100,
-              h.km_registrado / maquina.depreciacao_intervalo_km,
-            )
-          : 1;
-      return {
-        data: parseDataLocal(h.data_registro).toLocaleDateString("pt-BR", {
-          day: "2-digit",
-          month: "short",
-        }),
-        valor: Math.round(maquina.valor_inicial * depFactor),
-      };
-    });
+  // Histórico do mais recente para o mais antigo, com a diferença para a leitura anterior.
+  const recentes = [...ordenado].reverse();
+  const marcos: MarcoLinhaDoTempo[] = recentes.slice(0, MARCOS_ANIMADOS).map((h, i) => {
+    const anterior = recentes[i + 1];
+    const diff = anterior ? h.km_registrado - anterior.km_registrado : null;
+    return {
+      id: h.id,
+      titulo: parseDataLocal(h.data_registro).toLocaleDateString("pt-BR"),
+      estado: i === 0 ? "atual" : "feito",
+      selo:
+        diff != null
+          ? { texto: `${diff >= 0 ? "+" : ""}${diff.toLocaleString("pt-BR")} km`, tom: "neutro" }
+          : undefined,
+      conteudo: (
+        <div className="rounded-xl border border-[var(--sup-linha)] bg-surface px-3 py-2">
+          <p className="font-display texto-grande font-semibold tabular text-ink">
+            {h.km_registrado.toLocaleString("pt-BR")} km
+          </p>
+          <p className="texto-mini text-ink-3">{h.obs || "—"}</p>
+        </div>
+      ),
+    };
+  });
+  const antigos = recentes.slice(MARCOS_ANIMADOS);
 
   return (
-    <div className="space-y-6 pb-12">
+    <div className="space-y-5 pb-12">
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <Link to="/patrimonio" className="p-2 rounded-lg hover:bg-muted transition-colors">
-          <ArrowLeft className="w-5 h-5 text-muted-foreground" />
+      <div className="flex flex-wrap items-center gap-3">
+        <Link
+          to="/patrimonio"
+          className="inline-grid h-9 w-9 place-items-center rounded-xl text-ink-3 transition-colors hover:bg-[rgba(26,23,19,.06)] hover:text-ink"
+          aria-label="Voltar para Patrimônio"
+        >
+          <ArrowLeft className="w-5 h-5" />
         </Link>
-        <div>
-          <h1 className="text-2xl font-semibold text-foreground">{maquina.nome}</h1>
-          <p className="text-sm text-muted-foreground font-mono">{maquina.tipo}</p>
+        <div className="min-w-0">
+          <h1 className="font-display texto-subtitulo font-bold tracking-tight text-ink truncate">
+            {maquina.nome}
+          </h1>
+          <div className="mt-0.5">
+            <Selo tom="neutro">{maquina.tipo}</Selo>
+          </div>
         </div>
         <div className="ml-auto">
-          <Button
-            onClick={() => setIsKmDialogOpen(true)}
-            className="gap-2 uppercase font-bold text-xs h-9 bg-agro-blue hover:bg-agro-blue/90"
-          >
+          <Button onClick={() => setIsKmDialogOpen(true)} className="gap-2 h-9">
             <Plus className="w-4 h-4" /> Registrar KM
           </Button>
         </div>
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <Card>
-          <CardContent className="p-4">
-            <span className="text-xs uppercase tracking-wide text-muted-foreground font-semibold block mb-1">
-              Valor Inicial
-            </span>
-            <div className="text-lg font-mono font-medium">
-              {formatCurrency(maquina.valor_inicial)}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <span className="text-xs uppercase tracking-wide text-muted-foreground font-semibold block mb-1">
-              Valor Atual
-            </span>
-            <div className="text-lg font-mono font-medium text-agro-green">
-              {formatCurrency(maquina.valor_atual)}
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <span className="text-xs uppercase tracking-wide text-muted-foreground font-semibold block mb-1">
-              KM Atual
-            </span>
-            <div className="text-lg font-mono font-medium flex items-center gap-2">
-              <Gauge className="w-4 h-4 text-muted-foreground" />
-              {maquina.km_atual.toLocaleString("pt-BR")} km
-            </div>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-4">
-            <span className="text-xs uppercase tracking-wide text-muted-foreground font-semibold block mb-1">
-              Depreciação
-            </span>
-            <div className="text-lg font-mono font-medium text-destructive flex items-center gap-2">
-              <TrendingDown className="w-4 h-4" />-{depPerc.toFixed(1)}%
-            </div>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <KpiCartao
+          rotulo="Valor inicial"
+          valor={maquina.valor_inicial}
+          formato="moeda"
+          icone={Banknote}
+          indice={0}
+        />
+        <KpiCartao
+          rotulo="Valor atual"
+          valor={maquina.valor_atual}
+          formato="moeda"
+          icone={Wallet}
+          serie={valorChartData.map((v) => v.valor)}
+          indice={1}
+        />
+        <KpiCartao
+          rotulo="KM atual"
+          valor={`${maquina.km_atual.toLocaleString("pt-BR")} km`}
+          icone={Gauge}
+          serie={kmChartData.map((k) => k.km)}
+          indice={2}
+        />
+        <KpiCartao
+          rotulo="Depreciação"
+          valor={`-${depPerc.toFixed(1)}%`}
+          icone={TrendingDown}
+          apoio={`${formatCurrency(valueLost)} desde a compra`}
+          indice={3}
+        />
       </div>
 
       {/* Charts */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {/* KM ao longo do tempo */}
         <Card>
-          <CardContent className="p-6">
-            <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-4">
-              Quilometragem ao Longo do Tempo
+          <CardContent className="p-5">
+            <h3 className="font-display texto-medio font-bold text-ink mb-3">
+              Quilometragem ao longo do tempo
             </h3>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={kmChartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2DDD6" />
-                  <XAxis dataKey="data" tick={{ fontSize: 11, fill: "#78716C" }} />
-                  <YAxis tick={{ fontSize: 11, fill: "#78716C" }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={GRADE} vertical={false} />
+                  <XAxis dataKey="data" tick={EIXO} axisLine={false} tickLine={false} />
+                  <YAxis tick={EIXO} axisLine={false} tickLine={false} />
                   <Tooltip
                     formatter={(value: unknown) => [
                       value !== undefined ? `${Number(value).toLocaleString("pt-BR")} km` : "0 km",
@@ -186,9 +222,9 @@ function MaquinaDetailPage() {
                   <Area
                     type="monotone"
                     dataKey="km"
-                    stroke="#2C5F8A"
-                    fill="#2C5F8A"
-                    fillOpacity={0.15}
+                    stroke="var(--ink-2)"
+                    fill="var(--ink-3)"
+                    fillOpacity={0.1}
                     strokeWidth={2}
                   />
                 </AreaChart>
@@ -199,17 +235,19 @@ function MaquinaDetailPage() {
 
         {/* Valor estimado ao longo do tempo */}
         <Card>
-          <CardContent className="p-6">
-            <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-4">
-              Valor Estimado ao Longo do Tempo
+          <CardContent className="p-5">
+            <h3 className="font-display texto-medio font-bold text-ink mb-3">
+              Valor estimado ao longo do tempo
             </h3>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <AreaChart data={valorChartData}>
-                  <CartesianGrid strokeDasharray="3 3" stroke="#E2DDD6" />
-                  <XAxis dataKey="data" tick={{ fontSize: 11, fill: "#78716C" }} />
+                  <CartesianGrid strokeDasharray="3 3" stroke={GRADE} vertical={false} />
+                  <XAxis dataKey="data" tick={EIXO} axisLine={false} tickLine={false} />
                   <YAxis
-                    tick={{ fontSize: 11, fill: "#78716C" }}
+                    tick={EIXO}
+                    axisLine={false}
+                    tickLine={false}
                     tickFormatter={(v) => `R$${(v / 1000).toFixed(0)}k`}
                   />
                   <Tooltip
@@ -221,8 +259,8 @@ function MaquinaDetailPage() {
                   <Area
                     type="monotone"
                     dataKey="valor"
-                    stroke="#3D7A4F"
-                    fill="#3D7A4F"
+                    stroke="var(--accent)"
+                    fill="var(--accent)"
                     fillOpacity={0.15}
                     strokeWidth={2}
                   />
@@ -233,51 +271,49 @@ function MaquinaDetailPage() {
         </Card>
       </div>
 
-      {/* Histórico KM Table */}
+      {/* Histórico de KM em linha do tempo */}
       <Card>
-        <CardContent className="p-6">
-          <h3 className="text-sm font-semibold text-foreground uppercase tracking-wide mb-4">
-            Histórico de Quilometragem
-          </h3>
-          <div className="overflow-auto">
-            <table className="w-full text-sm text-left">
-              <thead className="text-xs uppercase tracking-wide text-muted-foreground bg-muted">
-                <tr>
-                  <th className="py-3 px-4 font-semibold">Data</th>
-                  <th className="py-3 px-4 font-semibold text-right">KM Registrado</th>
-                  <th className="py-3 px-4 font-semibold">Observação</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(historico || [])
-                  .sort(
-                    (a, b) =>
-                      parseDataLocal(b.data_registro).getTime() - parseDataLocal(a.data_registro).getTime(),
-                  )
-                  .map((h) => (
-                    <tr
-                      key={h.id}
-                      className="border-b border-border hover:bg-muted/30 transition-colors"
-                    >
-                      <td className="py-3 px-4 font-mono text-muted-foreground">
-                        {parseDataLocal(h.data_registro).toLocaleDateString("pt-BR")}
-                      </td>
-                      <td className="py-3 px-4 text-right font-mono font-medium text-foreground">
-                        {h.km_registrado.toLocaleString("pt-BR")} km
-                      </td>
-                      <td className="py-3 px-4 text-muted-foreground">{h.obs || "—"}</td>
-                    </tr>
-                  ))}
-                {(!historico || historico.length === 0) && (
-                  <tr>
-                    <td colSpan={3} className="py-8 text-center text-muted-foreground">
-                      Nenhum registro de quilometragem.
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
+        <CardContent className="p-5">
+          <div className="mb-4 flex items-center gap-2">
+            <span className="sup__icone bg-accent-soft text-accent-ink" aria-hidden>
+              <History className="w-4 h-4" />
+            </span>
+            <h3 className="font-display texto-medio font-bold text-ink">
+              Histórico de quilometragem
+            </h3>
+            {recentes.length > 0 ? (
+              <span className="ml-auto texto-mini text-ink-3">{recentes.length} registro(s)</span>
+            ) : null}
           </div>
+          {marcos.length > 0 ? (
+            <div className="max-w-2xl">
+              <LinhaDoTempo marcos={marcos} rotulo="Histórico de quilometragem" />
+            </div>
+          ) : (
+            <div className="vazio">
+              <p className="texto-pequeno text-ink-3">Nenhum registro de quilometragem.</p>
+            </div>
+          )}
+          {antigos.length > 0 ? (
+            <details className="mt-4 max-w-2xl">
+              <summary className="cursor-pointer texto-pequeno font-semibold text-accent-ink">
+                Registros mais antigos ({antigos.length})
+              </summary>
+              <ul className="mt-2 divide-y divide-[var(--sup-linha)]">
+                {antigos.map((h) => (
+                  <li key={h.id} className="flex items-center gap-3 py-2 texto-pequeno">
+                    <span className="tabular text-ink-3 w-24">
+                      {parseDataLocal(h.data_registro).toLocaleDateString("pt-BR")}
+                    </span>
+                    <span className="tabular font-semibold text-ink">
+                      {h.km_registrado.toLocaleString("pt-BR")} km
+                    </span>
+                    <span className="truncate text-ink-3">{h.obs || "—"}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          ) : null}
         </CardContent>
       </Card>
 

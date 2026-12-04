@@ -8,10 +8,8 @@ export function FarmMapLazy({ activeFazendaId }: { activeFazendaId: string | nul
   useEffect(() => setMounted(true), []);
 
   const fallback = (
-    <div className="absolute inset-0 flex items-center justify-center bg-muted/20">
-      <span className="animate-pulse text-sm font-medium text-muted-foreground">
-        Carregando mapa...
-      </span>
+    <div className="sup-esqueleto absolute inset-0 flex items-center justify-center rounded-none">
+      <span className="texto-pequeno font-medium text-ink-3">Carregando mapa...</span>
     </div>
   );
 
