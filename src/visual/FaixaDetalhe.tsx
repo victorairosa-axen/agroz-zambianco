@@ -33,7 +33,7 @@ export function FaixaDetalhe({
           animate={{ height: "auto", opacity: 1, transition: EXPO }}
           exit={{ height: 0, opacity: 0, transition: SAIDA }}
         >
-          <div className="mt-3 rounded-xl border border-[rgba(245,147,33,.28)] bg-[rgba(245,147,33,.06)] px-3.5 py-3">
+          <div className="mt-3 rounded-xl border border-[rgba(61,122,79,.28)] bg-[rgba(61,122,79,.06)] px-3.5 py-3">
             <AnimatePresence mode="wait" initial={false}>
               <motion.div
                 key={chave}

@@ -119,7 +119,7 @@ export function Paginacao({
                       layoutId="pagina-cursor"
                       transition={MOLA}
                       aria-hidden
-                      className="absolute inset-0 rounded-lg border border-[rgba(245,147,33,.35)] bg-accent-soft"
+                      className="absolute inset-0 rounded-lg border border-[rgba(61,122,79,.35)] bg-accent-soft"
                     />
                   ) : null}
                   <span className="relative">{p}</span>

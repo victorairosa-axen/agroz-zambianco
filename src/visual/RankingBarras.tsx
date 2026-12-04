@@ -93,7 +93,7 @@ export function RankingBarras({
               <button
                 type="button"
                 className="barsh__linha -mx-1.5 w-[calc(100%+12px)] rounded-lg px-1.5 py-1 text-left transition-colors hover:bg-[rgba(26,23,19,.045)] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
-                style={sel ? { background: "rgba(245,147,33,.10)" } : undefined}
+                style={sel ? { background: "rgba(61,122,79,.10)" } : undefined}
                 aria-pressed={selecionado !== undefined ? sel : undefined}
                 aria-label={`${dicaClique ? dicaClique(it) : it.rotulo}: ${formatar(it.valor)}${marcadoresTexto ? ` (${marcadoresTexto})` : ""}`}
                 onClick={() => aoClicar(it)}
