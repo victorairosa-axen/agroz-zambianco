@@ -1,8 +1,10 @@
 -- Conta CAPAL pausada quando a CAPAL recusa a senha (achado 13 da revisão do ZamRev).
 --
--- STATUS: escrita em 2026-12-03, NÃO APLICADA. Aplicar só com aprovação do Victor,
--- ANTES de publicar o código de `capal-lovable` que a usa (as rotas do coletor e a
--- tela Ajustes leem as colunas novas). Só acrescenta: o código atual convive com ela.
+-- STATUS: JÁ APLICADA em nlohzfcaybxxtcdknevm em 2026-12-03 (aprovação do Victor),
+-- registrada como versão 20261204003227, nome capal_pausa_por_senha_recusada.
+-- NÃO REAPLICAR. Mudanças vão em migration nova. O conteúdo aplicado é este
+-- arquivo sem os comentários (escrita em 2026-12-03 como
+-- 20261203130000_capal_pausa_por_senha_recusada.sql).
 --
 -- Repetir a senha errada todo dia pode bloquear o acesso do cooperado na CAPAL.
 -- Quando o login responde "usuário ou senha recusados", o coletor manda isso no lote;
