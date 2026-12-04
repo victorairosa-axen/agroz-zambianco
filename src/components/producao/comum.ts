@@ -1,4 +1,5 @@
 import { C } from "@/components/producao/grade";
+import type { Tom } from "@/visual";
 
 // ---------- tipos ----------
 
@@ -125,31 +126,36 @@ export interface DadosProducao {
   }[];
 }
 
-// ---------- helpers (mesma linguagem visual do Financeiro) ----------
+// ---------- helpers (tokens do redesign; mesma linguagem do Financeiro) ----------
 
 export const th: React.CSSProperties = {
   textAlign: "left",
   padding: "10px 10px",
-  fontSize: 9,
-  letterSpacing: "0.14em",
+  fontSize: 10,
+  letterSpacing: "0.08em",
   textTransform: "uppercase",
-  color: C.cinza,
-  fontWeight: 600,
+  color: "var(--ink-3)",
+  fontWeight: 650,
+  whiteSpace: "nowrap",
 };
 export const cardStyle: React.CSSProperties = {
   background: C.cartao,
-  border: `1px solid ${C.borda}`,
-  borderRadius: 14,
+  border: "1px solid var(--sup-borda, #E3DFD7)",
+  borderRadius: 16,
   overflow: "hidden",
 };
 export const h2Style: React.CSSProperties = {
   margin: "0 0 3px",
-  fontSize: 13,
-  fontWeight: 700,
-  letterSpacing: "0.06em",
-  textTransform: "uppercase",
+  fontFamily: "var(--font-display)",
+  fontSize: 15,
+  fontWeight: 600,
+  letterSpacing: "-0.005em",
 };
-export const subStyle: React.CSSProperties = { margin: 0, fontSize: 11, color: C.cinza };
+export const subStyle: React.CSSProperties = { margin: 0, fontSize: 12, color: "var(--ink-3)" };
+/** Linha de tabela comum (só leitura). */
+export const linhaStyle = { borderTop: "1px solid var(--sup-linha, #F1EDE6)" };
+/** Rótulo pequeno de campo (Safra, Imóvel, Ano...). */
+export const rotuloCampo = "texto-micro font-semibold uppercase tracking-[0.08em] text-ink-3";
 export const seloStyle = (bg: string, cor: string): React.CSSProperties => ({
   fontSize: 10,
   fontWeight: 700,
@@ -164,10 +170,10 @@ export const seloStyle = (bg: string, cor: string): React.CSSProperties => ({
 export const inputStyle: React.CSSProperties = {
   height: 38,
   padding: "0 11px",
-  border: `1px solid ${C.borda}`,
-  borderRadius: 9,
-  background: C.campo,
-  fontSize: 12.5,
+  border: "1px solid var(--border-strong)",
+  borderRadius: 10,
+  background: "var(--surface)",
+  fontSize: 13,
   color: C.tinta,
 };
 
@@ -188,10 +194,10 @@ export const num = (v: string | number | null | undefined) => Number(v ?? 0) || 
 
 export const SACA_KG = 60;
 
-export const STATUS_SELO: Record<string, { label: string; bg: string; cor: string }> = {
-  planejamento: { label: "Planejamento", bg: "#EAF1F7", cor: C.azul },
-  em_andamento: { label: "Em andamento", bg: "#FAF1E3", cor: C.ambar },
-  finalizada: { label: "Finalizada", bg: "#E8F0E9", cor: C.verde },
+export const STATUS_SELO: Record<string, { label: string; bg: string; cor: string; tom: Tom }> = {
+  planejamento: { label: "Planejamento", bg: "#EAF1F7", cor: C.azul, tom: "neutro" },
+  em_andamento: { label: "Em andamento", bg: "#E6F0E8", cor: C.verde, tom: "accent" },
+  finalizada: { label: "Finalizada", bg: "#E3F0E7", cor: "#2F6F4E", tom: "ok" },
 };
 export const SELO_PADRAO = STATUS_SELO["planejamento"]!;
 
@@ -244,14 +250,13 @@ export const TITULOS: Record<string, string> = {
   cronograma: "Cronograma financeiro da safra",
   import: "Importações",
 };
+/** Série de verdes (escala de calor dos tokens): verde é a única cor de destaque. */
 export const paleta = [
-  C.verde,
-  "#4A8A5C",
-  C.ambar,
-  C.azul,
-  C.vermelho,
-  "#6F8F5F",
-  "#8A7A5A",
-  "#7A6E66",
-  "#A0968C",
+  "var(--accent)",
+  "var(--heat-3)",
+  "var(--heat-2)",
+  "var(--accent-ink-2)",
+  "var(--heat-4)",
+  "var(--heat-1)",
+  "var(--ink-4)",
 ];

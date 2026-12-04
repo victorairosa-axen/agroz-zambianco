@@ -1,6 +1,11 @@
-import { AjudaGrade, C, Coluna, Grade, mono } from "@/components/producao/grade";
-import { Gleba, cardStyle, h2Style, num, subStyle } from "./comum";
+import { useMemo } from "react";
+import { Layers } from "lucide-react";
+import { AjudaGrade, Coluna, Grade } from "@/components/producao/grade";
+import { Selo, Superficie } from "@/visual";
+import { Gleba, fmt, num } from "./comum";
 import type { Producao } from "./useProducao";
+
+const diverge = (g: Gleba) => Math.abs(num(g.divergencia_planilha)) > 1;
 
 export function AbaPlanejamento({ fin }: { fin: Producao }) {
   const {
@@ -8,64 +13,79 @@ export function AbaPlanejamento({ fin }: { fin: Producao }) {
     colGlebas,
     colarBloco,
     criarLinha,
+    divergentes,
     excluirLinha,
     glebasFiltradas,
     gravarCelula,
     safraId,
   } = fin;
+
+  // só visual: a coluna Planilha fica âmbar quando diverge das aplicações lançadas
+  const colunas = useMemo<Coluna<Gleba>[]>(
+    () =>
+      colGlebas.map((c) =>
+        c.chave === "planilha" ? { ...c, tom: (g) => (diverge(g) ? "warn" : undefined) } : c,
+      ),
+    [colGlebas],
+  );
+
   return (
-    <div style={cardStyle}>
-      <div
-        style={{
-          padding: "16px 20px",
-          borderBottom: `1px solid ${C.bordaSuave}`,
-          display: "flex",
-          alignItems: "baseline",
-          justifyContent: "space-between",
-          flexWrap: "wrap",
-          gap: 10,
-        }}
-      >
-        <div>
-          <h2 style={{ ...h2Style, margin: 0 }}>Glebas da safra {D.safra.codigo}</h2>
-          <p style={subStyle}>
-            Uma linha por gleba, como no RESUMO da planilha. Custo/ha e custo total são calculados a
-            partir das aplicações lançadas.
-          </p>
-        </div>
-        <span style={{ fontSize: 11, color: C.cinza, fontFamily: mono }}>
-          {glebasFiltradas.length} de {D.glebas.length} glebas
-        </span>
+    <Superficie
+      titulo={`Glebas da safra ${D.safra.codigo}`}
+      subtitulo="Uma linha por gleba, como no RESUMO da planilha. Custo/ha e custo total são calculados a partir das aplicações lançadas."
+      icone={<Layers className="size-4" />}
+      acoes={
+        <>
+          {divergentes.length > 0 && (
+            <Selo tom="warn" title="Glebas com custo diferente do RESUMO da planilha">
+              {divergentes.length} a conferir
+            </Selo>
+          )}
+          <span className="font-display texto-pequeno tabular text-ink-3">
+            {glebasFiltradas.length} de {D.glebas.length} glebas
+          </span>
+        </>
+      }
+      className="overflow-hidden"
+    >
+      <div className="-mx-4 -mb-3.5 border-t border-[var(--sup-linha)]">
+        <Grade<Gleba>
+          colunas={colunas}
+          linhas={glebasFiltradas}
+          chaveLinha={(g) => g.id}
+          obrigatorios={["codigo", "imovel"]}
+          alturaMax={620}
+          situacao={(g) =>
+            diverge(g)
+              ? {
+                  tom: "warn",
+                  dica: `Diferença de R$ ${fmt(g.divergencia_planilha)} para o RESUMO da planilha`,
+                }
+              : undefined
+          }
+          aoEditar={(g, chave, texto) => gravarCelula(`/producao/glebas/${g.id}`, chave, texto)}
+          aoCriar={(valores) =>
+            criarLinha("/producao/glebas", { producao_safra_id: safraId }, valores)
+          }
+          aoExcluir={(g) =>
+            excluirLinha(
+              `/producao/glebas/${g.id}`,
+              `a gleba ${g.codigo} e suas ${g.qtd_aplicacoes} aplicações`,
+            )
+          }
+          aoColar={(matriz, coluna) =>
+            colarBloco(
+              matriz,
+              coluna,
+              colGlebas as unknown as Coluna<never>[],
+              "/producao/glebas/lote",
+              { producao_safra_id: safraId },
+            )
+          }
+          vazio="Nenhuma gleba nesta safra. Digite na última linha ou cole o bloco do RESUMO."
+        />
+        <AjudaGrade extra="Mudar a área recalcula o custo das aplicações da gleba" />
       </div>
-      <Grade<Gleba>
-        colunas={colGlebas}
-        linhas={glebasFiltradas}
-        chaveLinha={(g) => g.id}
-        obrigatorios={["codigo", "imovel"]}
-        alturaMax={620}
-        corLinha={(g) => (Math.abs(num(g.divergencia_planilha)) > 1 ? "#FDFAF3" : undefined)}
-        aoEditar={(g, chave, texto) => gravarCelula(`/producao/glebas/${g.id}`, chave, texto)}
-        aoCriar={(valores) =>
-          criarLinha("/producao/glebas", { producao_safra_id: safraId }, valores)
-        }
-        aoExcluir={(g) =>
-          excluirLinha(
-            `/producao/glebas/${g.id}`,
-            `a gleba ${g.codigo} e suas ${g.qtd_aplicacoes} aplicações`,
-          )
-        }
-        aoColar={(matriz, coluna) =>
-          colarBloco(
-            matriz,
-            coluna,
-            colGlebas as unknown as Coluna<never>[],
-            "/producao/glebas/lote",
-            { producao_safra_id: safraId },
-          )
-        }
-        vazio="Nenhuma gleba nesta safra. Digite na última linha ou cole o bloco do RESUMO."
-      />
-      <AjudaGrade extra="Mudar a área recalcula o custo das aplicações da gleba" />
-    </div>
+    </Superficie>
   );
 }
