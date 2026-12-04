@@ -2,6 +2,9 @@ import { useMemo, useState } from "react";
 import useSWR from "swr";
 import { apiFetch } from "@/lib/api";
 import { toast } from "sonner";
+import { CloudOff } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { EsqueletoCartoes, EsqueletoTabela } from "@/visual";
 import type { useNavigate } from "@tanstack/react-router";
 import { ANO_REF, C, DadosFluxo, MAP_GRUPO, fmt, parseValorBr } from "./comum";
 
@@ -115,16 +118,21 @@ export function useFinanceiro(navigate: ReturnType<typeof useNavigate>, rota: { 
 
   // ---------- mutações ----------
 
-  async function classificar(id: string, categoria: string) {
+  // As mutações devolvem se deram certo (só para o estado visual de salvar); a gravação não mudou.
+  // `silencioso` só omite os avisos, para a classificação em lote mostrar um resumo único.
+  async function classificar(id: string, categoria: string, silencioso = false) {
     try {
       await apiFetch(`/financeiro/fluxo/extrato/${id}`, {
         method: "PATCH",
         body: JSON.stringify({ categoria: categoria || null }),
       });
       mutate();
-      toast.success(categoria ? `Categoria atualizada para ${categoria}` : "Categoria removida");
+      if (!silencioso)
+        toast.success(categoria ? `Categoria atualizada para ${categoria}` : "Categoria removida");
+      return true;
     } catch (e) {
-      toast.error(`Falha ao classificar: ${(e as Error).message}`);
+      if (!silencioso) toast.error(`Falha ao classificar: ${(e as Error).message}`);
+      return false;
     }
   }
 
@@ -137,8 +145,10 @@ export function useFinanceiro(navigate: ReturnType<typeof useNavigate>, rota: { 
       });
       mutate();
       toast.success("Previsão do mês atualizada");
+      return true;
     } catch (e) {
       toast.error(`Falha ao salvar previsão: ${(e as Error).message}`);
+      return false;
     }
   }
 
@@ -146,7 +156,7 @@ export function useFinanceiro(navigate: ReturnType<typeof useNavigate>, rota: { 
     const valor = parseValorBr(novo.valor);
     if (!novo.forn || !valor) {
       toast.error("Informe fornecedor e valor");
-      return;
+      return false;
     }
     setSalvando(true);
     try {
@@ -167,8 +177,10 @@ export function useFinanceiro(navigate: ReturnType<typeof useNavigate>, rota: { 
       setNovo({ tipo: "saida", forn: "", valor: "", data: novo.data, cat: "", obs: "" });
       irPara("extrato");
       toast.success(`Lançamento de R$ ${fmt(valor)} registrado`);
+      return true;
     } catch (e) {
       toast.error(`Falha ao salvar: ${(e as Error).message}`);
+      return false;
     } finally {
       setSalvando(false);
     }
@@ -178,7 +190,7 @@ export function useFinanceiro(navigate: ReturnType<typeof useNavigate>, rota: { 
     const valor = parseValorBr(compra.valor);
     if (!valor) {
       setAlertaCompra("Informe o valor da compra.");
-      return;
+      return false;
     }
     try {
       const r = await apiFetch<{ estouro: boolean; disponivel_antes: number }>(
@@ -199,8 +211,10 @@ export function useFinanceiro(navigate: ReturnType<typeof useNavigate>, rota: { 
         setAlertaCompra(null);
         toast.success(`Compra de R$ ${fmt(valor)} lançada em ${compra.grupo}`);
       }
+      return true;
     } catch (e) {
       setAlertaCompra((e as Error).message);
+      return false;
     }
   }
 
@@ -210,46 +224,24 @@ export function useFinanceiro(navigate: ReturnType<typeof useNavigate>, rota: { 
     return {
       estado: "tela" as const,
       tela: (
-        <div style={{ padding: 40, textAlign: "center", color: C.cinzaEscuro, lineHeight: 1.9 }}>
-          <b>Não foi possível carregar os dados do Financeiro.</b>
-          <br />
-          <span style={{ fontSize: 12, color: C.cinza }}>{String((error as Error).message)}</span>
-          <br />
-          <span
-            style={{
-              fontSize: 12.5,
-              color: C.cinza,
-              display: "inline-block",
-              marginTop: 10,
-              maxWidth: 520,
-            }}
-          >
-            Verifique a conexão com o Supabase (variáveis{" "}
-            <code style={{ background: "#F0ECE5", padding: "1px 6px", borderRadius: 5 }}>
-              SUPABASE_URL
-            </code>{" "}
-            e chave de acesso) e tente novamente.
-          </span>
-          <br />
-          <button
-            onClick={() => mutate()}
-            style={{
-              marginTop: 14,
-              height: 36,
-              padding: "0 16px",
-              border: `1px solid ${C.verde}`,
-              borderRadius: 9,
-              background: "#fff",
-              color: C.verde,
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.08em",
-              textTransform: "uppercase",
-              cursor: "pointer",
-            }}
-          >
-            Tentar novamente
-          </button>
+        <div className="flex justify-center px-4 py-10">
+          <div className="sup vazio max-w-xl" role="alert">
+            <span className="vazio__icone" aria-hidden>
+              <CloudOff size={22} />
+            </span>
+            <b className="font-display text-[15px] text-ink">
+              Não foi possível carregar os dados do Financeiro.
+            </b>
+            <span className="texto-pequeno text-ink-3">{String((error as Error).message)}</span>
+            <span className="texto-pequeno text-ink-3">
+              Verifique a conexão com o Supabase (variáveis{" "}
+              <code className="rounded bg-surface-sunk px-1.5 py-px text-ink-2">SUPABASE_URL</code>{" "}
+              e chave de acesso) e tente novamente.
+            </span>
+            <Button variant="outline" className="mt-3" onClick={() => mutate()}>
+              Tentar novamente
+            </Button>
+          </div>
         </div>
       ),
     };
@@ -258,8 +250,10 @@ export function useFinanceiro(navigate: ReturnType<typeof useNavigate>, rota: { 
     return {
       estado: "tela" as const,
       tela: (
-        <div style={{ padding: 40, textAlign: "center", color: C.cinza }}>
-          Carregando dados do financeiro…
+        <div className="flex flex-col gap-5 py-2" aria-busy>
+          <span className="sr-only">Carregando dados do financeiro…</span>
+          <EsqueletoCartoes quantos={4} rotulo="Carregando dados do financeiro" />
+          <EsqueletoTabela linhas={7} colunas={5} rotulo="Carregando tabela do financeiro" />
         </div>
       ),
     };

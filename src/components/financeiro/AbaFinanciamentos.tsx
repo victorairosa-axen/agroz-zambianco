@@ -1,120 +1,64 @@
-import { ANO_REF, C, cardStyle, fmt, h2Style, mono, subStyle, th } from "./comum";
+import { motion } from "motion/react";
+import { CheckCheck, Hourglass, Landmark } from "lucide-react";
+import { KpiCartao, MOLA_SUAVE, escalonar } from "@/visual";
+import { ANO_REF, compact, fmt } from "./comum";
+import { LINHA, NUM, TH, brl } from "./estilos";
+import { Cartao } from "./ui";
 import type { Financeiro } from "./useFinanceiro";
 
 export function AbaFinanciamentos({ fin }: { fin: Financeiro }) {
   const { D, anos, compromissoAno, pagoFinanc } = fin;
+  const fins = D.financiamentos ?? [];
+  const porAno = anos.map((a) => fins.reduce((s, f) => s + (f.parcelas?.[String(a)] ?? 0), 0));
+  const maxAno = Math.max(1, ...porAno);
+  const pctPago = compromissoAno ? (pagoFinanc / compromissoAno) * 100 : 0;
   return (
     <>
-      <div
-        style={{
-          display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(250px,1fr))",
-          gap: 14,
-        }}
-      >
-        {[
-          {
-            label: `Compromisso ${ANO_REF}`,
-            valor: `R$ ${fmt(compromissoAno)}`,
-            sub: `${(D.financiamentos ?? []).length} operações ativas`,
-            cor: C.azul,
-          },
-          {
-            label: `Já pago em ${ANO_REF}`,
-            valor: `R$ ${fmt(pagoFinanc)}`,
-            sub: "Baixas conciliadas no extrato",
-            cor: C.verde,
-          },
-          {
-            label: "Saldo a pagar",
-            valor: `R$ ${fmt(compromissoAno - pagoFinanc)}`,
-            sub: "Restante do exercício",
-            cor: C.ambar,
-          },
-        ].map((k) => (
-          <div
-            key={k.label}
-            style={{
-              ...cardStyle,
-              padding: "16px 18px",
-              display: "flex",
-              flexDirection: "column",
-              gap: 9,
-            }}
-          >
-            <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-              <span style={{ width: 8, height: 8, borderRadius: 3, background: k.cor }} />
-              <span
-                style={{
-                  fontSize: 9,
-                  letterSpacing: "0.16em",
-                  textTransform: "uppercase",
-                  color: C.cinza,
-                  fontWeight: 600,
-                }}
-              >
-                {k.label}
-              </span>
-            </div>
-            <div
-              style={{
-                fontFamily: mono,
-                fontSize: 23,
-                fontWeight: 600,
-                letterSpacing: "-0.03em",
-                whiteSpace: "nowrap",
-              }}
-            >
-              {k.valor}
-            </div>
-            <div style={{ fontSize: 11, color: C.cinza }}>{k.sub}</div>
-          </div>
-        ))}
+      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+        <KpiCartao
+          rotulo={`Compromisso ${ANO_REF}`}
+          valor={compromissoAno}
+          formato="moeda"
+          icone={Landmark}
+          apoio={`${fins.length} operações ativas`}
+          indice={0}
+        />
+        <KpiCartao
+          rotulo={`Já pago em ${ANO_REF}`}
+          valor={pagoFinanc}
+          formato="moeda"
+          icone={CheckCheck}
+          apoio={`Baixas conciliadas no extrato · ${fmt(pctPago, 1)}% do ano`}
+          indice={1}
+        />
+        <KpiCartao
+          rotulo="Saldo a pagar"
+          valor={compromissoAno - pagoFinanc}
+          formato="moeda"
+          icone={Hourglass}
+          apoio="Restante do exercício"
+          indice={2}
+        />
       </div>
-      <div style={cardStyle}>
-        <div style={{ padding: "16px 20px", borderBottom: `1px solid ${C.bordaSuave}` }}>
-          <h2 style={h2Style}>Despesas bancárias · contratos</h2>
-          <p style={subStyle}>
-            Parcelas anuais por operação — valores podem sofrer alteração conforme taxas
-          </p>
-        </div>
-        <div style={{ overflow: "auto" }}>
-          <table
-            style={{
-              width: "100%",
-              fontSize: 12,
-              minWidth: 1240,
-              borderCollapse: "collapse",
-            }}
-          >
-            <thead>
-              <tr style={{ background: C.campo }}>
-                <th
-                  style={{
-                    ...th,
-                    padding: "10px 18px",
-                    borderBottom: `1px solid ${C.borda}`,
-                  }}
-                >
-                  Banco
-                </th>
-                <th style={{ ...th, borderBottom: `1px solid ${C.borda}` }}>Operação</th>
-                <th style={{ ...th, borderBottom: `1px solid ${C.borda}` }}>Item financiado</th>
-                <th style={{ ...th, textAlign: "right", borderBottom: `1px solid ${C.borda}` }}>
-                  Contrato
-                </th>
-                <th style={{ ...th, textAlign: "center", borderBottom: `1px solid ${C.borda}` }}>
-                  Dia base
-                </th>
+
+      <Cartao
+        indice={3}
+        titulo="Despesas bancárias · contratos"
+        subtitulo="Parcelas anuais por operação — valores podem sofrer alteração conforme taxas"
+      >
+        <div className="overflow-auto">
+          <table className="w-full min-w-[1240px] border-collapse texto-mini">
+            <thead className="bg-surface-sunk">
+              <tr>
+                <th className={`${TH} pl-5`}>Banco</th>
+                <th className={TH}>Operação</th>
+                <th className={TH}>Item financiado</th>
+                <th className={`${TH} text-right`}>Contrato</th>
+                <th className={`${TH} text-center`}>Dia base</th>
                 {anos.map((a) => (
                   <th
                     key={a}
-                    style={{
-                      ...th,
-                      textAlign: "right",
-                      padding: "10px 8px",
-                      borderBottom: `1px solid ${C.borda}`,
-                    }}
+                    className={`${TH} px-2 text-right ${a === ANO_REF ? "text-accent-ink" : ""}`}
                   >
                     {a}
                   </th>
@@ -122,86 +66,62 @@ export function AbaFinanciamentos({ fin }: { fin: Financeiro }) {
               </tr>
             </thead>
             <tbody>
-              {(D.financiamentos ?? []).map((f) => (
-                <tr key={f.titulo} style={{ borderTop: "1px solid #F4F1EB" }}>
-                  <td style={{ padding: "9px 18px", fontWeight: 600, whiteSpace: "nowrap" }}>
+              {fins.map((f) => (
+                <tr key={f.titulo} className={LINHA}>
+                  <td className="whitespace-nowrap py-2.5 pl-5 pr-3 font-semibold text-ink">
                     {f.banco}
                   </td>
-                  <td
-                    style={{
-                      padding: "9px 8px",
-                      fontFamily: mono,
-                      color: C.cinzaEscuro,
-                      whiteSpace: "nowrap",
-                    }}
-                  >
+                  <td className="whitespace-nowrap px-3 py-2.5 font-display tabular text-ink-2">
                     {f.titulo}
                   </td>
-                  <td style={{ padding: "9px 8px", color: C.cinzaEscuro }}>{f.item}</td>
-                  <td style={{ padding: "9px 8px", textAlign: "right", fontFamily: mono }}>
-                    {fmt(f.valor_contrato)}
-                  </td>
-                  <td
-                    style={{
-                      padding: "9px 8px",
-                      textAlign: "center",
-                      color: "#78716C",
-                      whiteSpace: "nowrap",
-                    }}
-                  >
+                  <td className="px-3 py-2.5 text-ink-2">{f.item}</td>
+                  <td className={`${NUM} px-3 py-2.5`}>{fmt(f.valor_contrato)}</td>
+                  <td className="whitespace-nowrap px-3 py-2.5 text-center text-ink-3">
                     {f.dia_base}
                   </td>
-                  {anos.map((a) => (
-                    <td
-                      key={a}
-                      style={{
-                        padding: "9px 8px",
-                        textAlign: "right",
-                        fontFamily: mono,
-                        color: f.parcelas?.[String(a)] ? C.tinta : "#C6BFB4",
-                      }}
-                    >
-                      {f.parcelas?.[String(a)] ? fmt(f.parcelas[String(a)]) : "—"}
-                    </td>
-                  ))}
+                  {anos.map((a) => {
+                    const v = f.parcelas?.[String(a)];
+                    return (
+                      <td
+                        key={a}
+                        className={`${NUM} px-2 py-2.5 ${v ? "text-ink" : "text-ink-4"} ${
+                          a === ANO_REF ? "bg-[rgba(61,122,79,.06)]" : ""
+                        }`}
+                      >
+                        {v ? fmt(v) : "—"}
+                      </td>
+                    );
+                  })}
                 </tr>
               ))}
-              <tr style={{ borderTop: `2px solid ${C.borda}`, background: "#F3F6F3" }}>
-                <td
-                  colSpan={5}
-                  style={{
-                    padding: "12px 18px",
-                    fontSize: 9,
-                    letterSpacing: "0.14em",
-                    textTransform: "uppercase",
-                    fontWeight: 700,
-                  }}
-                >
+              <tr className="border-t-2 border-border bg-accent-soft">
+                <td colSpan={5} className={`${TH} py-3 pl-5 text-ink`}>
                   Valor anual
                 </td>
-                {anos.map((a) => (
-                  <td
-                    key={a}
-                    style={{
-                      padding: "12px 8px",
-                      textAlign: "right",
-                      fontFamily: mono,
-                      fontWeight: 600,
-                    }}
-                  >
-                    {fmt(
-                      (D.financiamentos ?? []).reduce(
-                        (s, f) => s + (f.parcelas?.[String(a)] ?? 0),
-                        0,
-                      ),
-                    )}
+                {porAno.map((v, i) => (
+                  <td key={anos[i]} className={`${NUM} px-2 py-3 align-bottom font-semibold`}>
+                    {/* mini-barra do peso de cada ano no total dos contratos */}
+                    <span className="mb-1 ml-auto flex h-6 w-3 flex-col justify-end overflow-hidden rounded-sm bg-[rgba(61,122,79,.12)]">
+                      <motion.span
+                        className="block w-full rounded-sm bg-accent"
+                        initial={{ height: 0 }}
+                        animate={{ height: `${(v / maxAno) * 100}%` }}
+                        transition={{ ...MOLA_SUAVE, delay: escalonar(i, 0.04, 0.1) }}
+                        title={`${anos[i]}: R$ ${compact(v)}`}
+                      />
+                    </span>
+                    {fmt(v)}
                   </td>
                 ))}
               </tr>
             </tbody>
           </table>
         </div>
-      </div>
+        <div className="sup__rodape texto-mini text-ink-3">
+          Total dos contratos nos próximos {anos.length} anos:{" "}
+          <b className="font-display tabular text-ink">{brl(porAno.reduce((a, b) => a + b, 0))}</b>
+        </div>
+      </Cartao>
     </>
   );
 }

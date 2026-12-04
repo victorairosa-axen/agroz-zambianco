@@ -1,247 +1,171 @@
-import { ANO_REF, C, cardStyle, fmt, h2Style, mono, subStyle, th } from "./comum";
+import { AnimatePresence, motion } from "motion/react";
+import { AlertTriangle, CircleX } from "lucide-react";
+import { BotaoSalvar, Legenda, MOLA, RankingBarras, SAIDA, Selo } from "@/visual";
+import { ANO_REF, fmt } from "./comum";
+import { CAMPO, ROTULO, brl } from "./estilos";
+import { Cartao } from "./ui";
 import type { Financeiro } from "./useFinanceiro";
 
+/** Situação do grupo pelo consumo do orçado (mesmos limites de cor da tabela antiga: 80% e 100%). */
+const situacao = (pct: number) =>
+  pct > 100
+    ? ({ tom: "error", texto: "Estourado", cor: "var(--error)" } as const)
+    : pct > 80
+      ? ({ tom: "warn", texto: "Atenção", cor: "var(--warn)" } as const)
+      : ({ tom: "ok", texto: "Dentro", cor: "var(--accent)" } as const);
+
 export function AbaOrcamentos({ fin }: { fin: Financeiro }) {
-  const {
-    D,
-    alertaCompra,
-    compra,
-    inputStyle,
-    lancarCompra,
-    orcamentoRows,
-    setCompra,
-    totalAnoPagar,
-  } = fin;
+  const { D, alertaCompra, compra, lancarCompra, orcamentoRows, setCompra, totalAnoPagar } = fin;
+  const maximo = Math.max(100, ...orcamentoRows.map((o) => o.pct));
+  const estourados = orcamentoRows.filter((o) => o.pct > 100).length;
+  const alertaEstouro = alertaCompra?.startsWith("Compra registrada com estouro") ?? false;
+
   return (
     <>
-      <div style={cardStyle}>
-        <div
-          style={{
-            padding: "16px 20px",
-            borderBottom: `1px solid ${C.bordaSuave}`,
-            display: "flex",
-            alignItems: "baseline",
-            justifyContent: "space-between",
-            gap: 16,
-          }}
-        >
-          <div>
-            <h2 style={h2Style}>Orçamento {D?.ano ?? ANO_REF} por grupo</h2>
-            <p style={subStyle}>
-              Compras lançadas consomem o orçado; ao ultrapassar, o financeiro é notificado
-            </p>
-          </div>
-          <span style={{ fontFamily: mono, fontSize: 13, fontWeight: 600 }}>
-            Orçado ano R$ {fmt(totalAnoPagar)}
-          </span>
-        </div>
-        <div className="rolagem-x" style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", fontSize: 12.5, borderCollapse: "collapse" }}>
-            <thead>
-              <tr style={{ background: C.campo }}>
-                <th style={{ ...th, padding: "10px 20px" }}>Grupo</th>
-                <th style={{ ...th, textAlign: "right" }}>Orçado ano</th>
-                <th style={{ ...th, textAlign: "right" }}>Comprometido</th>
-                <th style={{ ...th, textAlign: "right" }}>Disponível</th>
-                <th style={{ width: 220 }} />
-                <th style={{ ...th, textAlign: "right", padding: "10px 20px" }}>Consumo</th>
-              </tr>
-            </thead>
-            <tbody>
-              {orcamentoRows.map((o) => (
-                <tr key={o.grupo} style={{ borderTop: "1px solid #F4F1EB", background: o.bg }}>
-                  <td style={{ padding: "11px 20px", fontWeight: 600 }}>{o.grupo}</td>
-                  <td style={{ padding: "11px 10px", textAlign: "right", fontFamily: mono }}>
-                    {fmt(o.orcado)}
-                  </td>
-                  <td style={{ padding: "11px 10px", textAlign: "right", fontFamily: mono }}>
-                    {fmt(o.usado)}
-                  </td>
-                  <td
-                    style={{
-                      padding: "11px 10px",
-                      textAlign: "right",
-                      fontFamily: mono,
-                      fontWeight: 600,
-                      color: o.cor,
-                    }}
-                  >
-                    {fmt(o.saldo)}
-                  </td>
-                  <td style={{ padding: "11px 10px" }}>
-                    <div
-                      style={{
-                        height: 6,
-                        background: "#F0ECE5",
-                        borderRadius: 99,
-                        overflow: "hidden",
-                      }}
-                    >
-                      <div
-                        style={{
-                          height: "100%",
-                          width: `${Math.min(100, o.pct).toFixed(1)}%`,
-                          background: o.cor,
-                          borderRadius: 99,
-                        }}
-                      />
-                    </div>
-                  </td>
-                  <td
-                    style={{
-                      padding: "11px 20px",
-                      textAlign: "right",
-                      fontFamily: mono,
-                      color: o.cor,
-                    }}
-                  >
-                    {o.pct.toFixed(1)}%
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div
-        style={{
-          ...cardStyle,
-          padding: 20,
-          display: "flex",
-          flexDirection: "column",
-          gap: 14,
-          overflow: "visible",
-        }}
+      <Cartao
+        indice={0}
+        titulo={`Orçamento ${D?.ano ?? ANO_REF} por grupo`}
+        subtitulo="Compras lançadas consomem o orçado; ao ultrapassar, o financeiro é notificado. Toque num grupo para lançar uma compra nele."
+        acoes={
+          <>
+            {estourados ? (
+              <Selo tom="error">
+                {estourados} {estourados === 1 ? "grupo estourado" : "grupos estourados"}
+              </Selo>
+            ) : null}
+            <span className="font-display texto-corpo font-semibold tabular text-ink">
+              Orçado ano {brl(totalAnoPagar)}
+            </span>
+          </>
+        }
       >
-        <div>
-          <h2 style={h2Style}>Lançar compra contra o orçamento</h2>
-          <p style={subStyle}>Se o valor ultrapassar o orçado do grupo, é obrigatório justificar</p>
+        <div className="flex flex-col gap-3 px-5 py-4">
+          <RankingBarras
+            rotulo="Consumo do orçado por grupo"
+            maximo={maximo}
+            formatar={(v) => `${fmt(v, 1)}%`}
+            selecionado={compra.grupo}
+            aoClicar={(it) => setCompra({ ...compra, grupo: it.id })}
+            dicaClique={(it) => `Lançar compra em ${it.rotulo}`}
+            itens={orcamentoRows.map((o) => {
+              const s = situacao(o.pct);
+              return {
+                id: o.grupo,
+                rotulo: o.grupo,
+                valor: o.pct,
+                cor: s.cor,
+                apoio: (
+                  <span className="inline-flex flex-wrap items-center gap-x-1.5">
+                    <span
+                      className={
+                        s.tom === "ok" ? "" : s.tom === "warn" ? "text-warn" : "text-error"
+                      }
+                    >
+                      {s.texto}
+                    </span>
+                    · {brl(o.usado)} de {brl(o.orcado)} · disponível{" "}
+                    <span className={o.saldo < 0 ? "text-error" : ""}>{brl(o.saldo)}</span>
+                  </span>
+                ),
+                marcadores: [{ valor: 100, rotulo: "Orçado (100%)", cor: "var(--ink)" }],
+              };
+            })}
+          />
+          <Legenda
+            itens={[
+              { rotulo: "Dentro do orçado", cor: "var(--accent)" },
+              { rotulo: "Acima de 80%", cor: "var(--warn)" },
+              { rotulo: "Estourado", cor: "var(--error)" },
+              { rotulo: "Marca: 100% do orçado", cor: "var(--ink)" },
+            ]}
+          />
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "flex-end" }}>
-          <label
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: 6,
-              flex: 1,
-              minWidth: 200,
-            }}
-          >
-            <span
-              style={{
-                fontSize: 9,
-                letterSpacing: "0.16em",
-                textTransform: "uppercase",
-                color: C.cinza,
-                fontWeight: 700,
+      </Cartao>
+
+      <Cartao
+        indice={1}
+        className="overflow-visible"
+        titulo="Lançar compra contra o orçamento"
+        subtitulo="Se o valor ultrapassar o orçado do grupo, é obrigatório justificar"
+      >
+        <form
+          className="flex flex-col gap-3.5 px-5 py-4"
+          onSubmit={(e) => e.preventDefault()}
+          noValidate
+        >
+          <div className="flex flex-wrap items-end gap-3">
+            <label className="flex min-w-[200px] flex-1 flex-col gap-1.5">
+              <span className={ROTULO}>Grupo</span>
+              <select
+                value={compra.grupo}
+                onChange={(e) => setCompra({ ...compra, grupo: e.target.value })}
+                className={`${CAMPO} h-10 cursor-pointer`}
+              >
+                {(D.previsao ?? []).map((g) => (
+                  <option key={g.grupo} value={g.grupo}>
+                    {g.grupo}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex min-w-[160px] flex-1 flex-col gap-1.5">
+              <span className={ROTULO}>Valor da compra (R$)</span>
+              <input
+                value={compra.valor}
+                onChange={(e) => setCompra({ ...compra, valor: e.target.value })}
+                placeholder="0,00"
+                inputMode="decimal"
+                className={`${CAMPO} h-10 font-display tabular`}
+              />
+            </label>
+            <label className="flex min-w-[240px] flex-[2] flex-col gap-1.5">
+              <span className={ROTULO}>Justificativa</span>
+              <input
+                value={compra.obs}
+                onChange={(e) => setCompra({ ...compra, obs: e.target.value })}
+                placeholder="Obrigatória em caso de estouro"
+                className={`${CAMPO} h-10`}
+              />
+            </label>
+            <BotaoSalvar
+              type="submit"
+              className="h-10! px-5 texto-corpo"
+              aoSalvar={async () => {
+                if (!(await lancarCompra())) throw new Error("não lançou");
               }}
             >
-              Grupo
-            </span>
-            <select
-              value={compra.grupo}
-              onChange={(e) => setCompra({ ...compra, grupo: e.target.value })}
-              style={{ ...inputStyle, height: 40, cursor: "pointer" }}
-            >
-              {(D.previsao ?? []).map((g) => (
-                <option key={g.grupo} value={g.grupo}>
-                  {g.grupo}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: 6,
-              flex: 1,
-              minWidth: 160,
-            }}
-          >
-            <span
-              style={{
-                fontSize: 9,
-                letterSpacing: "0.16em",
-                textTransform: "uppercase",
-                color: C.cinza,
-                fontWeight: 700,
-              }}
-            >
-              Valor da compra (R$)
-            </span>
-            <input
-              value={compra.valor}
-              onChange={(e) => setCompra({ ...compra, valor: e.target.value })}
-              placeholder="0,00"
-              style={{ ...inputStyle, height: 40, fontFamily: mono }}
-            />
-          </label>
-          <label
-            style={{
-              display: "flex",
-              flexDirection: "column",
-              gap: 6,
-              flex: 2,
-              minWidth: 240,
-            }}
-          >
-            <span
-              style={{
-                fontSize: 9,
-                letterSpacing: "0.16em",
-                textTransform: "uppercase",
-                color: C.cinza,
-                fontWeight: 700,
-              }}
-            >
-              Justificativa
-            </span>
-            <input
-              value={compra.obs}
-              onChange={(e) => setCompra({ ...compra, obs: e.target.value })}
-              placeholder="Obrigatória em caso de estouro"
-              style={{ ...inputStyle, height: 40 }}
-            />
-          </label>
-          <button
-            onClick={lancarCompra}
-            style={{
-              height: 40,
-              padding: "0 18px",
-              border: "none",
-              borderRadius: 10,
-              background: C.verde,
-              color: "#fff",
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.09em",
-              textTransform: "uppercase",
-              cursor: "pointer",
-            }}
-          >
-            Lançar compra
-          </button>
-        </div>
-        {alertaCompra && (
-          <div
-            style={{
-              display: "flex",
-              alignItems: "center",
-              gap: 10,
-              padding: "12px 14px",
-              borderRadius: 10,
-              background: "#FCEFD6",
-              border: "1px solid #E9C685",
-              fontSize: 12.5,
-              color: "#8A5A15",
-            }}
-          >
-            {alertaCompra}
+              Lançar compra
+            </BotaoSalvar>
           </div>
-        )}
-      </div>
+          <AnimatePresence initial={false}>
+            {alertaCompra && (
+              <motion.div
+                key={alertaCompra}
+                role="alert"
+                initial={{ opacity: 0, y: -6, height: 0 }}
+                animate={{ opacity: 1, y: 0, height: "auto", transition: MOLA }}
+                exit={{ opacity: 0, height: 0, transition: SAIDA }}
+                className="overflow-hidden"
+              >
+                <div
+                  className={`flex items-center gap-2.5 rounded-xl border px-3.5 py-3 texto-pequeno ${
+                    alertaEstouro
+                      ? "border-[rgba(168,100,28,.35)] bg-warn-soft text-warn"
+                      : "border-[rgba(185,64,64,.35)] bg-error-soft text-error-strong"
+                  }`}
+                >
+                  {alertaEstouro ? (
+                    <AlertTriangle size={16} className="shrink-0" aria-hidden />
+                  ) : (
+                    <CircleX size={16} className="shrink-0" aria-hidden />
+                  )}
+                  {alertaCompra}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </form>
+      </Cartao>
     </>
   );
 }
