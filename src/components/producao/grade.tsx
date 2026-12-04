@@ -9,24 +9,27 @@
 
 import { useCallback, useMemo, useRef, useState } from "react";
 
+// Cores da tela: os mesmos valores dos tokens de src/styles.css (redesign, onda 1).
+// Ficam em hexadecimal porque gráficos e mapas recebem a cor por atributo.
 export const C = {
-  fundo: "#F7F6F2",
+  fundo: "#F4F2ED",
   tinta: "#1C1917",
-  borda: "#E5E1DA",
-  bordaSuave: "#EFEBE4",
-  cinza: "#8A827A",
-  cinzaEscuro: "#57504A",
+  borda: "#E3DFD7",
+  bordaSuave: "#EEEAE3",
+  cinza: "#857D73",
+  cinzaEscuro: "#4A443E",
   verde: "#3D7A4F",
-  verdeSuave: "#C9D5C9",
+  verdeSuave: "#CFE0D3",
   vermelho: "#B94040",
-  ambar: "#C07B2A",
+  ambar: "#A8641C",
   ambarClaro: "#E0A64B",
   azul: "#2C5F8A",
   cartao: "#fff",
-  campo: "#FBFAF7",
-  foco: "#EAF1EC",
+  campo: "#FAF9F6",
+  foco: "#E6F0E8",
 };
-export const mono = "var(--font-mono), 'IBM Plex Mono', monospace";
+// números e títulos: Space Grotesk com algarismos tabulares (token --font-mono)
+export const mono = "var(--font-mono)";
 
 // os conversores vivem em formato.ts (sem JSX) para poderem ser testados sozinhos
 export { dataBr, fmtNum, paraData, paraNumero } from "./formato";

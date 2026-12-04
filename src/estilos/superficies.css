@@ -1,0 +1,900 @@
+/* Superfícies, indicadores, pílulas, selos, gráficos e movimento (src/visual).
+   Trazido da Hive (onda 1 do redesign) e passado para a paleta da Zambianco. */
+:root {
+  --sup-mola: linear(
+    0,
+    0.006,
+    0.025 2.4%,
+    0.1 4.9%,
+    0.22 7.6%,
+    0.52 13.2%,
+    0.78 18.6%,
+    0.95 23.5%,
+    1.06 28.6%,
+    1.11 33.6%,
+    1.12 37.5%,
+    1.1 42.3%,
+    1.05 50%,
+    1.01 58.5%,
+    0.995 68%,
+    1 100%
+  );
+  --sup-borda: rgba(28, 25, 23, 0.08);
+  --sup-linha: rgba(28, 25, 23, 0.07);
+}
+
+.sup {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  border: 1px solid var(--sup-borda);
+  border-radius: 16px;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 1px 2px rgba(28, 25, 23, 0.04),
+    0 10px 28px -14px rgba(28, 25, 23, 0.16);
+  transition:
+    box-shadow 0.18s ease-out,
+    transform 0.18s ease-out,
+    border-color 0.18s ease-out;
+  animation: sup-entrar 0.7s var(--sup-mola) both;
+  animation-delay: calc(var(--i, 0) * 45ms);
+}
+.sup--interativo:hover {
+  transform: translateY(-2px);
+  border-color: rgba(61, 122, 79, 0.35);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.9) inset,
+    0 2px 4px rgba(28, 25, 23, 0.05),
+    0 18px 36px -16px rgba(28, 25, 23, 0.22);
+}
+
+.sup__cabecalho {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px 10px;
+}
+.sup__conteudo {
+  padding: 0 16px 14px;
+  min-width: 0;
+}
+.sup__rodape {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding: 9px 16px;
+  border-top: 1px solid var(--sup-linha);
+  background: rgba(28, 25, 23, 0.018);
+  border-radius: 0 0 16px 16px;
+}
+.sup__icone {
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+}
+
+/* Indicador (KPI) */
+.kpi {
+  padding: 13px 15px 12px;
+  gap: 6px;
+  container-type: inline-size;
+}
+.kpi__topo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.kpi__rotulo {
+  font-size: var(--texto-micro);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.kpi__valor {
+  font-family: var(--fonte-titulo);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.015em;
+  line-height: 1.05;
+  font-size: clamp(20px, 13.5cqi, 30px);
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: kpi-valor 0.55s var(--sup-mola) both;
+}
+.kpi__rodape {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  min-height: 18px;
+}
+.kpi__variacao {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 7px 1px 5px;
+  border-radius: 999px;
+  font-size: var(--texto-mini);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.kpi__variacao--bom {
+  color: var(--ok);
+  background: var(--ok-soft);
+}
+.kpi__variacao--ruim {
+  color: var(--error-strong);
+  background: var(--error-soft);
+}
+.kpi__apoio {
+  font-size: var(--texto-mini);
+  font-weight: 500;
+  color: var(--ink-3);
+}
+.kpi--ia .kpi__valor {
+  color: var(--ia);
+}
+
+/* Controle segmentado (pílulas do ObraOS, variante "segmentado") */
+.seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(28, 25, 23, 0.055);
+  border: 1px solid rgba(28, 25, 23, 0.05);
+}
+.seg__item {
+  padding: 6px 13px;
+  border-radius: 9px;
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  color: var(--ink-2);
+  white-space: nowrap;
+  border: 1px solid transparent;
+  transition:
+    background-color 0.16s ease-out,
+    color 0.16s ease-out,
+    box-shadow 0.16s ease-out;
+}
+.seg__item:hover {
+  color: var(--ink);
+}
+.seg__item[aria-pressed="true"] {
+  background: #fff;
+  color: var(--ink);
+  box-shadow:
+    0 1px 2px rgba(28, 25, 23, 0.08),
+    0 4px 12px -6px rgba(28, 25, 23, 0.18);
+}
+/* Com cursor deslizante (BarraSelecao): o fundo branco é o cursor, não o botão. */
+.seg__item {
+  position: relative;
+}
+.seg:has(.seg__cursor) .seg__item[aria-pressed="true"] {
+  background: transparent;
+  box-shadow: none;
+}
+.seg__cursor {
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgba(28, 25, 23, 0.08),
+    0 4px 12px -6px rgba(28, 25, 23, 0.18);
+}
+.seg--sm .seg__item {
+  padding: 4px 10px;
+  font-size: var(--texto-mini);
+}
+
+/* Tabelas densas */
+.tab-linha {
+  transition: background-color 0.14s ease-out;
+}
+.tab-linha:hover {
+  background-color: rgba(61, 122, 79, 0.055);
+}
+
+/* Esqueleto com brilho */
+.sup-esqueleto {
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    rgba(28, 25, 23, 0.06) 0%,
+    rgba(28, 25, 23, 0.11) 40%,
+    rgba(28, 25, 23, 0.06) 80%
+  );
+  background-size: 200% 100%;
+  animation: sup-brilho 1.3s ease-in-out infinite;
+}
+
+@keyframes sup-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes kpi-valor {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes sup-brilho {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sup,
+  .kpi__valor,
+  .sup-esqueleto {
+    animation: none;
+  }
+  .sup,
+  .seg__item,
+  .tab-linha {
+    transition: none;
+  }
+  .sup--interativo:hover {
+    transform: none;
+  }
+}
+
+/* Superfície sem entrada animada (tabelas longas, que remontam ao filtrar). */
+.sup--estatico {
+  animation: none;
+  display: block;
+}
+
+/* ===== Onda 1 do redesign: base visual (src/visual) ===== */
+:root {
+  --heat-0: #f1eee8;
+  --heat-1: #d7e6da;
+  --heat-2: #a9c9b1;
+  --heat-3: #5e9670;
+  --heat-4: #2f6340;
+}
+
+/* Número que rola dígito a dígito (NumeroAnimado) */
+.na {
+  display: inline-block;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.na__trilho {
+  display: inline-flex;
+  align-items: baseline;
+}
+.na__col {
+  position: relative;
+  display: inline-block;
+  height: 1.1em;
+  overflow: hidden;
+  line-height: 1.1;
+  vertical-align: bottom;
+}
+.na__pilha {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+}
+.na__pilha > span {
+  display: block;
+  height: 1.1em;
+  line-height: 1.1;
+  text-align: center;
+}
+.na__medida {
+  visibility: hidden;
+  display: inline-block;
+  line-height: 1.1;
+}
+.na__sep {
+  display: inline-block;
+  line-height: 1.1;
+}
+.kpi__valor--vivo {
+  animation: none;
+  overflow: visible;
+}
+
+/* Pílulas de filtro e legenda */
+.pilulas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.pilula {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 4px 0 10px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent-ink-2);
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  border: 1px solid rgba(61, 122, 79, 0.25);
+}
+.pilula__x {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  color: var(--accent-ink);
+}
+.pilula__x:hover {
+  background: rgba(61, 122, 79, 0.18);
+}
+.pilulas__limpar {
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  color: var(--ink-3);
+  padding: 0 6px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.pilulas__limpar:hover {
+  color: var(--ink);
+}
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: var(--texto-mini);
+  color: var(--ink-3);
+}
+.legenda li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.legenda__marca {
+  width: 8px;
+  height: 8px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+/* Trilhos, selos e marcadores */
+.trilho {
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(28, 25, 23, 0.07);
+}
+.trilho__barra {
+  height: 100%;
+  border-radius: 999px;
+}
+.medidor__marcador {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 3px;
+  border-radius: 2px;
+  box-shadow: 0 0 0 1.5px #fff;
+}
+.trilho.relative {
+  overflow: visible;
+}
+.selo {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 9px 0 8px;
+  border-radius: 999px;
+  font-size: var(--texto-mini);
+  font-weight: 600;
+  white-space: nowrap;
+  background: rgba(28, 25, 23, 0.055);
+  color: var(--ink-2);
+}
+.selo__ponto {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+.selo--accent {
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+}
+.selo--ok {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.selo--warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.selo--error {
+  background: var(--error-soft);
+  color: var(--error-strong);
+}
+.selo--info {
+  background: var(--info-soft);
+  color: var(--info);
+}
+.selo--ia {
+  background: var(--ia-soft);
+  color: var(--ia);
+}
+
+/* Barras horizontais, faixa de calor e rosca */
+.barsh {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.barsh__linha {
+  display: grid;
+  grid-template-columns: minmax(90px, 32%) 1fr auto;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--texto-pequeno);
+}
+.barsh__rotulo {
+  color: var(--ink-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.barsh__valor {
+  font-family: var(--fonte-titulo);
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 3.5em;
+  text-align: right;
+}
+.heat {
+  display: grid;
+  gap: 3px;
+}
+.heat__celula {
+  display: block;
+  border-radius: 4px;
+}
+.donut {
+  position: relative;
+  flex-shrink: 0;
+}
+.donut__centro {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-family: var(--fonte-titulo);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Botão com estados (girando / check desenhado) */
+.btn {
+  position: relative;
+  overflow: hidden;
+}
+.btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.btn-giro {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  animation: btn-giro 0.7s linear infinite;
+}
+.btn[data-estado="salvo"] {
+  background-color: var(--ok);
+  border-color: transparent;
+  color: #fff;
+}
+.btn[data-estado="erro"] {
+  background-color: var(--error-soft);
+  border-color: var(--error);
+  color: var(--error-strong);
+}
+@keyframes btn-giro {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Mensagem de erro de campo */
+.campo-erro {
+  font-size: var(--texto-mini);
+  font-weight: 600;
+  color: var(--error-strong);
+}
+.campo-tremer {
+  animation: campo-tremer 0.38s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+@keyframes campo-tremer {
+  20%,
+  60% {
+    transform: translateX(-3px);
+  }
+  40%,
+  80% {
+    transform: translateX(3px);
+  }
+}
+
+/* Assistente em etapas */
+.assist {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.assist__etapas {
+  display: flex;
+  gap: 6px;
+  counter-reset: etapa;
+}
+.assist__etapa {
+  flex: 1;
+  min-width: 0;
+}
+.assist__etapa button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border-radius: 10px;
+  text-align: left;
+  font-size: var(--texto-pequeno);
+  font-weight: 600;
+  color: var(--ink-3);
+  transition:
+    background-color 0.16s ease-out,
+    color 0.16s ease-out;
+}
+.assist__etapa button:not(:disabled):hover {
+  background: rgba(28, 25, 23, 0.045);
+  color: var(--ink);
+}
+.assist__etapa button:disabled {
+  cursor: default;
+}
+.assist__num {
+  display: inline-grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  font-family: var(--fonte-titulo);
+  font-size: var(--texto-mini);
+  font-weight: 700;
+  background: rgba(28, 25, 23, 0.07);
+  color: var(--ink-3);
+}
+.assist__num > span {
+  grid-area: 1 / 1;
+  display: inline-grid;
+  place-items: center;
+}
+.assist__titulo {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.assist__etapa.is-atual button {
+  color: var(--ink);
+}
+.assist__etapa.is-atual .assist__num {
+  background: var(--accent);
+  color: #fff;
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.assist__etapa.is-feita .assist__num {
+  background: var(--ok);
+  color: #fff;
+}
+.assist__compacto {
+  display: none;
+  font-size: var(--texto-pequeno);
+  color: var(--ink-3);
+}
+.assist__compacto strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.assist__corpo {
+  min-height: 120px;
+}
+.assist__rodape {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--sup-linha);
+}
+@media (max-width: 640px) {
+  .assist__titulo {
+    display: none;
+  }
+  .assist__etapas {
+    justify-content: center;
+  }
+  .assist__etapa {
+    flex: 0 0 auto;
+  }
+  .assist__compacto {
+    display: block;
+  }
+}
+
+/* Etapas compactas (linha de tabela) */
+.etc {
+  display: inline-flex;
+  align-items: center;
+}
+.etc__passo {
+  display: inline-flex;
+  align-items: center;
+}
+.etc__liga {
+  width: 10px;
+  height: 2px;
+  background: rgba(28, 25, 23, 0.12);
+}
+.etc__ponto {
+  width: 9px;
+  height: 9px;
+  border-radius: 999px;
+  background: rgba(28, 25, 23, 0.14);
+}
+.etc__passo--feito .etc__ponto {
+  background: var(--ok);
+}
+.etc__passo--feito + .etc__passo .etc__liga {
+  background: var(--ok);
+}
+.etc__passo--atual .etc__ponto {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.etc__passo--erro .etc__ponto {
+  background: var(--error);
+  box-shadow: 0 0 0 3px var(--error-soft);
+}
+
+/* Abas com cursor deslizante */
+.abas {
+  position: relative;
+  display: flex;
+  gap: 2px;
+  border-bottom: 1px solid var(--border);
+}
+.abas__item {
+  position: relative;
+  padding: 8px 12px 10px;
+  font-size: var(--texto-corpo);
+  font-weight: 600;
+  color: var(--ink-3);
+  transition: color 0.16s ease-out;
+}
+.abas__item:hover {
+  color: var(--ink);
+}
+.abas__item[aria-selected="true"] {
+  color: var(--ink);
+}
+.abas__cursor {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+
+/* Estado vazio */
+.vazio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 32px 20px;
+  text-align: center;
+}
+.vazio__icone {
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: var(--accent-soft);
+  color: var(--accent-ink);
+  margin-bottom: 4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-giro,
+  .campo-tremer {
+    animation: none;
+  }
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+  .assist__etapa button {
+    transition: none;
+  }
+}
+
+/* ===== Diálogos, painéis laterais e véu (primitivos do shadcn, onda 1) ===== */
+.veu[data-state="open"] {
+  animation: veu-entrar 0.22s ease-out both;
+}
+.veu[data-state="closed"] {
+  animation: veu-sair 0.16s ease-in both;
+}
+.dialogo[data-state="open"] {
+  animation: dialogo-entrar 0.5s var(--sup-mola) both;
+}
+.dialogo[data-state="closed"] {
+  animation: dialogo-sair 0.16s cubic-bezier(0.4, 0, 1, 1) both;
+}
+.painel {
+  transition: none;
+}
+.painel--right[data-state="open"] {
+  animation: painel-direita 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.painel--left[data-state="open"] {
+  animation: painel-esquerda 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.painel--top[data-state="open"] {
+  animation: painel-topo 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.painel--bottom[data-state="open"] {
+  animation: painel-base 0.46s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.painel--right[data-state="closed"] {
+  animation: painel-direita 0.2s cubic-bezier(0.4, 0, 1, 1) reverse both;
+}
+.painel--left[data-state="closed"] {
+  animation: painel-esquerda 0.2s cubic-bezier(0.4, 0, 1, 1) reverse both;
+}
+.painel--top[data-state="closed"] {
+  animation: painel-topo 0.2s cubic-bezier(0.4, 0, 1, 1) reverse both;
+}
+.painel--bottom[data-state="closed"] {
+  animation: painel-base 0.2s cubic-bezier(0.4, 0, 1, 1) reverse both;
+}
+@keyframes veu-entrar {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes veu-sair {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+@keyframes dialogo-entrar {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.965);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes dialogo-sair {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+}
+@keyframes painel-direita {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes painel-esquerda {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes painel-topo {
+  from {
+    transform: translateY(-100%);
+  }
+  to {
+    transform: none;
+  }
+}
+@keyframes painel-base {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Abas do shadcn com cursor deslizante (o cursor é um motion.span com layoutId) */
+.abas-ui__cursor {
+  position: absolute;
+  inset: 0;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow:
+    0 1px 2px rgba(28, 25, 23, 0.08),
+    0 4px 12px -6px rgba(28, 25, 23, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .veu,
+  .dialogo,
+  .painel--right,
+  .painel--left,
+  .painel--top,
+  .painel--bottom {
+    animation-duration: 0.01s !important;
+  }
+}
