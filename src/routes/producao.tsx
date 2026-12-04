@@ -6,16 +6,19 @@
 // As abas ficam em @/components/producao/ (estado e derivações em useProducao).
 
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { C, mono } from "@/components/producao/grade";
+import { useEffect, useRef } from "react";
+import { AnimatePresence, LayoutGroup, motion } from "motion/react";
+import { CalendarRange, Search, Upload } from "lucide-react";
+import { C } from "@/components/producao/grade";
+import { BotaoAcao, EXPO, MOLA, SAIDA, Selo } from "@/visual";
 import { ProducaoCapal } from "@/components/capal/ProducaoCapal";
 import {
   ABAS,
   SELO_PADRAO,
   STATUS_SELO,
   TITULOS,
-  cardStyle,
   inputStyle,
-  seloStyle,
+  rotuloCampo,
 } from "@/components/producao/comum";
 import { useProducao } from "@/components/producao/useProducao";
 import { AbaVisaoGeral } from "@/components/producao/AbaVisaoGeral";
@@ -37,6 +40,15 @@ export const Route = createFileRoute("/producao")({
 function Producao() {
   const navigate = useNavigate();
   const fin = useProducao(navigate, Route.useSearch());
+  // no celular a barra de abas rola de lado: traz a aba ativa para a vista (só visual)
+  const abasRef = useRef<HTMLElement>(null);
+  const abaAtiva = fin.estado === "ok" ? fin.aba : "";
+  useEffect(() => {
+    const barra = abasRef.current;
+    const botao = barra?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!barra || !botao || barra.scrollWidth <= barra.clientWidth) return;
+    barra.scrollLeft = botao.offsetLeft - (barra.clientWidth - botao.offsetWidth) / 2;
+  }, [abaAtiva]);
   if (fin.estado === "tela") return fin.tela;
   const {
     aba,
@@ -55,6 +67,8 @@ function Producao() {
     setQ,
   } = fin;
 
+  const tituloAba = (ABAS.find((t) => t[0] === aba) ?? ABAS[0]!)[1];
+
   return (
     <div
       className="tela-cheia"
@@ -67,130 +81,96 @@ function Producao() {
     >
       {/* cabeçalho */}
       <header
-        style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          gap: 20,
-          flexWrap: "wrap",
-          padding: "16px clamp(14px, 3vw, 28px)",
-          background: "#fff",
-          borderBottom: `1px solid ${C.borda}`,
-        }}
+        className="border-b border-[var(--sup-linha)] bg-[rgba(255,255,255,.72)] backdrop-blur-md"
+        style={{ padding: "16px clamp(14px, 3vw, 28px) 0" }}
       >
-        <div>
-          <div
-            style={{
-              fontSize: 9,
-              letterSpacing: "0.18em",
-              textTransform: "uppercase",
-              color: "#9A928A",
-            }}
-          >
-            Produção · {(ABAS.find((t) => t[0] === aba) ?? ABAS[0]!)[1]}
+        <div className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+          <div className="min-w-0">
+            <p className="texto-micro font-semibold uppercase tracking-[0.12em] text-ink-3">
+              Produção · {tituloAba}
+            </p>
+            <div className="mt-0.5 flex flex-wrap items-center gap-2.5">
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.h1
+                  key={aba}
+                  className="m-0 font-display text-[22px] font-bold leading-tight tracking-[-0.01em] text-ink"
+                  initial={{ opacity: 0, y: 4 }}
+                  animate={{ opacity: 1, y: 0, transition: EXPO }}
+                  exit={{ opacity: 0, transition: SAIDA }}
+                >
+                  {TITULOS[aba] ?? TITULOS["geral"]}
+                </motion.h1>
+              </AnimatePresence>
+              <Selo tom={selo.tom}>{selo.label}</Selo>
+            </div>
           </div>
-          <h1 style={{ margin: 0, fontSize: 21, fontWeight: 700, letterSpacing: "-0.01em" }}>
-            {TITULOS[aba] ?? TITULOS["geral"]}
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <BotaoAcao variante="secondary" onClick={() => irPara("cronograma")}>
+              <CalendarRange className="size-4" aria-hidden />
+              Cronograma
+            </BotaoAcao>
+            <BotaoAcao variante="primary" onClick={() => arquivoRef.current?.click()}>
+              <Upload className="size-4" aria-hidden />
+              Importar planilha
+            </BotaoAcao>
+            <input
+              ref={arquivoRef}
+              type="file"
+              accept=".xlsx,.csv"
+              style={{ display: "none" }}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) importarPlanilha(f);
+                e.target.value = "";
+              }}
+            />
+          </div>
         </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <span style={seloStyle(selo.bg, selo.cor)}>{selo.label}</span>
-          <button
-            onClick={() => irPara("cronograma")}
-            style={{
-              height: 38,
-              padding: "0 15px",
-              border: "1px solid #CFC8BE",
-              borderRadius: 10,
-              background: "#fff",
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.09em",
-              textTransform: "uppercase",
-              color: C.verde,
-              cursor: "pointer",
-            }}
-          >
-            Cronograma
-          </button>
-          <button
-            onClick={() => arquivoRef.current?.click()}
-            style={{
-              height: 38,
-              padding: "0 16px",
-              border: "none",
-              borderRadius: 10,
-              background: C.verde,
-              color: "#fff",
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: "0.09em",
-              textTransform: "uppercase",
-              cursor: "pointer",
-            }}
-          >
-            Importar planilha
-          </button>
-          <input
-            ref={arquivoRef}
-            type="file"
-            accept=".xlsx,.csv"
-            style={{ display: "none" }}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) importarPlanilha(f);
-              e.target.value = "";
-            }}
-          />
-        </div>
-      </header>
 
-      {/* abas */}
-      <div
-        style={{
-          display: "flex",
-          gap: 4,
-          padding: "0 clamp(10px, 3vw, 28px)",
-          background: "#fff",
-          borderBottom: `1px solid ${C.borda}`,
-          overflowX: "auto",
-        }}
-      >
-        {ABAS.map(([id, label]) => (
-          <button
-            key={id}
-            onClick={() => irPara(id)}
-            style={{
-              padding: "11px 12px",
-              border: "none",
-              background: "transparent",
-              cursor: "pointer",
-              fontSize: 12.5,
-              whiteSpace: "nowrap",
-              color: aba === id ? C.verde : C.cinza,
-              fontWeight: aba === id ? 700 : 500,
-              boxShadow: aba === id ? `inset 0 -2px 0 ${C.verde}` : "none",
-            }}
+        {/* abas */}
+        <LayoutGroup id="producao-abas">
+          <nav
+            ref={abasRef}
+            className="rolagem-x flex items-center gap-0.5"
+            style={{ margin: "12px -6px 0" }}
+            aria-label="Abas da Produção"
           >
-            {label}
-          </button>
-        ))}
-        {divergentes.length > 0 && (
-          <span
-            style={{
-              marginLeft: "auto",
-              alignSelf: "center",
-              padding: "0 4px",
-              fontSize: 11,
-              color: C.cinza,
-              whiteSpace: "nowrap",
-            }}
-          >
-            Divergem da planilha:{" "}
-            <b style={{ color: C.ambarClaro, fontFamily: mono }}>{divergentes.length}</b>
-          </span>
-        )}
-      </div>
+            {ABAS.map(([id, label]) => {
+              const ativa = aba === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => irPara(id)}
+                  aria-current={ativa ? "page" : undefined}
+                  className={`relative cursor-pointer whitespace-nowrap rounded-t-lg px-3 pb-3 pt-2 text-[13px] transition-colors ${
+                    ativa
+                      ? "font-semibold text-ink"
+                      : "font-medium text-ink-3 hover:bg-[rgba(28,25,23,.04)] hover:text-ink"
+                  }`}
+                >
+                  {label}
+                  {ativa && (
+                    <motion.span
+                      layoutId="producao-aba-cursor"
+                      className="absolute inset-x-2 -bottom-px h-[2.5px] rounded-full bg-accent"
+                      transition={MOLA}
+                      aria-hidden
+                    />
+                  )}
+                </button>
+              );
+            })}
+            {divergentes.length > 0 && (
+              <span className="ml-auto shrink-0 self-center pb-1.5 pl-3 pr-1.5">
+                <Selo tom="warn" title="Glebas com custo diferente do RESUMO da planilha de origem">
+                  Divergem da planilha: <b className="font-display">{divergentes.length}</b>
+                </Selo>
+              </span>
+            )}
+          </nav>
+        </LayoutGroup>
+      </header>
 
       <div
         style={{
@@ -202,30 +182,16 @@ function Producao() {
       >
         {/* seletor de safra */}
         <div
+          className="sup gap-3.5 px-[18px] py-3.5"
           style={{
-            ...cardStyle,
-            padding: "14px 18px",
-            display: "flex",
+            ["--i" as string]: 0,
+            flexDirection: "row",
             flexWrap: "wrap",
             alignItems: "flex-end",
-            gap: 14,
-            overflow: "visible",
           }}
         >
-          <label
-            style={{ display: "flex", flexDirection: "column", gap: 6, flex: 1, minWidth: 230 }}
-          >
-            <span
-              style={{
-                fontSize: 9,
-                letterSpacing: "0.16em",
-                textTransform: "uppercase",
-                color: C.cinza,
-                fontWeight: 700,
-              }}
-            >
-              Safra
-            </span>
+          <label className="flex min-w-[230px] flex-1 flex-col gap-1.5">
+            <span className={rotuloCampo}>Safra</span>
             <select
               value={safraId}
               onChange={(e) => {
@@ -242,20 +208,8 @@ function Producao() {
             </select>
           </label>
           {(aba === "planejamento" || aba === "orcamento") && (
-            <label
-              style={{ display: "flex", flexDirection: "column", gap: 6, flex: 1, minWidth: 200 }}
-            >
-              <span
-                style={{
-                  fontSize: 9,
-                  letterSpacing: "0.16em",
-                  textTransform: "uppercase",
-                  color: C.cinza,
-                  fontWeight: 700,
-                }}
-              >
-                Imóvel
-              </span>
+            <label className="flex min-w-[200px] flex-1 flex-col gap-1.5">
+              <span className={rotuloCampo}>Imóvel</span>
               <select
                 value={filtroImovel}
                 onChange={(e) => setFiltroImovel(e.target.value)}
@@ -271,30 +225,24 @@ function Producao() {
             </label>
           )}
           {(aba === "planejamento" || aba === "coleta") && (
-            <label
-              style={{ display: "flex", flexDirection: "column", gap: 6, flex: 2, minWidth: 240 }}
-            >
-              <span
-                style={{
-                  fontSize: 9,
-                  letterSpacing: "0.16em",
-                  textTransform: "uppercase",
-                  color: C.cinza,
-                  fontWeight: 700,
-                }}
-              >
-                Buscar
+            <label className="flex min-w-[240px] flex-[2] flex-col gap-1.5">
+              <span className={rotuloCampo}>Buscar</span>
+              <span className="relative block">
+                <Search
+                  className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-ink-4"
+                  aria-hidden
+                />
+                <input
+                  value={q}
+                  onChange={(e) => setQ(e.target.value)}
+                  placeholder={
+                    aba === "coleta"
+                      ? "Placa, motorista, gleba, destino ou romaneio"
+                      : "Gleba, talhão, cultura ou cultivar"
+                  }
+                  style={{ ...inputStyle, width: "100%", paddingLeft: 34 }}
+                />
               </span>
-              <input
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-                placeholder={
-                  aba === "coleta"
-                    ? "Placa, motorista, gleba, destino ou romaneio"
-                    : "Gleba, talhão, cultura ou cultivar"
-                }
-                style={inputStyle}
-              />
             </label>
           )}
         </div>

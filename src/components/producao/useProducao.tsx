@@ -137,7 +137,8 @@ export function useProducao(
     return t || null;
   }
 
-  /** Grava uma célula e recarrega; erro vira aviso e a tela volta ao valor do banco. */
+  /** Grava uma célula e recarrega; erro vira aviso e a tela volta ao valor do banco.
+   *  Devolve se gravou (só para a grade marcar a célula; a chamada não muda). */
   async function gravarCelula(rota: string, chave: string, texto: string) {
     try {
       await apiFetch(rota, {
@@ -145,9 +146,11 @@ export function useProducao(
         body: JSON.stringify({ [chave]: valorDe(chave, texto) }),
       });
       await recarregar();
+      return true;
     } catch (e) {
       toast.error(`Não foi possível gravar: ${(e as Error).message}`);
       await recarregar();
+      return false;
     }
   }
 
@@ -220,6 +223,7 @@ export function useProducao(
     }
   }
 
+  /** Devolve se integrou (só para o botão mostrar salvo ou erro; a chamada não muda). */
   async function integrarComFinanceiro() {
     setSalvando(true);
     try {
@@ -233,8 +237,10 @@ export function useProducao(
       toast.success(
         `R$ ${fmt(r.total)} projetados no grupo ${r.grupo} do contas a pagar de ${r.ano}`,
       );
+      return true;
     } catch (e) {
       toast.error(`Não foi possível integrar: ${(e as Error).message}`);
+      return false;
     } finally {
       setSalvando(false);
     }
