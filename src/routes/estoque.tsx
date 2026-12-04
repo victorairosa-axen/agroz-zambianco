@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import useSWR from "swr";
+import { abaDaBusca, abaValida } from "@/components/layout/abaNaUrl";
 import { useReducedMotion } from "motion/react";
 import { apiFetch } from "@/lib/api";
 import { useAppStore, isAllFazendas } from "@/lib/store";
@@ -91,8 +92,11 @@ const fmtPct = (v: number) => `${Math.round(v).toLocaleString("pt-BR")}%`;
 const TH = "py-2.5 px-4 font-semibold";
 
 export const Route = createFileRoute("/estoque")({
+  validateSearch: abaDaBusca,
   component: EstoquePage,
 });
+
+const ABAS = ["estoque", "apropriados", "cadastro"] as const;
 
 function EstoquePage() {
   const { activeFazendaId } = useAppStore();
@@ -167,7 +171,9 @@ function EstoquePage() {
   talhoesList?.forEach((t) => talhaoNameMap.set(t.id, t.nome));
 
   const [modalApropriacao, setModalApropriacao] = useState(false);
-  const [aba, setAba] = useState("estoque");
+  const navigate = useNavigate({ from: Route.fullPath });
+  const aba = abaValida(Route.useSearch().aba, ABAS, "estoque");
+  const setAba = (v: string) => void navigate({ search: { aba: v }, replace: true });
   const [visao, setVisao] = useState<Visao>("todos");
   const listaRef = useRef<HTMLDivElement | null>(null);
 

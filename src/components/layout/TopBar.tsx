@@ -26,10 +26,10 @@ const TITULOS: Record<string, string> = {
   dashboard: "Dashboard",
   financeiro: "Financeiro",
   producao: "Produção",
-  patrimonio: "Patrimônio",
+  patrimonio: "Patrimônio e frota",
   estoque: "Estoque",
   nfe: "NF-e Recebidas",
-  funcionarios: "Funcionários",
+  funcionarios: "Funcionários e folha",
   usuarios: "Usuários",
   ajustes: "Ajustes",
 };

@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { abaDaBusca, abaValida } from "@/components/layout/abaNaUrl";
 import { FarmMapLazy } from "@/components/maps/FarmMapLazy";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -44,14 +45,27 @@ import { formatHectares } from "@/lib/utils";
 import { Esqueleto, ITEM_LISTA, KpiCartao, ListaAnimada } from "@/visual";
 
 export const Route = createFileRoute("/patrimonio")({
+  validateSearch: abaDaBusca,
   component: PatrimonioPage,
 });
+
+const ABAS = [
+  "propriedades",
+  "maquinas",
+  "manutencao",
+  "abastecimentos",
+  "horimetro",
+  "compras",
+  "custos",
+] as const;
 
 /** Listas longas: só os primeiros itens animam a entrada; o resto aparece direto. */
 const ANIMA_ATE = 30;
 
 function PatrimonioPage() {
   const { activeFazendaId, setActiveFazendaId } = useAppStore();
+  const navigate = useNavigate({ from: Route.fullPath });
+  const aba = abaValida(Route.useSearch().aba, ABAS, "propriedades");
 
   // CRUD States
   const [isFazendaSheetOpen, setIsFazendaSheetOpen] = useState(false);
@@ -152,12 +166,16 @@ function PatrimonioPage() {
         </div>
       </div>
 
-      <Tabs defaultValue="propriedades" className="flex-1 flex flex-col min-h-0">
+      <Tabs
+        value={aba}
+        onValueChange={(v) => void navigate({ search: { aba: v }, replace: true })}
+        className="flex-1 flex flex-col min-h-0"
+      >
         <TabsList className="h-auto mb-4 shrink-0 flex justify-start w-full max-w-full overflow-x-auto sm:w-fit">
           {[
-            { v: "propriedades", rot: "Fazendas e Talhões", Icon: Layers },
-            { v: "maquinas", rot: "Máquinas e Equipamentos", Icon: Users },
-            { v: "manutencao", rot: "Histórico/Manutenção", Icon: Wrench },
+            { v: "propriedades", rot: "Fazendas e talhões", Icon: Layers },
+            { v: "maquinas", rot: "Máquinas", Icon: Users },
+            { v: "manutencao", rot: "Manutenção", Icon: Wrench },
             { v: "abastecimentos", rot: "Abastecimentos", Icon: Fuel },
             { v: "horimetro", rot: "Horímetro", Icon: Gauge },
             { v: "compras", rot: "Compras", Icon: ShoppingCart },
