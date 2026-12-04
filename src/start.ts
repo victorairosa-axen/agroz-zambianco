@@ -28,22 +28,18 @@ const csrfMiddleware = createCsrfMiddleware({
 // e toda gravação fora de /api exigem login (token de sessão do Supabase). Exceções:
 // as rotas de ingestão dos coletores, que conferem o próprio token, e a leitura de
 // páginas e arquivos. Ver src/lib/auth/regras.ts.
-// Depois do login, o papel (decisão D8): operador só lê, gestor grava, só admin apaga.
+// Depois do login, basta o perfil ativo: não há papel nos dados (a gestão de
+// usuários confere admin na própria rota /api/usuarios).
 const apiAuthMiddleware = createMiddleware().server(async ({ pathname, request, next }) => {
-  const { rotaExigeLogin, exigirUsuario, papelPermite, motivoDaRecusa } =
-    await import("./lib/auth.server");
+  const { rotaExigeLogin, exigirUsuario } = await import("./lib/auth.server");
   // decide pelo caminho recebido e pelo da URL crua: basta um exigir login
   const bruto = new URL(request.url).pathname;
   const livre = !rotaExigeLogin(pathname, request.method) && !rotaExigeLogin(bruto, request.method);
   if (livre) return next();
   const { ApiError, json } = await import("./lib/db.server");
   try {
-    const usuario = await exigirUsuario(request);
-    // pelo caminho cru e pelo recebido: basta um não permitir
-    const permitido =
-      papelPermite(usuario.papel, request.method, pathname) &&
-      papelPermite(usuario.papel, request.method, bruto);
-    if (!permitido) return json({ detail: motivoDaRecusa(usuario.papel, request.method) }, 403);
+    // sem sessão: 401; perfil inexistente ou inativo: 403
+    await exigirUsuario(request);
   } catch (e) {
     if (e instanceof ApiError) return json({ detail: e.detail }, e.status);
     throw e;

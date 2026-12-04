@@ -103,23 +103,15 @@ export function getSupabaseAdmin(): SupabaseClient {
   return _admin;
 }
 
-/** Cliente da limpeza que uma gravação já autorizada faz por dentro (R12).
+/** Apaga pelas colunas dadas e confere que nada ficou (R12).
  *
- * Ex.: apagar a previsão antiga ao integrar de novo, o lançamento que deixou de
- * existir, a movimentação de estoque estornada. Pelo D8 o banco só deixa o
- * admin apagar, e com RLS um `delete` sem permissão apaga zero linhas **sem
- * erro**: o gestor duplicaria dado em silêncio. O middleware já conferiu o
- * login e o papel para a gravação, então a limpeza usa a service role.
- * Sem a service role no servidor, fica o cliente da rota, e `apagarConferido`
- * recusa em vez de seguir. */
-export function clienteDeLimpeza(sb: SupabaseClient): SupabaseClient {
-  const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
-    ?.env;
-  return env?.["SUPABASE_SERVICE_ROLE_KEY"] || env?.["SERVICE_ROLE_KEY"] ? getSupabaseAdmin() : sb;
-}
-
-/** Apaga pelas colunas dadas e confere que nada ficou. Com RLS, apagar sem
- *  permissão não dá erro: sem esta conferência, o app seguiria em frente. */
+ * Usado na limpeza que uma gravação faz por dentro: a previsão antiga ao
+ * integrar de novo, o lançamento que deixou de existir, a movimentação de
+ * estoque estornada. A limpeza usa o mesmo cliente da gravação. Com RLS, um
+ * `delete` sem permissão apaga zero linhas **sem erro** (ex.: uma política que
+ * deixa ler e gravar mas não apagar); sem esta conferência o app seguiria e
+ * duplicaria dado. Perfil inativo não lê nem grava nada, então não chega a
+ * duplicar (e na API já recebe 403 antes). */
 export async function apagarConferido(
   sb: SupabaseClient,
   tabela: string,
@@ -134,7 +126,7 @@ export async function apagarConferido(
   if (ok(await resto).length) {
     throw new ApiError(
       500,
-      `Não foi possível apagar ${oQue}: o banco não deixou (falta a service role no servidor). Nada foi gravado.`,
+      `Não foi possível apagar ${oQue}: o banco não deixou (o seu acesso está ativo?). Nada foi gravado.`,
     );
   }
 }

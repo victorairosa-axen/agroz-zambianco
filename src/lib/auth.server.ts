@@ -8,7 +8,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { ApiError, chaveAnon, jwtDaRequisicao, supabaseUrl } from "@/lib/db.server";
 
-export { motivoDaRecusa, papelPermite, rotaExigeLogin, segredosBatem } from "@/lib/auth/regras";
+export { rotaExigeLogin, segredosBatem } from "@/lib/auth/regras";
 
 export type Papel = "admin" | "gestor" | "operador";
 
