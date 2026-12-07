@@ -3,13 +3,13 @@ import { renderToString } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { SWRConfig } from "swr";
 import { DashboardPage } from "../../routes/dashboard";
+import { chaveResumoDashboard, filtroPeriodoInicial } from "@/components/dashboard/filtroPeriodo";
 import { TitulosReais } from "@/components/financeiro/TitulosReais";
 
 describe("telas de dados reais com respostas simuladas", () => {
   it("renderiza indicadores do Dashboard e custos por safra/gleba com fixture fictícia", () => {
-    const hoje = new Date().toISOString().slice(0, 10);
-    const inicio = `${hoje.slice(0, 7)}-01`;
-    const chave = `/dashboard/resumo-real?inicio=${inicio}&fim=${hoje}`;
+    const { aplicado } = filtroPeriodoInicial();
+    const chave = chaveResumoDashboard(aplicado);
     const html = renderToString(
       createElement(
         SWRConfig,
@@ -18,7 +18,7 @@ describe("telas de dados reais com respostas simuladas", () => {
             provider: () => new Map(),
             fallback: {
               [chave]: {
-                periodo: { inicio, fim: hoje },
+                periodo: aplicado,
                 movimentacao: {
                   recebido: 1234,
                   pago: 567,
@@ -48,7 +48,7 @@ describe("telas de dados reais com respostas simuladas", () => {
                     custo: 700,
                   },
                 ],
-                vencimentos_aplicacoes: [{ data: hoje, valor: 700 }],
+                vencimentos_aplicacoes: [{ data: aplicado.fim, valor: 700 }],
               },
             },
           },
@@ -56,6 +56,9 @@ describe("telas de dados reais com respostas simuladas", () => {
         createElement(DashboardPage),
       ),
     );
+    expect(html).toContain(`value="${aplicado.inicio}"`);
+    expect(html).toContain(`value="${aplicado.fim}"`);
+    expect(html).toContain("Aplicar");
     expect(html).toContain("Pago no período");
     expect(html).toContain("Recebido no período");
     expect(html).toContain("SAFRA FICTÍCIA");
