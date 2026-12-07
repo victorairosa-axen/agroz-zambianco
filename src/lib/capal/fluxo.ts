@@ -15,13 +15,34 @@ export const CAPAL_NOS_TOTAIS_DO_FLUXO = true;
 
 export const PREFIXO_CONTA_CAPAL = "capal-";
 
+/** É a conta movimento de uma matrícula CAPAL (`capal-<matrícula>`)? */
+export function ehContaCapal(contaId: string | null | undefined): boolean {
+  return String(contaId ?? "").startsWith(PREFIXO_CONTA_CAPAL);
+}
+
 /** A conta entra no fluxo geral? Lançamento sem conta continua entrando. */
 export function contaEntraNoFluxo(
   contaId: string | null | undefined,
   incluirCapal: boolean = CAPAL_NOS_TOTAIS_DO_FLUXO,
 ): boolean {
-  return incluirCapal || !String(contaId ?? "").startsWith(PREFIXO_CONTA_CAPAL);
+  return incluirCapal || !ehContaCapal(contaId);
 }
+
+/**
+ * Contas que podem receber extrato importado à mão (R38): nunca as `capal-*`,
+ * cujo extrato só entra pelo coletor (importar à mão duplicaria o que ele grava).
+ * Ordem por nome, para a conta pré-selecionada não depender da ordem do banco.
+ */
+export function contasDestinoImportacao<T extends { id: string; nome: string }>(
+  contas: readonly T[],
+): T[] {
+  return contas
+    .filter((c) => !ehContaCapal(c.id))
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+export const MSG_EXTRATO_CAPAL_SO_PELO_COLETOR =
+  "O extrato da conta CAPAL entra só pela coleta automática. Escolha uma conta de banco.";
 
 /**
  * Filtro do PostgREST (`.or(...)`) com as linhas do extrato que entram no fluxo

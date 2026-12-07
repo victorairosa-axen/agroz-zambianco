@@ -10,6 +10,7 @@ import { paraData, paraNumero } from "@/components/producao/formato";
 import { aplicarRegras, type LinhaExtrato } from "@/lib/fluxo.server";
 import { derivarDoses, proximaOrdem } from "@/lib/producao.server";
 import { classificarTitulo } from "@/lib/importacao/titulos";
+import { ehContaCapal, MSG_EXTRATO_CAPAL_SO_PELO_COLETOR } from "@/lib/capal/fluxo";
 import {
   MESES_CHAVE,
   tipoPorId,
@@ -77,6 +78,9 @@ async function converter(
   matricula: string | null,
 ): Promise<Item[]> {
   const itens: Item[] = [];
+  // R38: o extrato das contas capal-* só entra pelo coletor (validar e confirmar passam aqui)
+  if (tipo.id === "extrato" && ehContaCapal(ctx.conta_id))
+    throw new ApiError(422, MSG_EXTRATO_CAPAL_SO_PELO_COLETOR);
   const autorizadas = tipo.usaMatricula ? await matriculasAutorizadas(sb) : [];
   if (tipo.usaMatricula && !matricula) throw new ApiError(422, "Selecione a matrícula da importação");
   if (tipo.usaMatricula && !autorizadas.includes(matricula!))
