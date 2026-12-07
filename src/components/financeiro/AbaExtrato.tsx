@@ -30,7 +30,8 @@ export function AbaExtrato({ fin }: { fin: Financeiro }) {
   const { estados, salvar } = useEstadoLinhas();
   const [abertas, setAbertas] = useState<Record<string, boolean>>({});
   const [marcadas, setMarcadas] = useState<Record<string, boolean>>({});
-  const [catLote, setCatLote] = useState("");
+  // null = ainda não escolheu: o lote só aplica depois de uma escolha explícita.
+  const [catLote, setCatLote] = useState<string | null>(null);
   const [lote, setLote] = useState<{ feitas: number; total: number } | null>(null);
 
   const visiveis = filtrados.slice(0, limit);
@@ -46,7 +47,12 @@ export function AbaExtrato({ fin }: { fin: Financeiro }) {
   /** Classificação em lote só na tela: cada linha grava pela mesma chamada, uma de cada vez. */
   async function aplicarLote() {
     const ids = idsMarcados;
-    if (!ids.length || lote) return;
+    if (!ids.length || lote || catLote === null) return;
+    if (
+      catLote === "" &&
+      !confirm(`Remover a categoria de ${ids.length} ${ids.length === 1 ? "linha" : "linhas"}?`)
+    )
+      return;
     let ok = 0;
     const falharam: string[] = [];
     setLote({ feitas: 0, total: ids.length });
@@ -146,11 +152,14 @@ export function AbaExtrato({ fin }: { fin: Financeiro }) {
               <label className="flex items-center gap-2">
                 <span className={ROTULO}>Classificar como</span>
                 <select
-                  value={catLote}
+                  value={catLote ?? "__escolha__"}
                   onChange={(e) => setCatLote(e.target.value)}
                   disabled={!!lote}
                   className={`${CAMPO} h-8 w-auto max-w-[220px] cursor-pointer bg-surface`}
                 >
+                  <option value="__escolha__" disabled>
+                    Escolha…
+                  </option>
                   <option value="">— sem categoria —</option>
                   {D.categorias.map((c) => (
                     <option key={c} value={c}>
@@ -163,6 +172,7 @@ export function AbaExtrato({ fin }: { fin: Financeiro }) {
                 variante="primary"
                 tamanho="sm"
                 carregando={!!lote}
+                disabled={catLote === null}
                 onClick={() => void aplicarLote()}
               >
                 Aplicar às {idsMarcados.length}

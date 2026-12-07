@@ -51,7 +51,18 @@ export function ModalApropriacao({ isOpen, onClose, onSuccess }: ModalApropriaca
   const [obs, setObs] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  // Depois de salvar, o botão fica travado até o diálogo fechar (sem apropriar de novo).
+  const [concluido, setConcluido] = useState(false);
+  // R32: um envio por vez, e uma chave por apropriação. A rota recusa a mesma chave
+  // duas vezes (clique duplo, Enter repetido); a chave só muda depois de gravar.
+  const enviando = useRef(false);
+  const chaveEnvio = useRef(crypto.randomUUID());
+  const abertoAnterior = useRef(false);
   const fechar = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (isOpen && !abertoAnterior.current) chaveEnvio.current = crypto.randomUUID();
+    abertoAnterior.current = isOpen;
+  }, [isOpen]);
   useEffect(
     () => () => {
       if (fechar.current) clearTimeout(fechar.current);
@@ -67,7 +78,8 @@ export function ModalApropriacao({ isOpen, onClose, onSuccess }: ModalApropriaca
 
   /** Mesma chamada de antes; o botão mostra salvando → salvo ou o erro. */
   const handleSubmit = async () => {
-    if (!activeFazendaId) return;
+    if (!activeFazendaId || enviando.current || concluido) return;
+    enviando.current = true;
 
     setSubmitting(true);
     setErrorMsg(null);
@@ -82,11 +94,15 @@ export function ModalApropriacao({ isOpen, onClose, onSuccess }: ModalApropriaca
           quantidade: Number(quantidade),
           data_movimentacao: dataMov,
           obs: obs || null,
+          chave_envio: chaveEnvio.current,
         }),
       });
       onSuccess();
+      setConcluido(true);
       fechar.current = setTimeout(() => {
         onClose();
+        setConcluido(false);
+        chaveEnvio.current = crypto.randomUUID();
         setInsumoId("");
         setTalhaoId("");
         setQuantidade("");
@@ -98,6 +114,7 @@ export function ModalApropriacao({ isOpen, onClose, onSuccess }: ModalApropriaca
       setErrorMsg(message);
       throw err;
     } finally {
+      enviando.current = false;
       setSubmitting(false);
     }
   };
@@ -195,7 +212,7 @@ export function ModalApropriacao({ isOpen, onClose, onSuccess }: ModalApropriaca
             <BotaoSalvar
               type="submit"
               aoSalvar={handleSubmit}
-              disabled={!activeFazendaId || !insumoId || !quantidade}
+              disabled={concluido || !activeFazendaId || !insumoId || !quantidade}
               className="h-10 px-4"
             >
               Confirmar apropriação
