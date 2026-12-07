@@ -1,10 +1,17 @@
-import { useState } from "react";
+import { useReducer } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import useSWR from "swr";
-import { CalendarClock, CircleDollarSign, Download, Wallet } from "lucide-react";
+import { CalendarClock, CalendarDays, CircleDollarSign, Download, Wallet } from "lucide-react";
 import { apiFetch } from "@/lib/api";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { KpiCartao } from "@/visual";
+import {
+  chaveResumoDashboard,
+  filtroPeriodoInicial,
+  periodoValido,
+  reduzirFiltroPeriodoDashboard,
+} from "@/components/dashboard/filtroPeriodo";
 
 export const Route = createFileRoute("/dashboard")({ component: DashboardPage });
 
@@ -45,42 +52,66 @@ const dataBr = (s: string) =>
   );
 
 export function DashboardPage() {
-  const hoje = new Date().toISOString().slice(0, 10);
-  const [inicio, setInicio] = useState(`${hoje.slice(0, 7)}-01`);
-  const [fim, setFim] = useState(hoje);
+  const [filtro, despacharFiltro] = useReducer(
+    reduzirFiltroPeriodoDashboard,
+    undefined,
+    filtroPeriodoInicial,
+  );
+  const { aplicado, rascunho } = filtro;
   const { data, error, isLoading, mutate } = useSWR<Resumo>(
-    `/dashboard/resumo-real?inicio=${inicio}&fim=${fim}`,
+    chaveResumoDashboard(aplicado),
     apiFetch,
   );
   const k = data?.titulos_vencer_30_dias;
+  const intervaloPendente = aplicado.inicio !== rascunho.inicio || aplicado.fim !== rascunho.fim;
 
   return (
     <div className="space-y-5 pb-12" aria-busy={isLoading}>
-      <Card className="flex flex-wrap items-end gap-3 p-4">
+      <Card className="flex flex-wrap items-end gap-3 border border-border/70 bg-gradient-to-br from-surface to-surface-sunk p-4 shadow-sm">
         <div className="mr-auto">
-          <p className="texto-micro font-bold uppercase tracking-wider text-ink-3">Dados reais</p>
+          <div className="mb-1 flex items-center gap-2">
+            <CalendarDays aria-hidden="true" className="size-4 text-primary" />
+            <p className="texto-micro font-bold uppercase tracking-wider text-ink-3">Dados reais</p>
+          </div>
           <h1 className="font-display text-xl font-bold text-ink">Resumo financeiro e produção</h1>
+          <p className="mt-1 texto-mini text-ink-3">
+            Escolha as datas e clique em Aplicar para atualizar os indicadores.
+          </p>
         </div>
-        <label className="flex flex-col gap-1 texto-mini text-ink-3">
-          De
-          <input
-            aria-label="Data inicial"
-            type="date"
-            value={inicio}
-            onChange={(e) => setInicio(e.target.value)}
-            className="rounded-md border border-border bg-surface px-2 py-1.5 text-ink"
-          />
-        </label>
-        <label className="flex flex-col gap-1 texto-mini text-ink-3">
-          Até
-          <input
-            aria-label="Data final"
-            type="date"
-            value={fim}
-            onChange={(e) => setFim(e.target.value)}
-            className="rounded-md border border-border bg-surface px-2 py-1.5 text-ink"
-          />
-        </label>
+        <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-surface p-3 shadow-sm">
+          <label className="flex min-w-[10.5rem] flex-col gap-1.5 texto-mini font-medium text-ink-2">
+            Data inicial
+            <input
+              aria-label="Data inicial"
+              type="date"
+              value={rascunho.inicio}
+              onChange={(e) =>
+                despacharFiltro({ tipo: "editar", campo: "inicio", valor: e.target.value })
+              }
+              className="h-10 rounded-lg border border-border-strong bg-surface px-3 text-sm text-ink shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+            />
+          </label>
+          <label className="flex min-w-[10.5rem] flex-col gap-1.5 texto-mini font-medium text-ink-2">
+            Data final
+            <input
+              aria-label="Data final"
+              type="date"
+              value={rascunho.fim}
+              onChange={(e) =>
+                despacharFiltro({ tipo: "editar", campo: "fim", valor: e.target.value })
+              }
+              className="h-10 rounded-lg border border-border-strong bg-surface px-3 text-sm text-ink shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+            />
+          </label>
+          <Button
+            type="button"
+            onClick={() => despacharFiltro({ tipo: "aplicar" })}
+            disabled={!periodoValido(rascunho) || !intervaloPendente}
+            className="h-10 px-4"
+          >
+            Aplicar
+          </Button>
+        </div>
       </Card>
       {error ? (
         <div role="alert" className="sup p-4 text-sm text-error">
