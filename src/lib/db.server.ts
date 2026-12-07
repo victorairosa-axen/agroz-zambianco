@@ -1,8 +1,9 @@
 /** Cliente Supabase e helpers das rotas de API (somente servidor).
  *
  * Substitui o backend FastAPI: as rotas de servidor do TanStack Start
- * consultam o Supabase diretamente. Usa SUPABASE_SERVICE_ROLE_KEY quando
- * configurada; caso contrário cai na chave anon (RLS liberado para a API). */
+ * consultam o Supabase diretamente. As telas falam com o banco com o token do
+ * usuário (RLS vale para o app, R26); a service role fica só em
+ * `getSupabaseAdmin()`: gestão de usuários, arquivos (storage) e coletores. */
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { getRequest } from "@tanstack/react-start/server";
@@ -31,22 +32,16 @@ export function jwtDaRequisicao(request: Request): string | null {
 
 /** Cliente das rotas de API.
  *
- * - Com SUPABASE_SERVICE_ROLE_KEY: cliente de serviço (o login já foi conferido
- *   pelo middleware de `src/start.ts`).
- * - Sem ela: cliente com a chave pública **e o token do usuário logado**, para
- *   o banco enxergar o papel `authenticated`. Assim as políticas de RLS podem
- *   deixar de liberar a chave pública sozinha sem quebrar o app.
+ * - Sempre com a chave pública **e o token do usuário logado**: o banco enxerga
+ *   o papel `authenticated` e o RLS (perfil ativo) vale também para o app.
+ *   A service role NÃO entra aqui, nem quando SUPABASE_SERVICE_ROLE_KEY existe
+ *   no ambiente (a integração do Lovable pode injetá-la): ela fica só em
+ *   `getSupabaseAdmin()` (gestão de usuários e coletores).
  * - Fora de uma requisição com login (rotas com token próprio): chave pública. */
 export function getSupabase(): SupabaseClient {
   const env = (globalThis as { process?: { env?: Record<string, string | undefined> } }).process
     ?.env;
   const url = env?.["SUPABASE_URL"] || SUPABASE_URL_PADRAO;
-  if (env?.["SUPABASE_SERVICE_ROLE_KEY"]) {
-    _client ??= createClient(url, env["SUPABASE_SERVICE_ROLE_KEY"], {
-      auth: { persistSession: false },
-    });
-    return _client;
-  }
   let request: Request | undefined;
   try {
     request = getRequest();
@@ -81,7 +76,8 @@ export function getSupabaseServidor(): SupabaseClient {
 
 let _admin: SupabaseClient | null = null;
 
-/** Cliente com a service role — necessário para gestão de usuários (auth.admin).
+/** Cliente com a service role — gestão de usuários (auth.admin) e arquivos
+ *  (storage: os buckets são privados e sem política para usuários).
  *  Lança 503 com instrução clara quando a chave não está configurada. */
 export function getSupabaseAdmin(): SupabaseClient {
   if (!_admin) {
@@ -94,7 +90,7 @@ export function getSupabaseAdmin(): SupabaseClient {
     if (!key) {
       throw new ApiError(
         503,
-        "Gestão de usuários requer a service role do Supabase no servidor: configure o secret SERVICE_ROLE_KEY",
+        "Gestão de usuários e anexos requerem a service role do Supabase no servidor: configure o secret SERVICE_ROLE_KEY",
       );
     }
     const url = env?.["SUPABASE_URL"] || SUPABASE_URL_PADRAO;
