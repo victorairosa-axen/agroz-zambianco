@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getSupabase, json, handle, ok, body, ApiError } from "@/lib/db.server";
+import { getSupabase, getSupabaseAdmin, json, handle, ok, body, ApiError } from "@/lib/db.server";
 import {
   TABELAS,
   isRecurso,
@@ -28,7 +28,10 @@ export const Route = createFileRoute("/api/frota/$recurso/$id")({
           await completarFazenda(sb, dados);
           if (recurso === "compras-insumos") await estornarEstoque(sb, atual);
           ok(await sb.from(tabela).update(dados).eq("id", params.id));
-          const reg = ok(await sb.from(tabela).select("*").eq("id", params.id).single()) as Record<string, unknown>;
+          const reg = ok(await sb.from(tabela).select("*").eq("id", params.id).single()) as Record<
+            string,
+            unknown
+          >;
           await sincronizarFinanceiro(sb, recurso, reg);
           if (recurso === "compras-insumos" && (atual["estoque_insumo_id"] || raw["gerar_estoque"]))
             await lancarEstoque(sb, reg);
@@ -44,8 +47,13 @@ export const Route = createFileRoute("/api/frota/$recurso/$id")({
           if (!atual) throw new ApiError(404, "Registro não encontrado");
           if (params.recurso === "compras-insumos") await estornarEstoque(sb, atual);
           if (params.recurso === "manutencoes") {
-            const anexos = ok(await sb.from("manutencao_anexos").select("caminho").eq("manutencao_id", params.id));
-            if (anexos.length) await sb.storage.from("manutencao-anexos").remove(anexos.map((a) => a.caminho as string));
+            const anexos = ok(
+              await sb.from("manutencao_anexos").select("caminho").eq("manutencao_id", params.id),
+            );
+            if (anexos.length)
+              await getSupabaseAdmin()
+                .storage.from("manutencao-anexos")
+                .remove(anexos.map((a) => a.caminho as string));
           }
           ok(await sb.from(tabela).delete().eq("id", params.id));
           await removerFinanceiro(sb, atual);

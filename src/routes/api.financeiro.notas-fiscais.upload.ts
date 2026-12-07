@@ -1,5 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getSupabase, json, handle, ok, ApiError, anthropicApiKey } from "@/lib/db.server";
+import {
+  getSupabase,
+  getSupabaseAdmin,
+  json,
+  handle,
+  ok,
+  ApiError,
+  anthropicApiKey,
+} from "@/lib/db.server";
 
 /** Extrai dados da nota fiscal em PDF via API da Anthropic (Claude). */
 async function extrairNotaFiscal(pdfBase64: string): Promise<Record<string, unknown> | null> {
@@ -102,8 +110,8 @@ export const Route = createFileRoute("/api/financeiro/notas-fiscais/upload")({
           const nomeLimpo = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
           const filePath = `notas/${crypto.randomUUID()}_${nomeLimpo}`;
 
-          const upload = await sb.storage
-            .from("notas-fiscais")
+          const upload = await getSupabaseAdmin()
+            .storage.from("notas-fiscais")
             .upload(filePath, conteudo, { contentType: "application/pdf" });
           if (upload.error) {
             throw new ApiError(500, `Erro ao salvar arquivo no storage: ${upload.error.message}`);
