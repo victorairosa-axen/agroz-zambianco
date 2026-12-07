@@ -34,6 +34,8 @@ function FinanceiroFluxo() {
   const fin = useFinanceiro(navigate, Route.useSearch());
   if (fin.estado === "tela") return fin.tela;
   const { aba, filtros, irPara, semCategoria, setNovoAberto } = fin;
+  // a conta só filtra a lista do Extrato (R39); nas outras abas não teria efeito
+  const filtrosVisiveis = filtros.filter((f) => f.k !== "conta" || aba === "extrato");
 
   return (
     <div className="tela-cheia min-h-full bg-ground pb-12 text-ink">
@@ -104,7 +106,7 @@ function FinanceiroFluxo() {
         {aba !== "capal" && (
           <div className="sup px-4 py-3.5">
             <div className="flex flex-wrap items-end gap-3.5">
-              {filtros.map((f) => (
+              {filtrosVisiveis.map((f) => (
                 <label key={f.k} className="flex min-w-[170px] flex-1 flex-col gap-1.5">
                   <span className={ROTULO}>{f.label}</span>
                   <select

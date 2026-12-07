@@ -10,6 +10,7 @@ export interface ExtratoRow {
   categoria: string | null;
   observacao: string | null;
   origem: string;
+  conta_id?: string | null;
 }
 export interface PrevisaoRow {
   grupo: string;

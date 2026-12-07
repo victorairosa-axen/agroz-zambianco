@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { MOLA, MOLA_SUAVE, SAIDA, Selo, type Tom } from "@/visual";
 import { lerArquivo, type ArquivoLido } from "@/lib/importacao/leitura";
+import { contasDestinoImportacao } from "@/lib/capal/fluxo";
 import {
   mapearColunas,
   tipoPorId,
@@ -82,13 +83,15 @@ function baixarCsv(nome: string, linhas: string[][]) {
 
 export function AssistenteImportacao({
   modulo,
-  contas = [],
+  contas: contasRecebidas,
   safras = [],
   safraInicial,
   anoInicial,
   onConcluido,
   arquivoInicial,
 }: Props) {
+  // R38: conta CAPAL nunca é destino de extrato importado à mão (só o coletor grava nela)
+  const contas = useMemo(() => contasDestinoImportacao(contasRecebidas ?? []), [contasRecebidas]);
   const tipos = tiposDoModulo(modulo);
   const inputRef = useRef<HTMLInputElement>(null);
   const [etapa, setEtapa] = useState(1);

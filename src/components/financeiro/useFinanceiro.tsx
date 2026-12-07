@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { EsqueletoCartoes, EsqueletoTabela } from "@/visual";
 import type { useNavigate } from "@tanstack/react-router";
 import { ANO_REF, C, DadosFluxo, MAP_GRUPO, fmt, parseValorBr } from "./comum";
+import { TODAS_AS_CONTAS, opcoesFiltroConta, passaFiltroConta } from "./filtroConta";
 
 /** Estado, dados e derivações da tela (separado da rota sem mudar a lógica). */
 export function useFinanceiro(navigate: ReturnType<typeof useNavigate>, rota: { aba: string }) {
@@ -21,7 +22,7 @@ export function useFinanceiro(navigate: ReturnType<typeof useNavigate>, rota: { 
   } = useSWR<DadosFluxo>(`/financeiro/fluxo/dados?ano=${ANO_REF}`, apiFetch);
 
   const [mesRef, setMesRef] = useState(() => new Date().getMonth() + 1);
-  const [conta, setConta] = useState("TODAS");
+  const [conta, setConta] = useState(TODAS_AS_CONTAS);
   const [q, setQ] = useState("");
   const [filtroCat, setFiltroCat] = useState("TODAS");
   const [filtroTipo, setFiltroTipo] = useState("TODOS");
@@ -343,6 +344,7 @@ export function useFinanceiro(navigate: ReturnType<typeof useNavigate>, rota: { 
 
   const filtrados = calc.extrato.filter((r) => {
     if (Number(r.data.slice(5, 7)) !== mesRef) return false;
+    if (!passaFiltroConta(r.conta_id, conta)) return false;
     if (filtroCat === "SEM" && r.categoria) return false;
     if (filtroCat !== "TODAS" && filtroCat !== "SEM" && r.categoria !== filtroCat) return false;
     if (filtroTipo !== "TODOS" && r.tipo !== filtroTipo) return false;
@@ -410,11 +412,11 @@ export function useFinanceiro(navigate: ReturnType<typeof useNavigate>, rota: { 
       k: "conta",
       label: "Conta bancária",
       value: conta,
-      opcoes: [
-        { v: "TODAS", label: "Todas as contas" },
-        ...(D.contas_bancarias ?? []).map((c) => ({ v: c.id, label: c.nome })),
-      ],
-      onChange: setConta,
+      opcoes: opcoesFiltroConta(D.contas_bancarias ?? [], calc.extrato),
+      onChange: (v: string) => {
+        setConta(v);
+        setLimit(50);
+      },
     },
   ];
 

@@ -36,7 +36,7 @@ export const Route = createFileRoute("/api/financeiro/fluxo/dados")({
             sb.from("financiamentos").select("*").order("mes_primeira_parcela").then(ok),
             sb.from("regras_classificacao").select("*").order("prioridade").then(ok),
             sb.from("categorias_extrato").select("nome").order("nome").then(ok),
-            sb.from("contas_bancarias").select("*").then(ok),
+            sb.from("contas_bancarias").select("*").order("nome").then(ok),
             sb
               .from("importacoes")
               .select("*")
