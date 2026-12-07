@@ -10,7 +10,7 @@ export const Route = createFileRoute("/api/financeiro/fluxo/dados")({
         handle(async () => {
           const sb = getSupabase();
           const ano = Number(query(request).get("ano") ?? 2026);
-          // conta CAPAL fora do fluxo geral até a decisão D4 (src/lib/capal/fluxo.ts)
+          // conta CAPAL nos totais do fluxo (decisão D4, src/lib/capal/fluxo.ts)
           const soFluxoGeral = filtroDoFluxoGeral();
           let consultaExtrato = sb
             .from("extrato_lancamentos")
