@@ -1,14 +1,13 @@
 -- RLS: o banco só atende usuário logado COM perfil ativo.
 --
--- STATUS: escrita em 2026-12-02 (como 20261202100000_…), revista em 2026-12-03
--- (2ª revisão do ZamRev: R2 e R8; depois, a decisão do Victor de 2026-12-03 que
--- tira o D8: sem papéis nos dados), NÃO APLICADA. Aplicar só
--- com aprovação do Victor, ANTES da primeira carga da CAPAL, numa transação só
--- (há begin/commit no arquivo; se a ferramenta já abre uma transação, tirar as
--- duas linhas). Ao aplicar, alinhar o nome do arquivo à versão que o banco
--- registrar. Se falhar no meio, nada muda, mas a sessão fica com a transação
--- abortada até um `rollback` (ou até fechar a sessão): rodar `rollback;` antes de
--- qualquer outro comando.
+-- STATUS: JÁ APLICADA em nlohzfcaybxxtcdknevm em 2026-12-07 (aprovação do Victor),
+-- registrada como versão 20261207150207, nome rls_somente_usuarios_logados.
+-- NÃO REAPLICAR. Mudanças vão em migration nova. O conteúdo aplicado é este
+-- arquivo sem os comentários (escrita em 2026-12-02 como 20261202100000_…,
+-- revista em 2026-12-03 como 20261203140000_rls_somente_usuarios_logados.sql:
+-- 2ª revisão do ZamRev, R2 e R8; depois, a decisão do Victor de 2026-12-03 que
+-- tira o D8: sem papéis nos dados). O bloco DESFAZER no fim continua valendo;
+-- rodar só com aprovação.
 --
 -- Hoje quase todas as tabelas têm políticas `full_access_*` "for all to anon,
 -- authenticated using (true)". A chave pública está no app (é pública por

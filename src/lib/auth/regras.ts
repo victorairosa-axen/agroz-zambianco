@@ -73,7 +73,7 @@ export function rotaExigeLogin(pathname: string, metodo = "GET"): boolean {
  * 403 em `usuarioDoToken`. A gestão de usuários continua só de admin, nas
  * próprias rotas /api/usuarios (criar, remover, mudar papel ou acesso de outro
  * usuário; trava do último admin). A mesma regra está no banco (migration
- * 20261203140000) para quem chamar o Supabase direto com o token do usuário.
+ * 20261207150207, aplicada em 2026-12-07) para quem chamar o Supabase direto com o token do usuário.
  */
 
 /** Compara dois segredos em tempo constante. */

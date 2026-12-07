@@ -1,14 +1,17 @@
 // Conta movimento da CAPAL no fluxo de caixa geral (decisão D4).
 //
-// O Victor ainda não decidiu se a conta `capal-<matrícula>` entra nos totais do
-// Financeiro. Até lá (orientação de 2026-12-03) ela fica FORA do fluxo geral e
-// aparece só na tela Financeiro › CAPAL. Motivo: um pagamento do banco à CAPAL
-// aparece como saída no banco e como entrada na conta CAPAL; somar as duas
-// contas conta o mesmo dinheiro duas vezes.
+// Decisão do Victor (2026-12-07): a conta `capal-<matrícula>` ENTRA nos totais
+// do fluxo de caixa do Financeiro. Antes (orientação de 2026-12-03) ela ficava
+// fora e aparecia só na tela Financeiro › CAPAL.
 //
-// Para incluir: trocar CAPAL_NOS_TOTAIS_DO_FLUXO para true (nada mais muda).
+// Atenção: um pagamento do banco à CAPAL aparece como saída no banco e como
+// entrada na conta CAPAL; com as duas contas nos totais, essa transferência
+// aparece dos dois lados.
+//
+// Para voltar a deixar fora: trocar CAPAL_NOS_TOTAIS_DO_FLUXO para false (nada
+// mais muda).
 
-export const CAPAL_NOS_TOTAIS_DO_FLUXO = false;
+export const CAPAL_NOS_TOTAIS_DO_FLUXO = true;
 
 export const PREFIXO_CONTA_CAPAL = "capal-";
 
