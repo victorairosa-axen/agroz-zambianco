@@ -3,6 +3,7 @@ import { LINHA, NUM, TH, brl } from "./estilos";
 import { Cartao, FaixaAtrasos, IndicadorSalvar } from "./ui";
 import { useEstadoLinhas } from "./useEstadoLinhas";
 import type { Financeiro } from "./useFinanceiro";
+import { TitulosReais } from "./TitulosReais";
 
 const COL_FIXA = "sticky left-0 z-[1] whitespace-nowrap";
 
@@ -14,6 +15,7 @@ export function AbaPagar({ fin }: { fin: Financeiro }) {
 
   return (
     <>
+      <TitulosReais tipo="pagar" />
       <Cartao
         indice={0}
         titulo={`Contas a pagar e gastos fixos · ${D?.ano ?? ANO_REF}`}

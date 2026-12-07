@@ -1,186 +1,227 @@
 import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import useSWR from "swr";
+import { CalendarClock, CircleDollarSign, Download, Wallet } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { useAppStore, useEffectiveFazendaId } from "@/lib/store";
-import { FiltrosFazenda, type FiltroState } from "@/components/shared/FiltrosFazenda";
 import { Card } from "@/components/ui/card";
-import { Activity, Target, TrendingUp } from "lucide-react";
 import { KpiCartao } from "@/visual";
-import { FarmMapLazy } from "@/components/maps/FarmMapLazy";
-import { ActivityFeed } from "@/components/dashboard/ActivityFeed";
-import { EvolucaoOrcamento } from "@/components/dashboard/EvolucaoOrcamento";
-import { GastosCategoria } from "@/components/dashboard/GastosCategoria";
-import { KpiAlerta } from "@/components/dashboard/KpiAlerta";
-import {
-  acumular,
-  nivelDeAlerta,
-  normalizarEvolucao,
-  variacaoDoGasto,
-} from "@/components/dashboard/logica";
 
-export const Route = createFileRoute("/dashboard")({
-  component: DashboardPage,
-});
+export const Route = createFileRoute("/dashboard")({ component: DashboardPage });
 
-interface Indicadores {
-  orcamento_inicial: number;
-  valor_gasto: number;
-  orcamento_livre: number;
-  caixa_por_cultivo: { cultivo_id: string; cultivo_nome: string; livre: number }[];
-}
-
-interface Evolucao {
-  mes: string;
-  orcado: number;
-  gasto: number;
-}
-
-interface CategoriaGasto {
-  categoria: string;
-  valor: number;
-}
-
-/** Na troca de filtro os números rolam do valor antigo ao novo, em vez de piscar o esqueleto. */
-const MANTER = { keepPreviousData: true } as const;
-
-function DashboardPage() {
-  const { activeFazendaId } = useAppStore();
-  const [filtros, setFiltros] = useState<FiltroState>({
-    talhao_id: "",
-    safra_id: "",
-    cultivo_id: "",
-    ano: new Date().getFullYear().toString(),
-    meses: [],
-    data_inicio: null,
-    data_fim: null,
-  });
-
-  const handleFiltroChange = (key: keyof FiltroState, value: string | number | number[] | null) => {
-    setFiltros((prev) => ({ ...prev, [key]: value }));
+interface Resumo {
+  periodo: { inicio: string; fim: string };
+  movimentacao: {
+    recebido: number;
+    pago: number;
+    quantidade_entradas: number;
+    quantidade_saidas: number;
   };
+  titulos_vencer_30_dias: {
+    pagar: number;
+    receber: number;
+    quantidade_pagar: number;
+    quantidade_receber: number;
+  };
+  custo_por_safra: {
+    codigo: string;
+    cultura: string | null;
+    status: string;
+    custo: number;
+    glebas: number;
+  }[];
+  custo_por_gleba: { safra: string; codigo: string; imovel: string; custo: number }[];
+  vencimentos_aplicacoes: { data: string; valor: number }[];
+}
 
-  const effectiveFazendaId = useEffectiveFazendaId();
-
-  const queryParams = new URLSearchParams();
-  if (effectiveFazendaId) queryParams.append("fazenda_id", effectiveFazendaId);
-  if (filtros.talhao_id) queryParams.append("talhao_id", filtros.talhao_id);
-  if (filtros.safra_id) queryParams.append("safra_id", filtros.safra_id);
-  if (filtros.cultivo_id) queryParams.append("cultivo_id", filtros.cultivo_id);
-
-  const qs = queryParams.toString() ? `?${queryParams.toString()}` : "";
-
-  const { data: indicators, isLoading: loadInd } = useSWR<Indicadores>(
-    `/dashboard/indicadores${qs}`,
-    apiFetch,
-    MANTER,
+const dinheiro = (n: number) =>
+  new Intl.NumberFormat("pt-BR", {
+    style: "currency",
+    currency: "BRL",
+    maximumFractionDigits: 0,
+  }).format(n || 0);
+const dataBr = (s: string) =>
+  new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" }).format(
+    new Date(`${s.slice(0, 10)}T00:00:00Z`),
   );
-  const { data: evoData, isLoading: loadEvo } = useSWR<Evolucao[]>(
-    `/dashboard/evolucao-orcamento${qs}`,
-    apiFetch,
-    MANTER,
-  );
-  const { data: catData, isLoading: loadCat } = useSWR<CategoriaGasto[]>(
-    `/dashboard/gastos-por-categoria${qs}`,
-    apiFetch,
-    MANTER,
-  );
 
-  const evolucao = normalizarEvolucao(evoData);
-  const orcado = Number(indicators?.orcamento_inicial) || 0;
-  const gasto = Number(indicators?.valor_gasto) || 0;
-  const livre = Number(indicators?.orcamento_livre) || 0;
-  const alerta = nivelDeAlerta(gasto, orcado);
-  const primeiraCarga = indicators === undefined && loadInd;
-  const atualizando = (loadInd || loadEvo || loadCat) && !primeiraCarga;
-  const pctLivre = orcado > 0 ? (livre / orcado) * 100 : null;
+export function DashboardPage() {
+  const hoje = new Date().toISOString().slice(0, 10);
+  const [inicio, setInicio] = useState(`${hoje.slice(0, 7)}-01`);
+  const [fim, setFim] = useState(hoje);
+  const { data, error, isLoading, mutate } = useSWR<Resumo>(
+    `/dashboard/resumo-real?inicio=${inicio}&fim=${fim}`,
+    apiFetch,
+  );
+  const k = data?.titulos_vencer_30_dias;
 
   return (
-    <div className="space-y-4 pb-12" aria-busy={loadInd || loadEvo || loadCat}>
-      <FiltrosFazenda filtros={filtros} onChange={handleFiltroChange} />
-
-      {/* Indicadores: dígitos que rolam na troca de filtro, tendência mensal no rodapé */}
+    <div className="space-y-5 pb-12" aria-busy={isLoading}>
+      <Card className="flex flex-wrap items-end gap-3 p-4">
+        <div className="mr-auto">
+          <p className="texto-micro font-bold uppercase tracking-wider text-ink-3">Dados reais</p>
+          <h1 className="font-display text-xl font-bold text-ink">Resumo financeiro e produção</h1>
+        </div>
+        <label className="flex flex-col gap-1 texto-mini text-ink-3">
+          De
+          <input
+            aria-label="Data inicial"
+            type="date"
+            value={inicio}
+            onChange={(e) => setInicio(e.target.value)}
+            className="rounded-md border border-border bg-surface px-2 py-1.5 text-ink"
+          />
+        </label>
+        <label className="flex flex-col gap-1 texto-mini text-ink-3">
+          Até
+          <input
+            aria-label="Data final"
+            type="date"
+            value={fim}
+            onChange={(e) => setFim(e.target.value)}
+            className="rounded-md border border-border bg-surface px-2 py-1.5 text-ink"
+          />
+        </label>
+      </Card>
+      {error ? (
+        <div role="alert" className="sup p-4 text-sm text-error">
+          Não foi possível carregar o resumo.{" "}
+          <button className="underline" onClick={() => void mutate()}>
+            Tentar novamente
+          </button>
+        </div>
+      ) : null}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <KpiCartao
-          rotulo="Orçamento Total"
-          valor={orcado}
+          rotulo="Pago no período"
+          valor={data?.movimentacao.pago ?? 0}
           formato="moeda"
-          icone={Target}
-          apoio="orçado no período, acumulado por mês"
-          serie={acumular(evolucao.map((m) => m.orcado))}
-          carregando={primeiraCarga}
+          icone={Wallet}
+          apoio={`${data?.movimentacao.quantidade_saidas ?? 0} débitos no extrato`}
+          carregando={isLoading}
           indice={0}
         />
         <KpiCartao
-          rotulo="Total Gasto"
-          valor={gasto}
+          rotulo="Recebido no período"
+          valor={data?.movimentacao.recebido ?? 0}
           formato="moeda"
-          icone={Activity}
-          delta={variacaoDoGasto(evolucao)}
-          serie={evolucao.map((m) => m.gasto)}
-          carregando={primeiraCarga}
+          icone={Download}
+          apoio={`${data?.movimentacao.quantidade_entradas ?? 0} créditos no extrato`}
+          carregando={isLoading}
           indice={1}
         />
         <KpiCartao
-          rotulo="Crédito Disponível"
-          valor={livre}
+          rotulo="A pagar · próximos 30 dias"
+          valor={k?.pagar ?? 0}
           formato="moeda"
-          icone={TrendingUp}
-          apoio={
-            pctLivre === null
-              ? "sem orçamento no filtro"
-              : `${pctLivre.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}% do orçamento livre`
-          }
-          serie={acumular(evolucao.map((m) => m.orcado - m.gasto))}
-          carregando={primeiraCarga}
+          icone={CalendarClock}
+          apoio={`${k?.quantidade_pagar ?? 0} títulos em aberto`}
+          carregando={isLoading}
           indice={2}
         />
-        <KpiAlerta percentual={alerta} carregando={primeiraCarga} indice={3} />
+        <KpiCartao
+          rotulo="A receber · próximos 30 dias"
+          valor={k?.receber ?? 0}
+          formato="moeda"
+          icone={CircleDollarSign}
+          apoio={`${k?.quantidade_receber ?? 0} títulos em aberto`}
+          carregando={isLoading}
+          indice={3}
+        />
       </div>
-
-      {/* Evolução (2/3) + categorias (1/3) */}
-      <div
-        className={`grid grid-cols-1 gap-4 transition-opacity duration-300 lg:grid-cols-3 ${
-          atualizando ? "opacity-70" : ""
-        }`}
-      >
-        <Card className="flex flex-col lg:col-span-2">
-          <EvolucaoOrcamento dados={evolucao} carregando={loadEvo && evoData === undefined} />
-        </Card>
-        <Card className="flex flex-col">
-          <GastosCategoria dados={catData} carregando={loadCat && catData === undefined} />
-        </Card>
-      </div>
-
-      {/* Insumos (1/3) + mapa (2/3) */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card className="flex h-full min-h-[450px] flex-col overflow-hidden">
-          <div className="flex-1 overflow-auto">
-            <ActivityFeed queryStr={qs} />
+      <div className="grid gap-4 xl:grid-cols-2">
+        <Card className="overflow-hidden p-5">
+          <h2 className="font-display font-bold text-ink">Custo por safra</h2>
+          <p className="mb-3 texto-mini text-ink-3">
+            Soma do custo registrado nas aplicações das glebas.
+          </p>
+          <div className="overflow-auto">
+            <table className="w-full text-left texto-pequeno">
+              <thead>
+                <tr className="border-b border-border text-ink-3">
+                  <th className="py-2">Safra</th>
+                  <th>Cultura</th>
+                  <th>Glebas</th>
+                  <th className="text-right">Custo</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data?.custo_por_safra.map((s) => (
+                  <tr key={s.codigo} className="border-b border-border/60">
+                    <td className="py-2 font-semibold">{s.codigo}</td>
+                    <td>{s.cultura ?? "—"}</td>
+                    <td>{s.glebas}</td>
+                    <td className="text-right tabular-nums">{dinheiro(s.custo)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!isLoading && !data?.custo_por_safra.length ? (
+              <p className="py-4 texto-pequeno text-ink-3">Sem aplicações cadastradas.</p>
+            ) : null}
           </div>
         </Card>
-
-        <Card className="relative flex min-h-[450px] flex-col overflow-hidden lg:col-span-2">
-          <div className="relative flex-1">
-            <FarmMapLazy activeFazendaId={activeFazendaId} />
-            <div className="pointer-events-none absolute bottom-4 right-4 z-[1000]">
-              <div className="pointer-events-auto space-y-1.5 rounded-xl border border-[var(--sup-borda)] bg-surface/90 px-3 py-2.5 shadow-[0_12px_30px_-12px_rgba(28,25,23,.35)] backdrop-blur-md">
-                <p className="mb-1 border-b border-[var(--sup-linha)] pb-1 texto-micro font-bold uppercase tracking-[.06em] text-ink-3">
-                  Legenda de Status
-                </p>
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-accent" aria-hidden />
-                  <span className="texto-mini font-medium text-ink-2">Saudável</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-warn" aria-hidden />
-                  <span className="texto-mini font-medium text-ink-2">Atenção</span>
-                </div>
-              </div>
-            </div>
+        <Card className="overflow-hidden p-5">
+          <h2 className="font-display font-bold text-ink">Vencimentos das aplicações</h2>
+          <p className="mb-3 texto-mini text-ink-3">
+            Aplicações planejadas ou aplicadas, agrupadas por vencimento futuro.
+          </p>
+          <div className="max-h-72 overflow-auto">
+            <table className="w-full text-left texto-pequeno">
+              <thead>
+                <tr className="border-b border-border text-ink-3">
+                  <th className="py-2">Vencimento</th>
+                  <th className="text-right">Valor previsto</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data?.vencimentos_aplicacoes.map((v) => (
+                  <tr key={v.data} className="border-b border-border/60">
+                    <td className="py-2">{dataBr(v.data)}</td>
+                    <td className="text-right tabular-nums">{dinheiro(v.valor)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {!isLoading && !data?.vencimentos_aplicacoes.length ? (
+              <p className="py-4 texto-pequeno text-ink-3">Sem vencimentos futuros registrados.</p>
+            ) : null}
           </div>
         </Card>
       </div>
+      <Card className="overflow-hidden p-5">
+        <h2 className="font-display font-bold text-ink">Custo por gleba</h2>
+        <p className="mb-3 texto-mini text-ink-3">
+          Aplicações vinculadas à safra e gleba; ordenado pelo maior custo.
+        </p>
+        <div className="max-h-80 overflow-auto">
+          <table className="w-full text-left texto-pequeno">
+            <thead>
+              <tr className="border-b border-border text-ink-3">
+                <th className="py-2">Safra</th>
+                <th>Gleba</th>
+                <th>Imóvel</th>
+                <th className="text-right">Custo</th>
+              </tr>
+            </thead>
+            <tbody>
+              {data?.custo_por_gleba.map((g) => (
+                <tr
+                  key={`${g.safra}-${g.codigo}-${g.imovel}`}
+                  className="border-b border-border/60"
+                >
+                  <td className="py-2">{g.safra}</td>
+                  <td>{g.codigo}</td>
+                  <td>{g.imovel}</td>
+                  <td className="text-right tabular-nums">{dinheiro(g.custo)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          {!isLoading && !data?.custo_por_gleba.length ? (
+            <p className="py-4 texto-pequeno text-ink-3">Sem custos de aplicação registrados.</p>
+          ) : null}
+        </div>
+      </Card>
     </div>
   );
 }

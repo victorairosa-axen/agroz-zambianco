@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { KpiCartao, Selo } from "@/visual";
 import { dataBr, fmt } from "./comum";
 import { LINHA, NUM, TH } from "./estilos";
+import { TitulosReais } from "./TitulosReais";
 import { Cartao, FaixaAtrasos } from "./ui";
 import type { Financeiro } from "./useFinanceiro";
 
@@ -14,6 +15,7 @@ export function AbaReceber({ fin }: { fin: Financeiro }) {
     .reduce((a, b) => a + b.v, 0);
   return (
     <>
+      <TitulosReais tipo="receber" />
       <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
         <KpiCartao
           rotulo={`Recebido ${periodoLabel}`}

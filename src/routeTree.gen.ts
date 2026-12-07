@@ -44,6 +44,7 @@ import { Route as ApiDashboardEvolucaoOrcamentoRouteImport } from './routes/api.
 import { Route as ApiDashboardGastosPorCategoriaRouteImport } from './routes/api.dashboard.gastos-por-categoria'
 import { Route as ApiDashboardIndicadoresRouteImport } from './routes/api.dashboard.indicadores'
 import { Route as ApiDashboardInsumosCompradosRouteImport } from './routes/api.dashboard.insumos-comprados'
+import { Route as ApiDashboardResumoRealRouteImport } from './routes/api.dashboard.resumo-real'
 import { Route as ApiEstoqueAlertasRouteImport } from './routes/api.estoque.alertas'
 import { Route as ApiEstoqueApropriarRouteImport } from './routes/api.estoque.apropriar'
 import { Route as ApiEstoqueMovimentacoesRouteImport } from './routes/api.estoque.movimentacoes'
@@ -286,6 +287,11 @@ const ApiDashboardInsumosCompradosRoute =
     path: '/api/dashboard/insumos-comprados',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiDashboardResumoRealRoute = ApiDashboardResumoRealRouteImport.update({
+  id: '/api/dashboard/resumo-real',
+  path: '/api/dashboard/resumo-real',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiEstoqueAlertasRoute = ApiEstoqueAlertasRouteImport.update({
   id: '/alertas',
   path: '/alertas',
@@ -662,6 +668,7 @@ export interface FileRoutesByFullPath {
   '/api/dashboard/gastos-por-categoria': typeof ApiDashboardGastosPorCategoriaRoute
   '/api/dashboard/indicadores': typeof ApiDashboardIndicadoresRoute
   '/api/dashboard/insumos-comprados': typeof ApiDashboardInsumosCompradosRoute
+  '/api/dashboard/resumo-real': typeof ApiDashboardResumoRealRoute
   '/api/estoque/alertas': typeof ApiEstoqueAlertasRoute
   '/api/estoque/apropriar': typeof ApiEstoqueApropriarRoute
   '/api/estoque/movimentacoes': typeof ApiEstoqueMovimentacoesRoute
@@ -762,6 +769,7 @@ export interface FileRoutesByTo {
   '/api/dashboard/gastos-por-categoria': typeof ApiDashboardGastosPorCategoriaRoute
   '/api/dashboard/indicadores': typeof ApiDashboardIndicadoresRoute
   '/api/dashboard/insumos-comprados': typeof ApiDashboardInsumosCompradosRoute
+  '/api/dashboard/resumo-real': typeof ApiDashboardResumoRealRoute
   '/api/estoque/alertas': typeof ApiEstoqueAlertasRoute
   '/api/estoque/apropriar': typeof ApiEstoqueApropriarRoute
   '/api/estoque/movimentacoes': typeof ApiEstoqueMovimentacoesRoute
@@ -863,6 +871,7 @@ export interface FileRoutesById {
   '/api/dashboard/gastos-por-categoria': typeof ApiDashboardGastosPorCategoriaRoute
   '/api/dashboard/indicadores': typeof ApiDashboardIndicadoresRoute
   '/api/dashboard/insumos-comprados': typeof ApiDashboardInsumosCompradosRoute
+  '/api/dashboard/resumo-real': typeof ApiDashboardResumoRealRoute
   '/api/estoque/alertas': typeof ApiEstoqueAlertasRoute
   '/api/estoque/apropriar': typeof ApiEstoqueApropriarRoute
   '/api/estoque/movimentacoes': typeof ApiEstoqueMovimentacoesRoute
@@ -965,6 +974,7 @@ export interface FileRouteTypes {
     | '/api/dashboard/gastos-por-categoria'
     | '/api/dashboard/indicadores'
     | '/api/dashboard/insumos-comprados'
+    | '/api/dashboard/resumo-real'
     | '/api/estoque/alertas'
     | '/api/estoque/apropriar'
     | '/api/estoque/movimentacoes'
@@ -1065,6 +1075,7 @@ export interface FileRouteTypes {
     | '/api/dashboard/gastos-por-categoria'
     | '/api/dashboard/indicadores'
     | '/api/dashboard/insumos-comprados'
+    | '/api/dashboard/resumo-real'
     | '/api/estoque/alertas'
     | '/api/estoque/apropriar'
     | '/api/estoque/movimentacoes'
@@ -1165,6 +1176,7 @@ export interface FileRouteTypes {
     | '/api/dashboard/gastos-por-categoria'
     | '/api/dashboard/indicadores'
     | '/api/dashboard/insumos-comprados'
+    | '/api/dashboard/resumo-real'
     | '/api/estoque/alertas'
     | '/api/estoque/apropriar'
     | '/api/estoque/movimentacoes'
@@ -1265,6 +1277,7 @@ export interface RootRouteChildren {
   ApiDashboardGastosPorCategoriaRoute: typeof ApiDashboardGastosPorCategoriaRoute
   ApiDashboardIndicadoresRoute: typeof ApiDashboardIndicadoresRoute
   ApiDashboardInsumosCompradosRoute: typeof ApiDashboardInsumosCompradosRoute
+  ApiDashboardResumoRealRoute: typeof ApiDashboardResumoRealRoute
   ApiFinanceiroCategoriasDespesaRoute: typeof ApiFinanceiroCategoriasDespesaRoute
   ApiFinanceiroContasPagarRoute: typeof ApiFinanceiroContasPagarRoute
   ApiFinanceiroContasReceberRoute: typeof ApiFinanceiroContasReceberRoute
@@ -1541,6 +1554,13 @@ declare module '@tanstack/react-router' {
       path: '/api/dashboard/insumos-comprados'
       fullPath: '/api/dashboard/insumos-comprados'
       preLoaderRoute: typeof ApiDashboardInsumosCompradosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/dashboard/resumo-real': {
+      id: '/api/dashboard/resumo-real'
+      path: '/api/dashboard/resumo-real'
+      fullPath: '/api/dashboard/resumo-real'
+      preLoaderRoute: typeof ApiDashboardResumoRealRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/estoque/alertas': {
@@ -2335,6 +2355,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiDashboardGastosPorCategoriaRoute: ApiDashboardGastosPorCategoriaRoute,
   ApiDashboardIndicadoresRoute: ApiDashboardIndicadoresRoute,
   ApiDashboardInsumosCompradosRoute: ApiDashboardInsumosCompradosRoute,
+  ApiDashboardResumoRealRoute: ApiDashboardResumoRealRoute,
   ApiFinanceiroCategoriasDespesaRoute: ApiFinanceiroCategoriasDespesaRoute,
   ApiFinanceiroContasPagarRoute: ApiFinanceiroContasPagarRoute,
   ApiFinanceiroContasReceberRoute: ApiFinanceiroContasReceberRoute,
