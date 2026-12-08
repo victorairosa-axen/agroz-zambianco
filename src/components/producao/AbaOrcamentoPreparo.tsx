@@ -1,6 +1,9 @@
+import { useState } from "react";
 import useSWR from "swr";
+import { toast } from "sonner";
 import { LayoutGroup, motion } from "motion/react";
-import { FlaskConical, Truck } from "lucide-react";
+import { Copy, FlaskConical, Truck } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { AjudaGrade, Coluna, Grade, mono } from "@/components/producao/grade";
 import { apiFetch } from "@/lib/api";
 import {
@@ -11,6 +14,7 @@ import {
 } from "@/lib/producao/sugestoes";
 import { BarraProgresso, MOLA, NumerosDetalhe, Superficie } from "@/visual";
 import { Aplicacao, compact, fmt, linhaStyle, num, th } from "./comum";
+import { CopiarAplicacoesDialog } from "./CopiarAplicacoesDialog";
 import type { Producao } from "./useProducao";
 
 export function AbaOrcamentoPreparo({ fin }: { fin: Producao }) {
@@ -32,8 +36,23 @@ export function AbaOrcamentoPreparo({ fin }: { fin: Producao }) {
     glebaAtual,
     glebasFiltradas,
     gravarCelula,
+    recarregar,
+    safraId,
+    safras,
     setGlebaSel,
   } = fin;
+  const [copiando, setCopiando] = useState(false);
+
+  /** Copiar de outra gleba: grava pela rota de lote que já existe (só acrescenta). */
+  async function copiarAplicacoes(linhas: Record<string, unknown>[]) {
+    await apiFetch("/producao/aplicacoes/lote", { method: "POST", body: JSON.stringify(linhas) });
+    await recarregar();
+    toast.success(
+      linhas.length === 1
+        ? "1 aplicação copiada no fim da gleba"
+        : `${linhas.length} aplicações copiadas no fim da gleba`,
+    );
+  }
   return (
     <div className="grid-resp-lateral">
       <div
@@ -117,6 +136,18 @@ export function AbaOrcamentoPreparo({ fin }: { fin: Producao }) {
             }
             icone={<FlaskConical className="size-4" />}
             className="overflow-hidden"
+            acoes={
+              <Button
+                variant="outline"
+                size="sm"
+                type="button"
+                onClick={() => setCopiando(true)}
+                title="Copiar aplicações de outra gleba para esta"
+              >
+                <Copy className="size-3.5" aria-hidden />
+                Copiar de outra gleba
+              </Button>
+            }
           >
             <div className="mb-3">
               <NumerosDetalhe
@@ -173,6 +204,16 @@ export function AbaOrcamentoPreparo({ fin }: { fin: Producao }) {
               />
             </div>
           </Superficie>
+        )}
+        {glebaAtual && safraId && (
+          <CopiarAplicacoesDialog
+            aberto={copiando}
+            aoFechar={() => setCopiando(false)}
+            destino={glebaAtual}
+            safras={safras}
+            safraAtualId={safraId}
+            aoCopiar={copiarAplicacoes}
+          />
         )}
 
         <Superficie
