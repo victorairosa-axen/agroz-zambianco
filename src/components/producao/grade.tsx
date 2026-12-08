@@ -5,12 +5,16 @@
 //   * Enter desce, Shift+Enter sobe, Tab anda na linha, setas navegam;
 //   * sair da célula grava; Esc desfaz o que estava sendo digitado;
 //   * a última linha é sempre vazia: digitar nela cria o registro;
-//   * colar um bloco copiado do Excel preenche várias linhas de uma vez.
+//   * colar um bloco copiado do Excel preenche várias linhas de uma vez;
+//   * com `sugerir`, as colunas de texto abrem uma lista do que já foi usado
+//     (Tab aceita e anda, ↑↓ escolhem, Enter aceita, Esc fecha); sem sugestão,
+//     as teclas fazem o mesmo de sempre.
 //
 // Redesign (onda 5): só a aparência mudou. Cada célula mostra o próprio estado de gravação
 // (girando, check que some, ou erro que fica) e a linha ganha cor pela situação.
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { AlertCircle, Check, Plus, X } from "lucide-react";
 import { MOLA_RAPIDA, MOLA_SUAVE, SAIDA, escalonar } from "@/visual/movimento";
@@ -20,6 +24,14 @@ import {
   type EstadoCelula,
   type MapaCelulas,
 } from "./estadoCelula";
+import {
+  acaoDaTecla,
+  itemAceito,
+  moverDestaque,
+  soVazios,
+  trechoDestacado,
+  type Sugestao,
+} from "@/lib/producao/sugestoes";
 
 // Cores da tela: os mesmos valores dos tokens de src/styles.css (redesign, onda 1).
 // Ficam em hexadecimal porque gráficos e mapas recebem a cor por atributo.
@@ -94,7 +106,42 @@ interface Props<T> {
   vazio?: string;
   alturaMax?: number;
   somenteLeitura?: boolean;
+  /** Autocompletar das colunas de texto: o que sugerir para o texto digitado.
+   *  Lista vazia = sem lista, e as teclas seguem como sempre. Filtra na hora,
+   *  sem consulta por tecla (a referência já está carregada). */
+  sugerir?: (chave: string, texto: string) => Sugestao[];
+  /** Ao aceitar uma sugestão: valores para outras células da mesma linha
+   *  (ex.: o último uso do produto). A grade só preenche as que estão vazias. */
+  aoAceitarSugestao?: (
+    chave: string,
+    valor: string,
+  ) => { valores: Record<string, string>; origem: string } | undefined;
 }
+
+/** Lista de sugestões aberta sob uma célula. */
+interface ListaAberta {
+  /** `${idLinha}:${chave}`, ou `nova:${chave}` na linha vazia do rodapé */
+  celula: string;
+  idLinha: string | null;
+  chave: string;
+  itens: Sugestao[];
+  digitado: string;
+  ativo: number;
+  caixa: { left: number; top: number; bottom: number; width: number };
+}
+
+const caixaDe = (campo: HTMLElement) => {
+  const r = campo.getBoundingClientRect();
+  return { left: r.left, top: r.top, bottom: r.bottom, width: r.width };
+};
+
+/** Marca discreta da célula preenchida pelo último uso: azul com sublinhado pontilhado. */
+const estiloSugerido: React.CSSProperties = {
+  color: C.azul,
+  textDecoration: "underline dotted",
+  textDecorationColor: "color-mix(in oklab, #2C5F8A 55%, transparent)",
+  textUnderlineOffset: 3,
+};
 
 // ---------- estilos ----------
 
@@ -222,6 +269,8 @@ export function Grade<T>({
   vazio = "Nenhum lançamento ainda.",
   alturaMax = 560,
   somenteLeitura = false,
+  sugerir,
+  aoAceitarSugestao,
 }: Props<T>) {
   const [nova, setNova] = useState<Record<string, string>>({});
   const [celulas, setCelulas] = useState<MapaCelulas>({});
@@ -229,6 +278,177 @@ export function Grade<T>({
   const corpoRef = useRef<HTMLTableSectionElement>(null);
 
   const editaveis = useMemo(() => colunas.filter((c) => c.editar), [colunas]);
+  const numericas = useMemo(
+    () => new Set(editaveis.filter((c) => c.tipo === "numero").map((c) => c.chave)),
+    [editaveis],
+  );
+
+  // ---------- autocompletar ----------
+  const [lista, setLista] = useState<ListaAberta | null>(null);
+  /** células preenchidas pela sugestão → de onde veio (nome do produto) */
+  const [sugeridos, setSugeridos] = useState<Record<string, string>>({});
+  const campoLista = useRef<HTMLInputElement | null>(null);
+  const idLista = useId();
+  const listaAberta = lista !== null;
+
+  // a lista acompanha a célula quando a página ou a grade rolam
+  useEffect(() => {
+    if (!listaAberta) return;
+    const seguir = () => {
+      const campo = campoLista.current;
+      if (campo) setLista((l) => (l ? { ...l, caixa: caixaDe(campo) } : l));
+    };
+    window.addEventListener("scroll", seguir, true);
+    window.addEventListener("resize", seguir);
+    return () => {
+      window.removeEventListener("scroll", seguir, true);
+      window.removeEventListener("resize", seguir);
+    };
+  }, [listaAberta]);
+
+  /** Abre (ou fecha) a lista conforme o texto do campo. */
+  function atualizarLista(campo: HTMLInputElement, chave: string, idLinha: string | null) {
+    const celula = `${idLinha ?? "nova"}:${chave}`;
+    const itens = sugerir?.(chave, campo.value) ?? [];
+    if (!itens.length) {
+      setLista((l) => (l ? null : l));
+      return;
+    }
+    campoLista.current = campo;
+    setLista({
+      celula,
+      idLinha,
+      chave,
+      itens,
+      digitado: campo.value,
+      ativo: 0,
+      caixa: caixaDe(campo),
+    });
+  }
+
+  function fecharLista(celula: string) {
+    setLista((l) => (l?.celula === celula ? null : l));
+  }
+
+  function tirarSugerido(celula: string) {
+    setSugeridos((s) => {
+      if (!(celula in s)) return s;
+      const { [celula]: _, ...resto } = s;
+      return resto;
+    });
+  }
+
+  /** Preenche as células vazias de uma linha gravada com o último uso do que
+   *  foi aceito. O que a pessoa já digitou fica como está. */
+  function preencherLinha(linha: T, li: number, chave: string, valor: string) {
+    const proposta = aoAceitarSugestao?.(chave, valor);
+    if (!proposta) return;
+    const id = chaveLinha(linha);
+    const atuais: Record<string, string> = {};
+    const campos: Record<string, HTMLInputElement | undefined> = {};
+    editaveis.forEach((c, ci) => {
+      if (!(c.chave in proposta.valores)) return;
+      const campo = corpoRef.current?.querySelector<HTMLInputElement>(
+        `input[data-l="${li}"][data-c="${ci}"]`,
+      );
+      campos[c.chave] = campo ?? undefined;
+      atuais[c.chave] = campo ? campo.value : (c.editar?.(linha) ?? "");
+    });
+    const fica = soVazios(atuais, proposta.valores, numericas);
+    if (!Object.keys(fica).length) return;
+    for (const [k, v] of Object.entries(fica)) {
+      const campo = campos[k];
+      if (campo) campo.value = v;
+    }
+    setSugeridos((s) => ({
+      ...s,
+      ...Object.fromEntries(Object.keys(fica).map((k) => [`${id}:${k}`, proposta.origem])),
+    }));
+    // grava depois que o Tab levou o foco: a célula que recebeu o foco grava no
+    // próprio blur (assim a pessoa ainda pode trocar o valor ou desfazer com Esc)
+    setTimeout(async () => {
+      for (const [k, v] of Object.entries(fica)) {
+        const campo = campos[k];
+        if (campo && campo === document.activeElement) continue;
+        const coluna = editaveis.find((c) => c.chave === k);
+        if (!coluna) continue;
+        try {
+          await gravar(linha, coluna, v, coluna.editar?.(linha) ?? "");
+        } catch {
+          // a célula já ficou marcada com erro; segue para as outras
+        }
+      }
+    }, 0);
+  }
+
+  /** Linha vazia do rodapé: aceita o valor e preenche o que estiver vazio. */
+  function preencherNova(chave: string, valor: string) {
+    const prox = { ...nova, [chave]: valor };
+    const proposta = aoAceitarSugestao?.(chave, valor);
+    const fica = proposta ? soVazios(prox, proposta.valores, numericas) : {};
+    setNova({ ...prox, ...fica });
+    setSugeridos((s) => {
+      const { [`nova:${chave}`]: _, ...resto } = s;
+      return {
+        ...resto,
+        ...Object.fromEntries(Object.keys(fica).map((k) => [`nova:${k}`, proposta!.origem])),
+      };
+    });
+  }
+
+  /** Aceita uma sugestão na célula da lista aberta. */
+  function aceitarSugestao(valor: string) {
+    const l = lista;
+    if (!l) return;
+    setLista(null);
+    if (l.idLinha === null) {
+      preencherNova(l.chave, valor);
+      return;
+    }
+    const li = linhas.findIndex((x) => chaveLinha(x) === l.idLinha);
+    const linha = linhas[li];
+    if (!linha) return;
+    if (campoLista.current) campoLista.current.value = valor;
+    tirarSugerido(l.celula);
+    preencherLinha(linha, li, l.chave, valor);
+  }
+
+  /** Tecla com a lista aberta nesta célula. Devolve true quando a lista usou a tecla. */
+  function teclaNaLista(e: React.KeyboardEvent<HTMLElement>, celula: string): boolean {
+    if (!lista || lista.celula !== celula) return false;
+    const acao = acaoDaTecla(e.key, e.shiftKey, lista.itens.length);
+    if (!acao) return false;
+    if (acao === "descer" || acao === "subir") {
+      e.preventDefault();
+      const ativo = moverDestaque(lista.ativo, lista.itens.length, acao === "descer" ? 1 : -1);
+      setLista({ ...lista, ativo });
+      return true;
+    }
+    if (acao === "fechar") {
+      // fecha sem apagar o que foi digitado; um segundo Esc desfaz a célula, como sempre
+      e.preventDefault();
+      setLista(null);
+      return true;
+    }
+    const item = itemAceito(lista.itens, lista.ativo);
+    // Enter aceita e fica; Tab aceita e segue a ordem normal de foco (sem preventDefault)
+    if (acao === "aceitar") e.preventDefault();
+    if (item) aceitarSugestao(item.valor);
+    return true;
+  }
+
+  /** Atributos do campo que tem lista (leitores de tela e teclado). */
+  const ariaLista = (celula: string) =>
+    sugerir
+      ? {
+          role: "combobox" as const,
+          "aria-autocomplete": "list" as const,
+          "aria-expanded": lista?.celula === celula,
+          "aria-controls": lista?.celula === celula ? idLista : undefined,
+          "aria-activedescendant":
+            lista?.celula === celula ? `${idLista}-${lista.ativo}` : undefined,
+        }
+      : {};
 
   /** Move o foco pela grade. O blur da célula atual grava sozinho. */
   const mover = useCallback((li: number, ci: number) => {
@@ -237,9 +457,17 @@ export function Grade<T>({
     if (alvo instanceof HTMLInputElement) alvo.select();
   }, []);
 
-  function teclado(e: React.KeyboardEvent<HTMLElement>, li: number, ci: number, original: string) {
+  function teclado(
+    e: React.KeyboardEvent<HTMLElement>,
+    li: number,
+    ci: number,
+    original: string,
+    celula: string,
+  ) {
+    if (teclaNaLista(e, celula)) return;
     const campo = e.currentTarget as HTMLInputElement;
     if (e.key === "Escape") {
+      tirarSugerido(celula);
       campo.value = original;
       campo.blur();
       return;
@@ -310,11 +538,13 @@ export function Grade<T>({
     corTexto: string,
   ) {
     const chaveCampo = `${chaveDom}:${valor}`; // remonta quando o valor muda no servidor
+    const celula = `${chaveDom}:${coluna.chave}`;
+    const origem = sugeridos[celula];
     const comum = {
       "data-l": li,
       "data-c": ci,
       defaultValue: valor,
-      onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => teclado(e, li, ci, valor),
+      onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => teclado(e, li, ci, valor, celula),
       onPaste: (e: React.ClipboardEvent) => colar(e, coluna.chave, li),
       style: {
         ...celulaBase,
@@ -323,8 +553,10 @@ export function Grade<T>({
         textAlign: (coluna.alinhar ?? (coluna.tipo === "numero" ? "right" : "left")) as
           "left" | "right",
         fontFamily: coluna.tipo === "numero" || coluna.tipo === "data" ? mono : "inherit",
+        ...(origem ? estiloSugerido : null),
       },
     };
+    const comLista = !!sugerir && (coluna.tipo ?? "texto") === "texto";
 
     const aoFocar = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => {
       e.currentTarget.style.background = "#fff";
@@ -360,8 +592,16 @@ export function Grade<T>({
       <input
         key={chaveCampo}
         {...comum}
+        {...(comLista ? ariaLista(celula) : null)}
+        title={origem ? `Sugerido pelo último uso de ${origem}. Confira.` : undefined}
+        onChange={(e) => {
+          // a pessoa mexeu: o valor deixa de ser sugestão
+          if (origem) tirarSugerido(celula);
+          if (comLista) atualizarLista(e.currentTarget, coluna.chave, chaveDom);
+        }}
         onFocus={aoFocar}
         onBlur={(e) => {
+          fecharLista(celula);
           aoSair(e);
           aoGravar(e.currentTarget.value);
         }}
@@ -379,7 +619,12 @@ export function Grade<T>({
   async function criar() {
     if (!podeCriar) return;
     const ok = await aoCriar!(nova);
-    if (ok !== false) setNova({});
+    if (ok !== false) {
+      setNova({});
+      setSugeridos((s) =>
+        Object.fromEntries(Object.entries(s).filter(([k]) => !k.startsWith("nova:"))),
+      );
+    }
   }
 
   const campoNovo: React.CSSProperties = {
@@ -522,25 +767,45 @@ export function Grade<T>({
                         ))}
                       </select>
                     ) : (
-                      <input
-                        value={nova[coluna.chave] ?? ""}
-                        placeholder={obrigatorios.includes(coluna.chave) ? "obrigatório" : ""}
-                        onChange={(e) => setNova({ ...nova, [coluna.chave]: e.target.value })}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            criar();
-                          }
-                        }}
-                        onPaste={(e) => colar(e, coluna.chave, linhas.length)}
-                        style={{
-                          ...campoNovo,
-                          textAlign: (coluna.alinhar ??
-                            (coluna.tipo === "numero" ? "right" : "left")) as "left" | "right",
-                          fontFamily:
-                            coluna.tipo === "numero" || coluna.tipo === "data" ? mono : "inherit",
-                        }}
-                      />
+                      (() => {
+                        const celula = `nova:${coluna.chave}`;
+                        const origem = sugeridos[celula];
+                        const comLista = !!sugerir && (coluna.tipo ?? "texto") === "texto";
+                        return (
+                          <input
+                            value={nova[coluna.chave] ?? ""}
+                            placeholder={obrigatorios.includes(coluna.chave) ? "obrigatório" : ""}
+                            {...(comLista ? ariaLista(celula) : null)}
+                            title={
+                              origem ? `Sugerido pelo último uso de ${origem}. Confira.` : undefined
+                            }
+                            onChange={(e) => {
+                              setNova({ ...nova, [coluna.chave]: e.target.value });
+                              if (origem) tirarSugerido(celula);
+                              if (comLista) atualizarLista(e.currentTarget, coluna.chave, null);
+                            }}
+                            onKeyDown={(e) => {
+                              if (teclaNaLista(e, celula)) return;
+                              if (e.key === "Enter") {
+                                e.preventDefault();
+                                criar();
+                              }
+                            }}
+                            onBlur={() => fecharLista(celula)}
+                            onPaste={(e) => colar(e, coluna.chave, linhas.length)}
+                            style={{
+                              ...campoNovo,
+                              textAlign: (coluna.alinhar ??
+                                (coluna.tipo === "numero" ? "right" : "left")) as "left" | "right",
+                              fontFamily:
+                                coluna.tipo === "numero" || coluna.tipo === "data"
+                                  ? mono
+                                  : "inherit",
+                              ...(origem ? estiloSugerido : null),
+                            }}
+                          />
+                        );
+                      })()
                     ))}
                 </td>
               ))}
@@ -599,7 +864,130 @@ export function Grade<T>({
       </table>
 
       {linhas.length === 0 && <div className="vazio texto-pequeno text-ink-3">{vazio}</div>}
+
+      {lista &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <ListaSugestoes
+            id={idLista}
+            lista={lista}
+            aoDestacar={(ativo) => setLista((l) => (l ? { ...l, ativo } : l))}
+            aoEscolher={aceitarSugestao}
+          />,
+          document.body,
+        )}
     </div>
+  );
+}
+
+/** Lista de sugestões presa à célula em foco. Fica no body (posição fixa) para
+ *  não ser cortada pela rolagem da grade; abre para cima quando falta espaço. */
+function ListaSugestoes({
+  id,
+  lista,
+  aoDestacar,
+  aoEscolher,
+}: {
+  id: string;
+  lista: ListaAberta;
+  aoDestacar: (ativo: number) => void;
+  aoEscolher: (valor: string) => void;
+}) {
+  const { caixa } = lista;
+  const largura = Math.max(caixa.width, 260);
+  const telaL = typeof window === "undefined" ? 1024 : window.innerWidth;
+  const telaA = typeof window === "undefined" ? 768 : window.innerHeight;
+  const left = Math.max(8, Math.min(caixa.left, telaL - largura - 8));
+  const abaixo = telaA - caixa.bottom;
+  const paraCima = abaixo < 220 && caixa.top > abaixo;
+  return (
+    <motion.ul
+      id={id}
+      role="listbox"
+      aria-label="Sugestões do que já foi usado"
+      // clicar na borda ou no rodapé da lista não tira o foco da célula
+      onMouseDown={(e) => e.preventDefault()}
+      initial={{ opacity: 0, y: paraCima ? 4 : -4 }}
+      animate={{ opacity: 1, y: 0, transition: MOLA_RAPIDA }}
+      style={{
+        position: "fixed",
+        left,
+        width: largura,
+        maxWidth: telaL - 16,
+        ...(paraCima ? { bottom: telaA - caixa.top + 4 } : { top: caixa.bottom + 4 }),
+        zIndex: 60,
+        margin: 0,
+        padding: 4,
+        listStyle: "none",
+        background: "#fff",
+        border: "1px solid var(--border-strong)",
+        borderRadius: 10,
+        boxShadow: "0 10px 28px rgba(28, 25, 23, 0.14), 0 2px 6px rgba(28, 25, 23, 0.06)",
+        maxHeight: Math.max(160, (paraCima ? caixa.top : abaixo) - 16),
+        overflowY: "auto",
+        fontSize: 12.5,
+      }}
+    >
+      {lista.itens.map((s, i) => {
+        const [antes, trecho, depois] = trechoDestacado(s.valor, lista.digitado);
+        const ativo = i === lista.ativo;
+        return (
+          <li
+            key={s.valor}
+            id={`${id}-${i}`}
+            role="option"
+            aria-selected={ativo}
+            // mousedown e não click: o campo não perde o foco (vale para toque também)
+            onMouseDown={(e) => {
+              e.preventDefault();
+              aoEscolher(s.valor);
+            }}
+            onMouseEnter={() => aoDestacar(i)}
+            style={{
+              display: "flex",
+              alignItems: "baseline",
+              gap: 10,
+              padding: "7px 9px",
+              borderRadius: 7,
+              cursor: "pointer",
+              background: ativo ? C.foco : "transparent",
+              color: C.tinta,
+            }}
+          >
+            <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+              {antes}
+              <strong style={{ fontWeight: 700 }}>{trecho}</strong>
+              {depois}
+            </span>
+            {s.detalhe && (
+              <span
+                style={{
+                  marginLeft: "auto",
+                  flexShrink: 0,
+                  fontSize: 11,
+                  color: "var(--ink-3)",
+                  whiteSpace: "nowrap",
+                }}
+              >
+                {s.detalhe}
+              </span>
+            )}
+          </li>
+        );
+      })}
+      <li
+        aria-hidden
+        style={{
+          padding: "6px 9px 3px",
+          fontSize: 10.5,
+          color: "var(--ink-3)",
+          borderTop: "1px solid var(--sup-linha, #F1EDE6)",
+          marginTop: 2,
+        }}
+      >
+        Tab aceita · ↑↓ escolhem · Esc fecha
+      </li>
+    </motion.ul>
   );
 }
 
@@ -613,7 +1001,7 @@ function Tecla({ children }: { children: React.ReactNode }) {
 }
 
 /** Faixa de ajuda com os atalhos — mesma linguagem em todas as abas. */
-export function AjudaGrade({ extra }: { extra?: string }) {
+export function AjudaGrade({ extra, sugestoes }: { extra?: string; sugestoes?: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-[var(--sup-linha)] px-[18px] py-2.5 text-[11px] text-ink-3">
       <span>
@@ -626,6 +1014,13 @@ export function AjudaGrade({ extra }: { extra?: string }) {
       <span>
         <Tecla>Ctrl+V</Tecla>cola um bloco do Excel
       </span>
+      {sugestoes && (
+        <span>
+          Na lista de sugestões: <Tecla>Tab</Tecla>aceita · <Tecla>↑↓</Tecla>escolhem ·{" "}
+          <Tecla>Esc</Tecla>fecha · <span style={estiloSugerido}>azul pontilhado</span> = veio do
+          último uso do produto
+        </span>
+      )}
       {extra && <span className="text-ink-2">{extra}</span>}
     </div>
   );

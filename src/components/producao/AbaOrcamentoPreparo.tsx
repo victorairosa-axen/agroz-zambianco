@@ -1,11 +1,26 @@
+import useSWR from "swr";
 import { LayoutGroup, motion } from "motion/react";
 import { FlaskConical, Truck } from "lucide-react";
 import { AjudaGrade, Coluna, Grade, mono } from "@/components/producao/grade";
+import { apiFetch } from "@/lib/api";
+import {
+  normalizar,
+  propostaDoProduto,
+  sugestoesPara,
+  type Referencias,
+} from "@/lib/producao/sugestoes";
 import { BarraProgresso, MOLA, NumerosDetalhe, Superficie } from "@/visual";
 import { Aplicacao, compact, fmt, linhaStyle, num, th } from "./comum";
 import type { Producao } from "./useProducao";
 
 export function AbaOrcamentoPreparo({ fin }: { fin: Producao }) {
+  // referência do autocompletar: lida uma vez ao abrir a aba (todas as safras);
+  // o filtro de cada tecla roda no navegador. Se falhar, a grade segue sem lista.
+  const { data: referencias } = useSWR<Referencias>("/producao/aplicacoes/referencias", apiFetch, {
+    revalidateOnFocus: false,
+    revalidateOnReconnect: false,
+    revalidateIfStale: false,
+  });
   const {
     D,
     aplicacoesGleba,
@@ -142,8 +157,20 @@ export function AbaOrcamentoPreparo({ fin }: { fin: Producao }) {
                   )
                 }
                 vazio="Nenhum insumo nesta gleba. Digite na última linha ou cole o bloco da planilha."
+                sugerir={(chave, texto) => sugestoesPara(referencias, chave, texto)}
+                aoAceitarSugestao={(chave, valor) => {
+                  // Produto conhecido: ingrediente, unidade, fornecedor e preço do último uso
+                  if (chave !== "nome_comercial") return undefined;
+                  const uso = referencias?.produtos[normalizar(valor)];
+                  return uso
+                    ? { valores: propostaDoProduto(uso), origem: uso.nome_comercial }
+                    : undefined;
+                }}
               />
-              <AjudaGrade extra="Preço/ha e Total saem de preço × dose × área — não se digita" />
+              <AjudaGrade
+                sugestoes={!!referencias}
+                extra="Preço/ha e Total saem de preço × dose × área — não se digita"
+              />
             </div>
           </Superficie>
         )}

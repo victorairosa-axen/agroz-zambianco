@@ -93,6 +93,7 @@ import { Route as ApiFuncionariosFolhaGerarRouteImport } from './routes/api.func
 import { Route as ApiPatrimonioMaquinasIdRouteImport } from './routes/api.patrimonio.maquinas.$id'
 import { Route as ApiProducaoAplicacoesIdRouteImport } from './routes/api.producao.aplicacoes.$id'
 import { Route as ApiProducaoAplicacoesLoteRouteImport } from './routes/api.producao.aplicacoes.lote'
+import { Route as ApiProducaoAplicacoesReferenciasRouteImport } from './routes/api.producao.aplicacoes.referencias'
 import { Route as ApiProducaoColheitaIdRouteImport } from './routes/api.producao.colheita.$id'
 import { Route as ApiProducaoColheitaLoteRouteImport } from './routes/api.producao.colheita.lote'
 import { Route as ApiProducaoGlebasIdRouteImport } from './routes/api.producao.glebas.$id'
@@ -545,6 +546,12 @@ const ApiProducaoAplicacoesLoteRoute =
     path: '/lote',
     getParentRoute: () => ApiProducaoAplicacoesRoute,
   } as any)
+const ApiProducaoAplicacoesReferenciasRoute =
+  ApiProducaoAplicacoesReferenciasRouteImport.update({
+    id: '/referencias',
+    path: '/referencias',
+    getParentRoute: () => ApiProducaoAplicacoesRoute,
+  } as any)
 const ApiProducaoColheitaIdRoute = ApiProducaoColheitaIdRouteImport.update({
   id: '/$id',
   path: '/$id',
@@ -717,6 +724,7 @@ export interface FileRoutesByFullPath {
   '/api/patrimonio/maquinas/$id': typeof ApiPatrimonioMaquinasIdRouteWithChildren
   '/api/producao/aplicacoes/$id': typeof ApiProducaoAplicacoesIdRoute
   '/api/producao/aplicacoes/lote': typeof ApiProducaoAplicacoesLoteRoute
+  '/api/producao/aplicacoes/referencias': typeof ApiProducaoAplicacoesReferenciasRoute
   '/api/producao/colheita/$id': typeof ApiProducaoColheitaIdRoute
   '/api/producao/colheita/lote': typeof ApiProducaoColheitaLoteRoute
   '/api/producao/glebas/$id': typeof ApiProducaoGlebasIdRoute
@@ -818,6 +826,7 @@ export interface FileRoutesByTo {
   '/api/patrimonio/maquinas/$id': typeof ApiPatrimonioMaquinasIdRouteWithChildren
   '/api/producao/aplicacoes/$id': typeof ApiProducaoAplicacoesIdRoute
   '/api/producao/aplicacoes/lote': typeof ApiProducaoAplicacoesLoteRoute
+  '/api/producao/aplicacoes/referencias': typeof ApiProducaoAplicacoesReferenciasRoute
   '/api/producao/colheita/$id': typeof ApiProducaoColheitaIdRoute
   '/api/producao/colheita/lote': typeof ApiProducaoColheitaLoteRoute
   '/api/producao/glebas/$id': typeof ApiProducaoGlebasIdRoute
@@ -920,6 +929,7 @@ export interface FileRoutesById {
   '/api/patrimonio/maquinas/$id': typeof ApiPatrimonioMaquinasIdRouteWithChildren
   '/api/producao/aplicacoes/$id': typeof ApiProducaoAplicacoesIdRoute
   '/api/producao/aplicacoes/lote': typeof ApiProducaoAplicacoesLoteRoute
+  '/api/producao/aplicacoes/referencias': typeof ApiProducaoAplicacoesReferenciasRoute
   '/api/producao/colheita/$id': typeof ApiProducaoColheitaIdRoute
   '/api/producao/colheita/lote': typeof ApiProducaoColheitaLoteRoute
   '/api/producao/glebas/$id': typeof ApiProducaoGlebasIdRoute
@@ -1023,6 +1033,7 @@ export interface FileRouteTypes {
     | '/api/patrimonio/maquinas/$id'
     | '/api/producao/aplicacoes/$id'
     | '/api/producao/aplicacoes/lote'
+    | '/api/producao/aplicacoes/referencias'
     | '/api/producao/colheita/$id'
     | '/api/producao/colheita/lote'
     | '/api/producao/glebas/$id'
@@ -1124,6 +1135,7 @@ export interface FileRouteTypes {
     | '/api/patrimonio/maquinas/$id'
     | '/api/producao/aplicacoes/$id'
     | '/api/producao/aplicacoes/lote'
+    | '/api/producao/aplicacoes/referencias'
     | '/api/producao/colheita/$id'
     | '/api/producao/colheita/lote'
     | '/api/producao/glebas/$id'
@@ -1225,6 +1237,7 @@ export interface FileRouteTypes {
     | '/api/patrimonio/maquinas/$id'
     | '/api/producao/aplicacoes/$id'
     | '/api/producao/aplicacoes/lote'
+    | '/api/producao/aplicacoes/referencias'
     | '/api/producao/colheita/$id'
     | '/api/producao/colheita/lote'
     | '/api/producao/glebas/$id'
@@ -1899,6 +1912,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiProducaoAplicacoesLoteRouteImport
       parentRoute: typeof ApiProducaoAplicacoesRoute
     }
+    '/api/producao/aplicacoes/referencias': {
+      id: '/api/producao/aplicacoes/referencias'
+      path: '/referencias'
+      fullPath: '/api/producao/aplicacoes/referencias'
+      preLoaderRoute: typeof ApiProducaoAplicacoesReferenciasRouteImport
+      parentRoute: typeof ApiProducaoAplicacoesRoute
+    }
     '/api/producao/colheita/$id': {
       id: '/api/producao/colheita/$id'
       path: '/$id'
@@ -2237,11 +2257,13 @@ const ApiPatrimonioMaquinasRouteWithChildren =
 interface ApiProducaoAplicacoesRouteChildren {
   ApiProducaoAplicacoesIdRoute: typeof ApiProducaoAplicacoesIdRoute
   ApiProducaoAplicacoesLoteRoute: typeof ApiProducaoAplicacoesLoteRoute
+  ApiProducaoAplicacoesReferenciasRoute: typeof ApiProducaoAplicacoesReferenciasRoute
 }
 
 const ApiProducaoAplicacoesRouteChildren: ApiProducaoAplicacoesRouteChildren = {
   ApiProducaoAplicacoesIdRoute: ApiProducaoAplicacoesIdRoute,
   ApiProducaoAplicacoesLoteRoute: ApiProducaoAplicacoesLoteRoute,
+  ApiProducaoAplicacoesReferenciasRoute: ApiProducaoAplicacoesReferenciasRoute,
 }
 
 const ApiProducaoAplicacoesRouteWithChildren =

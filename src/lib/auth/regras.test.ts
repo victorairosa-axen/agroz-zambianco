@@ -9,6 +9,8 @@ describe("rotaExigeLogin", () => {
     expect(rotaExigeLogin("/api/capal/sincronizar/extra")).toBe(true);
     expect(rotaExigeLogin("/api")).toBe(true);
     expect(rotaExigeLogin("/api/")).toBe(true);
+    // referência do autocompletar da grade de aplicações: mesmo controle das outras de produção
+    expect(rotaExigeLogin("/api/producao/aplicacoes/referencias")).toBe(true);
   });
   it("libera só as rotas de ingestão dos coletores, que têm token próprio", () => {
     expect(rotaExigeLogin("/api/nfe/sincronizar", "POST")).toBe(false);
