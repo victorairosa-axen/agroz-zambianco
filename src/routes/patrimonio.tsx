@@ -173,7 +173,7 @@ function PatrimonioPage() {
         onValueChange={(v) => void navigate({ search: { aba: v }, replace: true })}
         className="flex-1 flex flex-col min-h-0"
       >
-        <TabsList className="h-auto mb-4 shrink-0 flex justify-start w-full max-w-full overflow-x-auto sm:w-fit">
+        <TabsList className="h-auto mb-4 shrink-0 flex justify-start w-full max-w-full overflow-x-auto sm:w-fit max-lg:hidden">
           {[
             { v: "propriedades", rot: "Fazendas e talhões", Icon: Layers },
             { v: "maquinas", rot: "Máquinas", Icon: Users },

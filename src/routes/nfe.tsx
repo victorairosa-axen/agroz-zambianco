@@ -361,7 +361,7 @@ function NfePage() {
       )}
 
       <Tabs value={aba} onValueChange={(v) => void navigate({ search: { aba: v }, replace: true })}>
-        <TabsList className="mb-1 w-full justify-start sm:w-fit">
+        <TabsList className="mb-1 w-full justify-start sm:w-fit max-lg:hidden">
           <TabsTrigger value="notas">
             <FileText className="w-3.5 h-3.5" aria-hidden /> Notas recebidas
           </TabsTrigger>

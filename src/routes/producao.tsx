@@ -131,7 +131,7 @@ function Producao() {
           </div>
         </div>
 
-        {/* abas */}
+        {/* abas (no celular os botões ficam só na barra de baixo; o selo fica) */}
         <LayoutGroup id="producao-abas">
           <nav
             ref={abasRef}
@@ -147,7 +147,7 @@ function Producao() {
                   type="button"
                   onClick={() => irPara(id)}
                   aria-current={ativa ? "page" : undefined}
-                  className={`relative cursor-pointer whitespace-nowrap rounded-t-lg px-3 pb-3 pt-2 text-[13px] transition-colors ${
+                  className={`relative cursor-pointer whitespace-nowrap rounded-t-lg px-3 pb-3 pt-2 text-[13px] transition-colors max-lg:hidden ${
                     ativa
                       ? "font-semibold text-ink"
                       : "font-medium text-ink-3 hover:bg-[rgba(28,25,23,.04)] hover:text-ink"
@@ -166,7 +166,7 @@ function Producao() {
               );
             })}
             {divergentes.length > 0 && (
-              <span className="ml-auto shrink-0 self-center pb-1.5 pl-3 pr-1.5">
+              <span className="ml-auto shrink-0 self-center pb-1.5 pl-3 pr-1.5 max-lg:ml-0 max-lg:pb-3 max-lg:pl-1.5">
                 <Selo tom="warn" title="Glebas com custo diferente do RESUMO da planilha de origem">
                   Divergem da planilha: <b className="font-display">{divergentes.length}</b>
                 </Selo>

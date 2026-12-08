@@ -46,7 +46,7 @@ function FuncionariosPage() {
         onValueChange={(v) => void navigate({ search: { aba: v }, replace: true })}
         className="flex min-h-0 flex-1 flex-col"
       >
-        <TabsList className="mb-4 w-full sm:w-fit">
+        <TabsList className="mb-4 w-full sm:w-fit max-lg:hidden">
           <TabsTrigger value="funcionarios" className="flex-1 gap-2 px-5 sm:flex-none">
             <Users className="h-3.5 w-3.5" aria-hidden /> Funcionários
           </TabsTrigger>

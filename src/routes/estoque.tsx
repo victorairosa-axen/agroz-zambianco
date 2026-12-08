@@ -318,7 +318,7 @@ function EstoquePage() {
       ) : null}
 
       <Tabs value={aba} onValueChange={setAba}>
-        <TabsList className="mb-1 w-full justify-start overflow-x-auto sm:w-fit">
+        <TabsList className="mb-1 w-full justify-start overflow-x-auto sm:w-fit max-lg:hidden">
           <TabsTrigger value="estoque">
             <PackageCheck className="w-4 h-4" aria-hidden /> Estoque
           </TabsTrigger>

@@ -62,7 +62,7 @@ function FinanceiroFluxo() {
           </Button>
         </div>
 
-        {/* abas: o cursor verde desliza até a aba ativa */}
+        {/* abas: o cursor verde desliza até a aba ativa. No celular os botões ficam só na barra de baixo; o selo fica. */}
         <LayoutGroup id="financeiro-abas">
           <nav
             aria-label="Abas do Financeiro"
@@ -76,7 +76,7 @@ function FinanceiroFluxo() {
                   type="button"
                   onClick={() => irPara(id)}
                   aria-current={ativa ? "page" : undefined}
-                  className={`relative shrink-0 whitespace-nowrap px-3 pb-2.5 pt-2 texto-pequeno font-semibold transition-colors ${
+                  className={`relative shrink-0 whitespace-nowrap px-3 pb-2.5 pt-2 texto-pequeno font-semibold transition-colors max-lg:hidden ${
                     ativa ? "text-ink" : "text-ink-3 hover:text-ink"
                   }`}
                 >
@@ -92,7 +92,7 @@ function FinanceiroFluxo() {
                 </button>
               );
             })}
-            <span className="ml-auto shrink-0 self-center pb-1.5 pl-3">
+            <span className="ml-auto shrink-0 self-center pb-1.5 pl-3 max-lg:ml-0 max-lg:pb-3 max-lg:pl-1">
               {semCategoria ? (
                 <Selo tom="warn" title="Lançamentos do extrato sem categoria">
                   Sem categoria: <b className="font-display tabular">{semCategoria}</b>
