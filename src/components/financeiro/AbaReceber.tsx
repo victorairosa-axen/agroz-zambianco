@@ -1,4 +1,4 @@
-import { CalendarClock, Plus, Trophy, Wallet } from "lucide-react";
+import { CalendarClock, Divide, Plus, Trophy, Wallet } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { KpiCartao, Selo } from "@/visual";
 import { dataBr, fmt } from "./comum";
@@ -16,7 +16,7 @@ export function AbaReceber({ fin }: { fin: Financeiro }) {
   return (
     <>
       <TitulosReais tipo="receber" />
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-3">
         <KpiCartao
           rotulo={`Recebido ${periodoLabel}`}
           valor={entradas}
@@ -41,6 +41,17 @@ export function AbaReceber({ fin }: { fin: Financeiro }) {
           apoio={maiorEntrada?.fornecedor ?? "—"}
           indice={2}
         />
+        {/* 4º bloco só no celular (grade de 2): mesmos créditos do extrato já carregado */}
+        <div className="contents lg:hidden">
+          <KpiCartao
+            rotulo="Média por crédito"
+            valor={entradasMes.length ? entradas / entradasMes.length : 0}
+            formato="moeda"
+            icone={Divide}
+            apoio={`${entradasMes.length} créditos em ${periodoLabel}`}
+            indice={3}
+          />
+        </div>
       </div>
 
       <FaixaAtrasos tipo="receber" />

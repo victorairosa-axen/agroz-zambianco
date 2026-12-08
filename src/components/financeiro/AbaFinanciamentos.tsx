@@ -1,5 +1,5 @@
 import { motion } from "motion/react";
-import { CheckCheck, Hourglass, Landmark } from "lucide-react";
+import { CalendarRange, CheckCheck, Hourglass, Landmark } from "lucide-react";
 import { KpiCartao, MOLA_SUAVE, escalonar } from "@/visual";
 import { ANO_REF, compact, fmt } from "./comum";
 import { LINHA, NUM, TH, brl } from "./estilos";
@@ -12,9 +12,10 @@ export function AbaFinanciamentos({ fin }: { fin: Financeiro }) {
   const porAno = anos.map((a) => fins.reduce((s, f) => s + (f.parcelas?.[String(a)] ?? 0), 0));
   const maxAno = Math.max(1, ...porAno);
   const pctPago = compromissoAno ? (pagoFinanc / compromissoAno) * 100 : 0;
+  const totalContratos = porAno.reduce((a, b) => a + b, 0);
   return (
     <>
-      <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-3">
         <KpiCartao
           rotulo={`Compromisso ${ANO_REF}`}
           valor={compromissoAno}
@@ -39,6 +40,17 @@ export function AbaFinanciamentos({ fin }: { fin: Financeiro }) {
           apoio="Restante do exercício"
           indice={2}
         />
+        {/* 4º bloco só no celular (grade de 2): o mesmo total do rodapé da tabela */}
+        <div className="contents lg:hidden">
+          <KpiCartao
+            rotulo="Total dos contratos"
+            valor={totalContratos}
+            formato="moeda"
+            icone={CalendarRange}
+            apoio={`Próximos ${anos.length} anos · ${fins.length} operações`}
+            indice={3}
+          />
+        </div>
       </div>
 
       <Cartao
@@ -119,7 +131,7 @@ export function AbaFinanciamentos({ fin }: { fin: Financeiro }) {
         </div>
         <div className="sup__rodape texto-mini text-ink-3">
           Total dos contratos nos próximos {anos.length} anos:{" "}
-          <b className="font-display tabular text-ink">{brl(porAno.reduce((a, b) => a + b, 0))}</b>
+          <b className="font-display tabular text-ink">{brl(totalContratos)}</b>
         </div>
       </Cartao>
     </>

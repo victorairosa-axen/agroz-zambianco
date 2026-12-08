@@ -2,6 +2,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import {
+  abreviarMoeda,
+  abreviarTextoMoeda,
   avancarEtapa,
   formatarNumero,
   inicioAssistente,
@@ -108,5 +110,29 @@ describe("NumeroAnimado", () => {
     );
     expect(html).toContain('aria-label="R$ 1.234,56"');
     expect(html.match(/class="na__col"/g)).toHaveLength(6);
+  });
+});
+
+describe("abreviarMoeda (KPI compacto do celular)", () => {
+  it("abrevia milhão, bilhão e milhar alto com uma casa", () => {
+    expect(abreviarMoeda(1_234_567)).toBe("R$ 1,2 mi");
+    expect(abreviarMoeda(3_400_000_000)).toBe("R$ 3,4 bi");
+    expect(abreviarMoeda(123_456)).toBe("R$ 123,5 mil");
+    expect(abreviarMoeda(2_000_000)).toBe("R$ 2 mi");
+  });
+  it("mantém o valor cheio abaixo de R$ 100 mil e trata negativo", () => {
+    expect(abreviarMoeda(99_999.5)).toBe("R$ 99.999,50");
+    expect(abreviarMoeda(-1_500_000)).toBe("-R$ 1,5 mi");
+    expect(abreviarMoeda(Number.NaN)).toBe("—");
+  });
+});
+
+describe("abreviarTextoMoeda", () => {
+  it("abrevia texto em reais já formatado e ignora o resto", () => {
+    expect(abreviarTextoMoeda("R$ 1.234.567,89")).toBe("R$ 1,2 mi");
+    expect(abreviarTextoMoeda("-R$ 2.500.000")).toBe("-R$ 2,5 mi");
+    expect(abreviarTextoMoeda("R$ 9.999,00")).toBeNull();
+    expect(abreviarTextoMoeda("1.234.567")).toBeNull();
+    expect(abreviarTextoMoeda("12 sc/ha")).toBeNull();
   });
 });

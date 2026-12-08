@@ -898,3 +898,358 @@
     animation-duration: 0.01s !important;
   }
 }
+
+/* ===== Celular: barra de baixo, balão "segurar para ver", KPI compacto (só abaixo de lg) ===== */
+.barra-inferior {
+  position: fixed;
+  inset: auto 0 0 0;
+  z-index: 40;
+  padding-bottom: env(safe-area-inset-bottom);
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: saturate(1.4) blur(14px);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px);
+  border-top: 1px solid var(--sup-borda);
+  box-shadow: 0 -6px 18px -14px rgba(28, 25, 23, 0.35);
+}
+.barra-inferior__principal {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  height: 60px;
+  padding: 0 4px;
+}
+.barra-inferior__botao {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  height: 100%;
+  color: var(--ink-3);
+  -webkit-tap-highlight-color: transparent;
+  transition: color 0.16s ease-out;
+}
+.barra-inferior__botao[data-ativo] {
+  color: var(--accent-ink);
+}
+.barra-inferior__botao:focus-visible,
+.barra-inferior__sub:focus-visible,
+.barra-inferior__voltar:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+  border-radius: 12px;
+}
+.barra-inferior__icone {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 28px;
+}
+.barra-inferior__cursor {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--accent-soft);
+}
+.barra-inferior__rotulo {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.barra-inferior__botao[data-ativo] .barra-inferior__rotulo {
+  font-weight: 700;
+}
+
+/* Nível das subabas: grade (voltar) + ícones que rolam na horizontal */
+.barra-inferior__subs {
+  display: flex;
+  align-items: center;
+  height: 60px;
+  padding: 0 4px 0 6px;
+  gap: 4px;
+}
+.barra-inferior__voltar {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: var(--ink-2);
+  background: rgba(28, 25, 23, 0.05);
+  -webkit-tap-highlight-color: transparent;
+}
+.barra-inferior__rolagem {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 60px;
+  padding: 0 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+.barra-inferior__rolagem::-webkit-scrollbar {
+  display: none;
+}
+.barra-inferior__rolagem > li {
+  flex-shrink: 0;
+  scroll-snap-align: center;
+}
+.barra-inferior__sub {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  min-width: 44px;
+  padding: 0 11px;
+  border-radius: 999px;
+  color: var(--ink-3);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: color 0.16s ease-out;
+}
+.barra-inferior__sub[data-ativo] {
+  color: var(--accent-ink);
+}
+.barra-inferior__sub-cursor {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--accent-soft);
+}
+.barra-inferior__sub-nome {
+  position: relative;
+  font-size: var(--texto-mini);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.barra-inferior__dica {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 30px;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  color: var(--ink-3);
+}
+.barra-inferior__dica--esq {
+  left: 0;
+  justify-content: flex-start;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.97) 35%, rgba(255, 255, 255, 0));
+}
+.barra-inferior__dica--dir {
+  right: 0;
+  justify-content: flex-end;
+  background: linear-gradient(270deg, rgba(255, 255, 255, 0.97) 35%, rgba(255, 255, 255, 0));
+}
+.barra-inferior__folha {
+  padding-bottom: calc(20px + env(safe-area-inset-bottom));
+}
+
+/* Balão escuro acima do alvo (segurar o dedo ou passar o mouse) */
+.balao {
+  position: fixed;
+  z-index: 80;
+  max-width: min(260px, calc(100vw - 16px));
+  padding: 6px 10px;
+  border-radius: 9px;
+  background: #1c1917;
+  color: #fff;
+  font-size: var(--texto-mini);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  width: max-content;
+  pointer-events: none;
+  transform: translate(-50%, calc(-100% - 10px));
+  box-shadow: 0 8px 22px -10px rgba(28, 25, 23, 0.55);
+  animation: balao-entrar 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.balao::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: calc(50% + var(--seta, 0px));
+  margin-left: -5px;
+  border: 5px solid transparent;
+  border-top-color: #1c1917;
+}
+@keyframes balao-entrar {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% - 4px)) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, calc(-100% - 10px));
+  }
+}
+
+/* Valor abreviado do KPI: só aparece no celular */
+.kpi__curto {
+  display: none;
+  -webkit-touch-callout: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+
+@media (max-width: 1023.98px) {
+  .conteudo-com-barra {
+    padding-bottom: calc(84px + env(safe-area-inset-bottom));
+  }
+  .kpi {
+    padding: 11px 12px 10px;
+    gap: 5px;
+  }
+  .kpi__valor {
+    font-size: clamp(17px, 12cqi, 24px);
+  }
+  .kpi__cheio {
+    display: none;
+  }
+  .kpi__curto {
+    display: block;
+  }
+  /* selo longo ("Consumo de caixa no período") quebra em vez de vazar do cartão */
+  .kpi .selo {
+    height: auto;
+    min-height: 22px;
+    padding-block: 2px;
+    white-space: normal;
+    max-width: 100%;
+  }
+  [data-sonner-toaster][data-y-position="bottom"] {
+    bottom: calc(76px + env(safe-area-inset-bottom)) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .balao {
+    animation: none;
+  }
+  .barra-inferior__botao,
+  .barra-inferior__sub {
+    transition: none;
+  }
+}
+
+/* Filtro de data único (FiltroPeriodo): pílulas + seletor de mês/ano */
+.filtro-periodo {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.filtro-periodo__linha {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.filtro-periodo__passo {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(28, 25, 23, 0.055);
+  border: 1px solid rgba(28, 25, 23, 0.05);
+}
+.filtro-periodo__passo > button {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  color: var(--ink-2);
+  transition: background-color 0.16s ease-out;
+}
+.filtro-periodo__passo > button:hover:not(:disabled) {
+  background: #fff;
+}
+.filtro-periodo__passo > button:disabled {
+  opacity: 0.35;
+}
+.filtro-periodo__valor {
+  min-width: 72px;
+  padding: 0 4px;
+  text-align: center;
+  font-size: var(--texto-pequeno);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.filtro-periodo__datas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filtro-periodo__campo {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--texto-micro);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.filtro-periodo__campo > input {
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  font-size: var(--texto-pequeno);
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--ink);
+}
+.filtro-periodo__campo > input:focus-visible {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(61, 122, 79, 0.22);
+}
+.filtro-periodo__resumo {
+  font-size: var(--texto-mini);
+  color: var(--ink-3);
+}
+@media (max-width: 1023.98px) {
+  /* uma linha só, que rola de lado */
+  .filtro-periodo__linha {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -4px;
+    padding: 0 4px;
+  }
+  .filtro-periodo__linha::-webkit-scrollbar {
+    display: none;
+  }
+  .filtro-periodo__linha .seg {
+    flex-shrink: 0;
+  }
+  .filtro-periodo__linha .seg__item {
+    padding-inline: 10px;
+  }
+  .filtro-periodo__campo {
+    flex: 1 1 140px;
+  }
+}

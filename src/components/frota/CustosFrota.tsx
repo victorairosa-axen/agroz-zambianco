@@ -27,6 +27,8 @@ import { CalendarRange, Droplets, Fuel, Wallet } from "lucide-react";
 import { Donut, RankingBarras, type ItemRanking } from "@/visual";
 import { Resumo } from "./RegistrosFrota";
 import { ROTULO_CAMPO, SELECT_CLASSE } from "./estilos";
+import { FiltroPeriodo } from "@/components/shared/FiltroPeriodo";
+import { estadoInicial } from "@/components/shared/periodo";
 
 type Relatorio = {
   total: number;
@@ -81,8 +83,14 @@ const num = (v: number | null, d = 2) =>
 export function CustosFrota() {
   const fazendaId = useEffectiveFazendaId();
   const anoAtual = new Date().getFullYear();
-  const [ano, setAno] = useState(String(anoAtual));
-  const [mes, setMes] = useState("");
+  // filtro de data único: Ano (padrão, como antes), Mês ou Tudo (o antigo "Todos").
+  // O servidor continua recebendo só `ano` e `mes`.
+  const [filtroData, setFiltroData] = useState(() => estadoInicial("ano"));
+  const ano =
+    filtroData.modo === "tudo"
+      ? ""
+      : String(filtroData.modo === "mes" ? filtroData.mes.ano : filtroData.ano);
+  const mes = filtroData.modo === "mes" ? String(filtroData.mes.mes) : "";
   const [tipo, setTipo] = useState("");
   const [maquinaId, setMaquinaId] = useState("");
   const [categoria, setCategoria] = useState("");
@@ -128,30 +136,15 @@ export function CustosFrota() {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-        <div className="space-y-1">
-          <Label className={ROTULO_CAMPO}>Ano</Label>
-          <select className={sel} value={ano} onChange={(e) => setAno(e.target.value)}>
-            <option value="">Todos</option>
-            {Array.from({ length: 6 }, (_, i) => anoAtual - i).map((a) => (
-              <option key={a}>{a}</option>
-            ))}
-          </select>
-        </div>
-        <div className="space-y-1">
-          <Label className={ROTULO_CAMPO}>Mês</Label>
-          <select
-            className={sel}
-            value={mes}
-            onChange={(e) => setMes(e.target.value)}
-            disabled={!ano}
-          >
-            <option value="">Todos</option>
-            {MESES.map((m, i) => (
-              <option key={m} value={i + 1}>
-                {m}
-              </option>
-            ))}
-          </select>
+        <div className="col-span-2 min-w-0 space-y-1">
+          <span className={`block ${ROTULO_CAMPO}`}>Período</span>
+          <FiltroPeriodo
+            modos={["mes", "ano", "tudo"]}
+            valor={filtroData}
+            aoMudar={setFiltroData}
+            limitesMes={{ min: { ano: anoAtual - 5, mes: 1 }, max: { ano: anoAtual, mes: 12 } }}
+            limitesAno={{ min: anoAtual - 5, max: anoAtual }}
+          />
         </div>
         <div className="space-y-1">
           <Label className={ROTULO_CAMPO}>Tipo</Label>

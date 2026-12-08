@@ -9,7 +9,10 @@ export interface FiltroPeriodoDashboard {
 }
 
 export type AcaoFiltroPeriodoDashboard =
-  { tipo: "editar"; campo: keyof PeriodoDashboard; valor: string } | { tipo: "aplicar" };
+  | { tipo: "editar"; campo: keyof PeriodoDashboard; valor: string }
+  /** Troca as duas datas do rascunho de uma vez (pílulas Mês/30 dias/Ano do FiltroPeriodo). */
+  | { tipo: "definir"; periodo: PeriodoDashboard }
+  | { tipo: "aplicar" };
 
 export function periodoAnoCalendario(agora = new Date()): PeriodoDashboard {
   const ano = agora.getFullYear();
@@ -34,6 +37,10 @@ export function reduzirFiltroPeriodoDashboard(
   estado: FiltroPeriodoDashboard,
   acao: AcaoFiltroPeriodoDashboard,
 ): FiltroPeriodoDashboard {
+  if (acao.tipo === "definir") {
+    return { ...estado, rascunho: { inicio: acao.periodo.inicio, fim: acao.periodo.fim } };
+  }
+
   if (acao.tipo === "editar") {
     return {
       ...estado,

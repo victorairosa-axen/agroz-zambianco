@@ -1,7 +1,8 @@
 import { ArrowDownRight, ArrowUpRight, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Spark } from "./graficos";
-import type { Formato } from "./logica";
+import { Balao, usePressionar } from "./Balao";
+import { abreviarTextoMoeda, formatarNumero, type Formato } from "./logica";
 import { NumeroAnimado } from "./NumeroAnimado";
 
 export type Delta = { texto: string; bom: boolean } | null;
@@ -51,6 +52,13 @@ export function KpiCartao({
   const numerico = typeof valor === "number" && formato !== undefined;
   const chaveValor =
     typeof valor === "string" || typeof valor === "number" ? String(valor) : undefined;
+  // No celular, dinheiro grande vira "R$ 1,2 mi" (o valor cheio aparece ao segurar o dedo).
+  const textoCheio = numerico
+    ? formatarNumero(valor, formato)
+    : typeof valor === "string"
+      ? valor
+      : null;
+  const curto = !carregando && textoCheio ? abreviarTextoMoeda(textoCheio) : null;
   return (
     <div
       className={`sup kpi${tom === "ia" ? " kpi--ia" : ""}`}
@@ -75,18 +83,19 @@ export function KpiCartao({
       {carregando ? (
         <span aria-hidden className="sup-esqueleto block h-[30px] w-24" />
       ) : numerico ? (
-        <span className="kpi__valor kpi__valor--vivo">
+        <span className={`kpi__valor kpi__valor--vivo${curto ? " kpi__cheio" : ""}`}>
           <NumeroAnimado valor={valor} formato={formato} />
         </span>
       ) : (
         <span
           key={chaveValor}
-          className="kpi__valor"
+          className={`kpi__valor${curto ? " kpi__cheio" : ""}`}
           title={typeof valor === "string" ? valor : undefined}
         >
           {valor}
         </span>
       )}
+      {curto && textoCheio ? <ValorCurto curto={curto} cheio={textoCheio} /> : null}
       {delta || apoio ? (
         <div className="kpi__rodape">
           {delta && partes ? (
@@ -113,5 +122,21 @@ export function KpiCartao({
         <Spark valores={serie} altura={26} cor={tom === "ia" ? "var(--ia)" : "var(--accent)"} />
       ) : null}
     </div>
+  );
+}
+
+/** Valor abreviado (só no celular, pelo CSS). Segurar ou passar o mouse mostra o valor cheio. */
+function ValorCurto({ curto, cheio }: { curto: string; cheio: string }) {
+  const { aberto, id, alvo, props } = usePressionar<HTMLSpanElement>();
+  return (
+    <>
+      <span {...props} key={curto} className="kpi__valor kpi__curto">
+        <span aria-hidden>{curto}</span>
+        <span className="sr-only">{cheio}</span>
+      </span>
+      <Balao alvo={alvo} aberto={aberto} id={id}>
+        {cheio}
+      </Balao>
+    </>
   );
 }

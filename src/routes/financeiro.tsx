@@ -8,7 +8,7 @@ import { LayoutGroup, motion } from "motion/react";
 import { Plus, Upload } from "lucide-react";
 import { FinanceiroCapal } from "@/components/capal/FinanceiroCapal";
 import { Button } from "@/components/ui/button";
-import { ABAS, TITULOS } from "@/components/financeiro/comum";
+import { ABAS, ANO_REF, TITULOS } from "@/components/financeiro/comum";
 import { CAMPO, ROTULO } from "@/components/financeiro/estilos";
 import { useFinanceiro } from "@/components/financeiro/useFinanceiro";
 import { AbaVisaoGeral } from "@/components/financeiro/AbaVisaoGeral";
@@ -21,6 +21,8 @@ import { AbaNotas } from "@/components/financeiro/AbaNotas";
 import { AbaImportacoes } from "@/components/financeiro/AbaImportacoes";
 import { NovoLancamento } from "@/components/financeiro/NovoLancamento";
 import { MOLA, Selo } from "@/visual";
+import { FiltroPeriodo } from "@/components/shared/FiltroPeriodo";
+import { estadoInicial } from "@/components/shared/periodo";
 
 export const Route = createFileRoute("/financeiro")({
   validateSearch: (search: Record<string, unknown>): { aba: string } => ({
@@ -34,6 +36,8 @@ function FinanceiroFluxo() {
   const fin = useFinanceiro(navigate, Route.useSearch());
   if (fin.estado === "tela") return fin.tela;
   const { aba, filtros, irPara, semCategoria, setNovoAberto } = fin;
+  // os dados vêm por ano (fluxo/dados?ano=): o filtro anda só entre os meses desse ano
+  const anoDados = fin.D?.ano ?? ANO_REF;
   // a conta só filtra a lista do Extrato (R39); nas outras abas não teria efeito
   const filtrosVisiveis = filtros.filter((f) => f.k !== "conta" || aba === "extrato");
 
@@ -58,7 +62,7 @@ function FinanceiroFluxo() {
           </Button>
         </div>
 
-        {/* abas: o cursor verde desliza até a aba ativa */}
+        {/* abas: o cursor verde desliza até a aba ativa. No celular os botões ficam só na barra de baixo; o selo fica. */}
         <LayoutGroup id="financeiro-abas">
           <nav
             aria-label="Abas do Financeiro"
@@ -72,7 +76,7 @@ function FinanceiroFluxo() {
                   type="button"
                   onClick={() => irPara(id)}
                   aria-current={ativa ? "page" : undefined}
-                  className={`relative shrink-0 whitespace-nowrap px-3 pb-2.5 pt-2 texto-pequeno font-semibold transition-colors ${
+                  className={`relative shrink-0 whitespace-nowrap px-3 pb-2.5 pt-2 texto-pequeno font-semibold transition-colors max-lg:hidden ${
                     ativa ? "text-ink" : "text-ink-3 hover:text-ink"
                   }`}
                 >
@@ -88,7 +92,7 @@ function FinanceiroFluxo() {
                 </button>
               );
             })}
-            <span className="ml-auto shrink-0 self-center pb-1.5 pl-3">
+            <span className="ml-auto shrink-0 self-center pb-1.5 pl-3 max-lg:ml-0 max-lg:pb-3 max-lg:pl-1">
               {semCategoria ? (
                 <Selo tom="warn" title="Lançamentos do extrato sem categoria">
                   Sem categoria: <b className="font-display tabular">{semCategoria}</b>
@@ -106,22 +110,41 @@ function FinanceiroFluxo() {
         {aba !== "capal" && (
           <div className="sup px-4 py-3.5">
             <div className="flex flex-wrap items-end gap-3.5">
-              {filtrosVisiveis.map((f) => (
-                <label key={f.k} className="flex min-w-[170px] flex-1 flex-col gap-1.5">
-                  <span className={ROTULO}>{f.label}</span>
-                  <select
-                    value={f.value}
-                    onChange={(e) => f.onChange(e.target.value)}
-                    className={`${CAMPO} cursor-pointer`}
-                  >
-                    {f.opcoes.map((o) => (
-                      <option key={o.v} value={o.v}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-              ))}
+              {filtrosVisiveis.map((f) =>
+                f.k === "mes" ? (
+                  <div key={f.k} className="flex min-w-0 max-w-full flex-col gap-1.5">
+                    <span className={ROTULO}>Período</span>
+                    <FiltroPeriodo
+                      modos={["mes"]}
+                      rotulo="Mês"
+                      valor={{
+                        ...estadoInicial("mes"),
+                        mes: { ano: anoDados, mes: Number(f.value) },
+                      }}
+                      aoMudar={(novo) => f.onChange(String(novo.mes.mes))}
+                      limitesMes={{
+                        min: { ano: anoDados, mes: 1 },
+                        max: { ano: anoDados, mes: 12 },
+                      }}
+                    />
+                  </div>
+                ) : (
+                  <label key={f.k} className="flex min-w-[170px] flex-1 flex-col gap-1.5">
+                    <span className={ROTULO}>{f.label}</span>
+                    <select
+                      value={f.value}
+                      onChange={(e) => f.onChange(e.target.value)}
+                      className={`${CAMPO} cursor-pointer`}
+                    >
+                      {f.opcoes.map((o) => (
+                        <option key={o.v} value={o.v}>
+                          {o.label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                ),
+              )}
             </div>
           </div>
         )}

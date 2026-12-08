@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import useSWR from "swr";
 import { apiFetch } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
-import { LogOut, Menu, Plus } from "lucide-react";
+import { LogOut, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FazendaFormSheet } from "@/components/patrimonio/FazendaFormSheet";
 import {
@@ -34,7 +34,8 @@ const TITULOS: Record<string, string> = {
   ajustes: "Ajustes",
 };
 
-export function TopBar({ aoAbrirMenu }: { aoAbrirMenu?: () => void } = {}) {
+/** Topo das telas. No celular a navegação fica na barra de baixo (BarraInferior). */
+export function TopBar() {
   const { pathname } = useLocation();
   const { activeFazendaId, setActiveFazendaId } = useAppStore();
   const [isFazendaSheetOpen, setIsFazendaSheetOpen] = useState(false);
@@ -65,15 +66,6 @@ export function TopBar({ aoAbrirMenu }: { aoAbrirMenu?: () => void } = {}) {
   return (
     <header className="z-10 flex h-16 shrink-0 items-center justify-between gap-2 border-b border-[var(--sup-linha)] bg-[rgba(255,255,255,.78)] px-3 backdrop-blur-xl backdrop-saturate-150 md:px-6">
       <div className="flex min-w-0 items-center gap-2">
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={aoAbrirMenu}
-          aria-label="Abrir menu"
-          className="lg:hidden"
-        >
-          <Menu className="h-5 w-5" />
-        </Button>
         <h1 className="truncate font-display text-base font-bold tracking-tight text-ink md:text-xl">
           {pageTitle}
         </h1>

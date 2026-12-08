@@ -13,6 +13,7 @@ import {
   ArrowRight,
   ArrowRightLeft,
   Boxes,
+  CircleCheck,
   Flame,
   PackageCheck,
   Plus,
@@ -202,6 +203,7 @@ function EstoquePage() {
     todos: itens.length,
     alerta: itens.filter((i) => situacaoItem(i) === "alerta").length,
     estouro: itens.filter((i) => situacaoItem(i) === "estouro").length,
+    normal: itens.filter((i) => situacaoItem(i) === "normal").length,
   };
   const visiveis = visao === "todos" ? itens : itens.filter((i) => situacaoItem(i) === visao);
 
@@ -272,7 +274,7 @@ function EstoquePage() {
       )}
 
       {activeFazendaId ? (
-        <div className="grid grid-cols-3 gap-2 sm:gap-3">
+        <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
           <KpiCartao
             rotulo="Itens"
             valor={contagem.todos}
@@ -300,11 +302,23 @@ function EstoquePage() {
             carregando={estoqueLoading}
             indice={2}
           />
+          {/* 4º bloco só no celular (grade de 2): mesma lista, itens sem alerta nem estouro */}
+          <div className="contents lg:hidden">
+            <KpiCartao
+              rotulo="Normal"
+              valor={contagem.normal}
+              formato="inteiro"
+              icone={CircleCheck}
+              apoio={<span className="hidden sm:inline">até 80% do orçado</span>}
+              carregando={estoqueLoading}
+              indice={3}
+            />
+          </div>
         </div>
       ) : null}
 
       <Tabs value={aba} onValueChange={setAba}>
-        <TabsList className="mb-1 w-full justify-start overflow-x-auto sm:w-fit">
+        <TabsList className="mb-1 w-full justify-start overflow-x-auto sm:w-fit max-lg:hidden">
           <TabsTrigger value="estoque">
             <PackageCheck className="w-4 h-4" aria-hidden /> Estoque
           </TabsTrigger>

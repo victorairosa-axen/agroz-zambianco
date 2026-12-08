@@ -1,4 +1,4 @@
-import { useReducer } from "react";
+import { useReducer, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import useSWR from "swr";
 import { CalendarClock, CalendarDays, CircleDollarSign, Download, Wallet } from "lucide-react";
@@ -6,6 +6,8 @@ import { apiFetch } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { KpiCartao } from "@/visual";
+import { FiltroPeriodo } from "@/components/shared/FiltroPeriodo";
+import { estadoDoIntervalo, intervaloDoEstado } from "@/components/shared/periodo";
 import {
   chaveResumoDashboard,
   filtroPeriodoInicial,
@@ -58,6 +60,8 @@ export function DashboardPage() {
     filtroPeriodoInicial,
   );
   const { aplicado, rascunho } = filtro;
+  // Pílulas do filtro único; as datas escolhidas vão para o rascunho e só valem ao clicar Aplicar.
+  const [periodoUi, setPeriodoUi] = useState(() => estadoDoIntervalo(rascunho));
   const { data, error, isLoading, mutate } = useSWR<Resumo>(
     chaveResumoDashboard(aplicado),
     apiFetch,
@@ -75,39 +79,25 @@ export function DashboardPage() {
           </div>
           <h1 className="font-display text-xl font-bold text-ink">Resumo financeiro e produção</h1>
           <p className="mt-1 texto-mini text-ink-3">
-            Escolha as datas e clique em Aplicar para atualizar os indicadores.
+            Escolha o período e clique em Aplicar para atualizar os indicadores.
           </p>
         </div>
-        <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-surface p-3 shadow-sm">
-          <label className="flex min-w-[10.5rem] flex-col gap-1.5 texto-mini font-medium text-ink-2">
-            Data inicial
-            <input
-              aria-label="Data inicial"
-              type="date"
-              value={rascunho.inicio}
-              onChange={(e) =>
-                despacharFiltro({ tipo: "editar", campo: "inicio", valor: e.target.value })
-              }
-              className="h-10 rounded-lg border border-border-strong bg-surface px-3 text-sm text-ink shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-            />
-          </label>
-          <label className="flex min-w-[10.5rem] flex-col gap-1.5 texto-mini font-medium text-ink-2">
-            Data final
-            <input
-              aria-label="Data final"
-              type="date"
-              value={rascunho.fim}
-              onChange={(e) =>
-                despacharFiltro({ tipo: "editar", campo: "fim", valor: e.target.value })
-              }
-              className="h-10 rounded-lg border border-border-strong bg-surface px-3 text-sm text-ink shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
-            />
-          </label>
+        <div className="flex w-full min-w-0 flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-surface p-3 shadow-sm lg:w-auto">
+          <FiltroPeriodo
+            className="min-w-0 basis-full sm:basis-auto sm:flex-1"
+            valor={periodoUi}
+            mostrarResumo
+            aoMudar={(novo) => {
+              setPeriodoUi(novo);
+              const periodo = intervaloDoEstado(novo);
+              if (periodo) despacharFiltro({ tipo: "definir", periodo });
+            }}
+          />
           <Button
             type="button"
             onClick={() => despacharFiltro({ tipo: "aplicar" })}
             disabled={!periodoValido(rascunho) || !intervaloPendente}
-            className="h-10 px-4"
+            className="ml-auto h-10 px-4"
           >
             Aplicar
           </Button>
@@ -121,7 +111,7 @@ export function DashboardPage() {
           </button>
         </div>
       ) : null}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <KpiCartao
           rotulo="Pago no período"
           valor={data?.movimentacao.pago ?? 0}
