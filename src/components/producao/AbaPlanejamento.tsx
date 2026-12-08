@@ -15,10 +15,18 @@ export function AbaPlanejamento({ fin }: { fin: Producao }) {
     criarLinha,
     divergentes,
     excluirLinha,
+    filtroProdutor,
     glebasFiltradas,
     gravarCelula,
+    produtores,
     safraId,
   } = fin;
+
+  // gleba nova criada com o filtro de um produtor já nasce dele (senão some da tela)
+  const base = {
+    producao_safra_id: safraId,
+    ...(produtores.some((p) => p.id === filtroProdutor) ? { produtor_id: filtroProdutor } : {}),
+  };
 
   // só visual: a coluna Planilha fica âmbar quando diverge das aplicações lançadas
   const colunas = useMemo<Coluna<Gleba>[]>(
@@ -64,9 +72,7 @@ export function AbaPlanejamento({ fin }: { fin: Producao }) {
               : undefined
           }
           aoEditar={(g, chave, texto) => gravarCelula(`/producao/glebas/${g.id}`, chave, texto)}
-          aoCriar={(valores) =>
-            criarLinha("/producao/glebas", { producao_safra_id: safraId }, valores)
-          }
+          aoCriar={(valores) => criarLinha("/producao/glebas", base, valores)}
           aoExcluir={(g) =>
             excluirLinha(
               `/producao/glebas/${g.id}`,
@@ -79,7 +85,7 @@ export function AbaPlanejamento({ fin }: { fin: Producao }) {
               coluna,
               colGlebas as unknown as Coluna<never>[],
               "/producao/glebas/lote",
-              { producao_safra_id: safraId },
+              base,
             )
           }
           vazio="Nenhuma gleba nesta safra. Digite na última linha ou cole o bloco do RESUMO."

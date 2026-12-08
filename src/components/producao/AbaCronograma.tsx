@@ -38,8 +38,15 @@ function calor(v: number, max: number): { fundo: string; texto: string } {
 }
 
 export function AbaCronograma({ fin }: { fin: Producao }) {
-  const { D, anoIntegra, grupoIntegra, integrarComFinanceiro, setAnoIntegra, setGrupoIntegra } =
-    fin;
+  const {
+    D,
+    anoIntegra,
+    filtrandoProdutor,
+    grupoIntegra,
+    integrarComFinanceiro,
+    setAnoIntegra,
+    setGrupoIntegra,
+  } = fin;
   // mês aberto na faixa de detalhe (só visual)
   const [mesSel, setMesSel] = useState<{ ano: number; mes: number } | null>(null);
 
@@ -233,7 +240,7 @@ export function AbaCronograma({ fin }: { fin: Producao }) {
           </label>
           <BotaoSalvar
             className="h-[38px] px-4"
-            disabled={D.cronograma_matriz.length === 0}
+            disabled={D.cronograma_matriz.length === 0 || filtrandoProdutor}
             aoSalvar={async () => {
               // a integração já avisa o resultado; aqui só o botão mostra salvo ou erro
               if (!(await integrarComFinanceiro())) throw new Error("integração recusada");
@@ -242,6 +249,12 @@ export function AbaCronograma({ fin }: { fin: Producao }) {
             Integrar ao financeiro
           </BotaoSalvar>
         </div>
+        {filtrandoProdutor && (
+          <p className="mt-2.5 text-[12px] text-ink-3">
+            Com um produtor escolhido, o cronograma acima mostra só as glebas dele. A integração
+            leva a safra inteira: para integrar, volte para Todos os produtores.
+          </p>
+        )}
       </Superficie>
 
       <Superficie

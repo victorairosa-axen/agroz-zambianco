@@ -22,6 +22,11 @@ import {
   fmt,
   num,
 } from "./comum";
+import {
+  TODOS_PRODUTORES,
+  normalizarFiltroProdutor,
+  produtorIdPorNome,
+} from "@/lib/producao/produtores";
 
 /** Estado, dados e derivações da tela (separado da rota sem mudar a lógica). */
 export function useProducao(
@@ -40,10 +45,23 @@ export function useProducao(
   const safraId =
     safraParam || safras?.find((s) => s.status === "em_andamento")?.id || safras?.[0]?.id;
 
-  const { data: D, mutate } = useSWR<DadosProducao>(
-    safraId ? `/producao/safras/${safraId}/dados` : null,
+  // filtro por produtor: vale para todas as safras (o produtor é o mesmo em
+  // todas), então fica guardado ao trocar de safra
+  const [filtroProdutor, setFiltroProdutorBruto] = useState(TODOS_PRODUTORES);
+  const setFiltroProdutor = (v: string) => setFiltroProdutorBruto(normalizarFiltroProdutor(v));
+  const filtrandoProdutor = filtroProdutor !== TODOS_PRODUTORES;
+
+  const { data: dadosSwr, mutate } = useSWR<DadosProducao>(
+    safraId
+      ? `/producao/safras/${safraId}/dados${filtrandoProdutor ? `?produtor=${filtroProdutor}` : ""}`
+      : null,
     apiFetch,
+    { keepPreviousData: true },
   );
+  // ao trocar o produtor, a safra na tela fica até o recorte chegar; ao trocar
+  // de safra, não (mostra "carregando" em vez da safra anterior)
+  const D = dadosSwr && dadosSwr.safra.id === safraId ? dadosSwr : undefined;
+  const produtores = useMemo(() => D?.produtores ?? [], [D]);
 
   const [glebaSel, setGlebaSel] = useState<string | null>(null);
   const [filtroImovel, setFiltroImovel] = useState("TODOS");
@@ -80,7 +98,7 @@ export function useProducao(
         if (filtroImovel !== "TODOS" && g.imovel !== filtroImovel) return false;
         if (!q.trim()) return true;
         const alvo =
-          `${g.codigo} ${g.imovel} ${g.talhao ?? ""} ${g.especie ?? ""} ${g.cultivar ?? ""}`.toLowerCase();
+          `${g.codigo} ${g.imovel} ${g.talhao ?? ""} ${g.especie ?? ""} ${g.cultivar ?? ""} ${g.produtor_nome ?? ""}`.toLowerCase();
         return alvo.includes(q.trim().toLowerCase());
       }),
     [D, filtroImovel, q],
@@ -127,6 +145,11 @@ export function useProducao(
   /** Converte o texto digitado no valor que a API espera. */
   function valorDe(chave: string, texto: string): unknown {
     const t = texto.trim();
+    if (chave === "produtor_id") {
+      const id = produtorIdPorNome(t, produtores);
+      if (id === undefined) throw new Error(`produtor "${t}" não está cadastrado`);
+      return id;
+    }
     if (NUMERICOS.has(chave)) return paraNumero(t) ?? 0;
     if (DATAS.has(chave)) return paraData(t);
     if (INTEIROS.has(chave)) {
@@ -160,10 +183,10 @@ export function useProducao(
     valores: Record<string, string>,
   ) {
     const corpo = { ...base };
-    for (const [chave, texto] of Object.entries(valores)) {
-      if (texto.trim()) corpo[chave] = valorDe(chave, texto);
-    }
     try {
+      for (const [chave, texto] of Object.entries(valores)) {
+        if (texto.trim()) corpo[chave] = valorDe(chave, texto);
+      }
       await apiFetch(rota, { method: "POST", body: JSON.stringify(corpo) });
       await recarregar();
       return true;
@@ -199,16 +222,22 @@ export function useProducao(
     const editaveis = colunas.filter((c) => c.editar).map((c) => c.chave);
     const inicio = Math.max(0, editaveis.indexOf(colunaInicial));
 
-    const linhas = matriz
-      .map((celulas) => {
-        const corpo: Record<string, unknown> = { ...base };
-        celulas.forEach((texto, i) => {
-          const chave = editaveis[inicio + i];
-          if (chave && texto.trim()) corpo[chave] = valorDe(chave, texto);
-        });
-        return corpo;
-      })
-      .filter((corpo) => Object.keys(corpo).length > Object.keys(base).length);
+    let linhas: Record<string, unknown>[];
+    try {
+      linhas = matriz
+        .map((celulas) => {
+          const corpo: Record<string, unknown> = { ...base };
+          celulas.forEach((texto, i) => {
+            const chave = editaveis[inicio + i];
+            if (chave && texto.trim()) corpo[chave] = valorDe(chave, texto);
+          });
+          return corpo;
+        })
+        .filter((corpo) => Object.keys(corpo).length > Object.keys(base).length);
+    } catch (e) {
+      toast.error(`Colagem recusada: ${(e as Error).message}`);
+      return;
+    }
 
     if (!linhas.length) {
       toast.error("Nada reconhecido no bloco colado.");
@@ -259,6 +288,19 @@ export function useProducao(
       { chave: "codigo", titulo: "Gleba", largura: 74, editar: (g) => g.codigo },
       { chave: "imovel", titulo: "Imóvel", largura: 170, editar: (g) => g.imovel },
       { chave: "talhao", titulo: "Talhão", largura: 190, editar: (g) => g.talhao ?? "" },
+      // só aparece com a tabela de produtores no banco (migration aplicada)
+      ...(produtores.length
+        ? [
+            {
+              chave: "produtor_id",
+              titulo: "Produtor",
+              tipo: "opcoes" as const,
+              largura: 140,
+              opcoes: produtores.map((p) => p.nome),
+              editar: (g: Gleba) => g.produtor_nome ?? "",
+            },
+          ]
+        : []),
       {
         chave: "area_ha",
         titulo: "Área (ha)",
@@ -325,7 +367,7 @@ export function useProducao(
             : undefined,
       },
     ],
-    [],
+    [produtores],
   );
 
   const colAplicacoes: Coluna<Aplicacao>[] = useMemo(
@@ -622,6 +664,10 @@ export function useProducao(
     setGlebaSel,
     filtroImovel,
     setFiltroImovel,
+    filtroProdutor,
+    setFiltroProdutor,
+    filtrandoProdutor,
+    produtores,
     q,
     setQ,
     anoIntegra,

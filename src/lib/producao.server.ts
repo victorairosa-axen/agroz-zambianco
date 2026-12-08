@@ -7,6 +7,14 @@
 
 import { SupabaseClient } from "@supabase/supabase-js";
 import { ApiError, apagarConferido, json, ok } from "@/lib/db.server";
+import {
+  TODOS_PRODUTORES,
+  cronogramaDeAplicacoes,
+  glebasComProdutor,
+  passaFiltroProdutor,
+  recortarPorProdutor,
+  type Produtor,
+} from "@/lib/producao/produtores";
 
 export const MESES_PROD = [
   "JAN",
@@ -146,28 +154,51 @@ export async function recalcularCustosGleba(
   }
 }
 
+// ---------- produtor de cada gleba ----------
+
+/** Produtores cadastrados e o dono de cada gleba da safra.
+ *
+ *  Antes da migration `produtores` ser aplicada, a tabela e a coluna não
+ *  existem: as consultas voltam com erro e a tela segue sem produtor (sem o
+ *  filtro), em vez de quebrar. */
+export async function produtoresDaSafra(client: SupabaseClient, safraId: string) {
+  const [{ data: produtores, error: e1 }, { data: donos, error: e2 }] = await Promise.all([
+    client.from("produtores").select("id,nome,matricula_capal").order("nome"),
+    client.from("producao_glebas").select("id,produtor_id").eq("producao_safra_id", safraId),
+  ]);
+  if (e1 || e2) return { produtores: [] as Produtor[], donos: [] };
+  return {
+    produtores: (produtores ?? []) as Produtor[],
+    donos: (donos ?? []) as { id: string; produtor_id: string | null }[],
+  };
+}
+
 // ---------- payload consolidado da tela ----------
 
-export async function dadosSafra(client: SupabaseClient, safraId: string): Promise<Response> {
-  const { data: safra } = await client
+export async function dadosSafra(
+  client: SupabaseClient,
+  safraId: string,
+  filtroProdutor: string = TODOS_PRODUTORES,
+): Promise<Response> {
+  const { data: safraView } = await client
     .from("vw_producao_safras")
     .select("*")
     .eq("id", safraId)
     .maybeSingle();
-  if (!safra) throw new ApiError(404, "Safra não encontrada");
+  if (!safraView) throw new ApiError(404, "Safra não encontrada");
 
-  const { data: glebas } = await client
-    .from("vw_producao_glebas")
-    .select("*")
-    .eq("producao_safra_id", safraId)
-    .order("ordem");
-  const ids = (glebas ?? []).map((g) => g.id);
+  const [{ data: glebasView }, { produtores, donos }] = await Promise.all([
+    client.from("vw_producao_glebas").select("*").eq("producao_safra_id", safraId).order("ordem"),
+    produtoresDaSafra(client, safraId),
+  ]);
+  const todasGlebas = glebasComProdutor(glebasView ?? [], donos, produtores);
+  const ids = todasGlebas.map((g) => g.id);
 
   // a API REST limita o tamanho do filtro `in`; as glebas vão em blocos
-  const aplicacoes: Record<string, unknown>[] = [];
+  const aplicacoesSafra: Record<string, unknown>[] = [];
   for (let i = 0; i < ids.length; i += 100) {
     const bloco = ids.slice(i, i + 100);
-    aplicacoes.push(
+    aplicacoesSafra.push(
       ...(await todas(() =>
         client
           .from("producao_aplicacoes")
@@ -180,7 +211,7 @@ export async function dadosSafra(client: SupabaseClient, safraId: string): Promi
     );
   }
 
-  const [produtividade, cronograma, colheita, { data: frete }] = await Promise.all([
+  const [produtividadeSafra, cronogramaView, colheitaSafra, { data: frete }] = await Promise.all([
     todas(() =>
       client.from("vw_producao_produtividade").select("*").eq("producao_safra_id", safraId),
     ),
@@ -205,6 +236,20 @@ export async function dadosSafra(client: SupabaseClient, safraId: string): Promi
       .eq("producao_safra_id", safraId)
       .order("valor_total", { ascending: false }),
   ]);
+
+  // filtro por produtor: tudo o que vem abaixo (totais, por imóvel, insumos,
+  // fornecedores, passadas, cronograma) sai só das glebas dele
+  const { safra, glebas, aplicacoes, produtividade, colheita, cronograma } = recortarPorProdutor(
+    {
+      safra: safraView,
+      glebas: todasGlebas,
+      aplicacoes: aplicacoesSafra,
+      produtividade: produtividadeSafra,
+      colheita: colheitaSafra,
+      cronograma: cronogramaView,
+    },
+    filtroProdutor,
+  );
 
   // ---- agregações (mesma lógica do backend original) ----
 
@@ -248,16 +293,17 @@ export async function dadosSafra(client: SupabaseClient, safraId: string): Promi
     string,
     { imovel: string; area_ha: number; custo_total: number; glebas: number; kg_colhidos: number }
   > = {};
-  for (const g of glebas ?? []) {
-    const im = (porImovel[g.imovel] ??= {
-      imovel: g.imovel,
+  for (const g of glebas) {
+    const imovel = g["imovel"] as string;
+    const im = (porImovel[imovel] ??= {
+      imovel,
       area_ha: 0,
       custo_total: 0,
       glebas: 0,
       kg_colhidos: 0,
     });
-    im.area_ha += n(g.area_ha);
-    im.custo_total += n(g.custo_total);
+    im.area_ha += n(g["area_ha"]);
+    im.custo_total += n(g["custo_total"]);
     im.glebas += 1;
   }
   for (const p of produtividade) {
@@ -274,7 +320,7 @@ export async function dadosSafra(client: SupabaseClient, safraId: string): Promi
   return json({
     safra,
     meses: MESES_PROD,
-    glebas: glebas ?? [],
+    glebas,
     aplicacoes,
     produtividade,
     colheita,
@@ -289,20 +335,53 @@ export async function dadosSafra(client: SupabaseClient, safraId: string): Promi
     por_fornecedor: Object.values(porFornecedor).sort((a, b) => b.valor - a.valor),
     por_passada: Object.values(porPassada).sort((a, b) => a.aplicacao - b.aplicacao),
     por_imovel: Object.values(porImovel).sort((a, b) => b.custo_total - a.custo_total),
+    produtores,
+    produtor_filtro: filtroProdutor,
   });
 }
 
 // ---------- cronograma e integração com o financeiro ----------
 
+/** Cronograma só das glebas de um produtor (ou das sem produtor): a view
+ *  `vw_producao_cronograma` soma a safra inteira, então a conta é refeita a
+ *  partir das aplicações dessas glebas. */
+async function cronogramaDoProdutor(client: SupabaseClient, safraId: string, filtro: string) {
+  const { donos } = await produtoresDaSafra(client, safraId);
+  const ids = donos.filter((d) => passaFiltroProdutor(d.produtor_id, filtro)).map((d) => d.id);
+  const aplicacoes: Record<string, unknown>[] = [];
+  for (let i = 0; i < ids.length; i += 100) {
+    const bloco = ids.slice(i, i + 100);
+    aplicacoes.push(
+      ...(await todas(() =>
+        client
+          .from("producao_aplicacoes")
+          .select("gleba_id,vencimento,empresa,total_ha,status")
+          .in("gleba_id", bloco)
+          .order("id"),
+      )),
+    );
+  }
+  return cronogramaDeAplicacoes(safraId, aplicacoes);
+}
+
 export async function cronogramaSafra(
   client: SupabaseClient,
   safraId: string,
   ano: number | null,
+  filtroProdutor: string = TODOS_PRODUTORES,
 ): Promise<Response> {
-  const data = await todas(() => {
-    const q = client.from("vw_producao_cronograma").select("*").eq("producao_safra_id", safraId);
-    return (ano ? q.eq("ano", ano) : q).order("vencimento");
-  });
+  const data =
+    filtroProdutor === TODOS_PRODUTORES
+      ? await todas(() => {
+          const q = client
+            .from("vw_producao_cronograma")
+            .select("*")
+            .eq("producao_safra_id", safraId);
+          return (ano ? q.eq("ano", ano) : q).order("vencimento");
+        })
+      : ((await cronogramaDoProdutor(client, safraId, filtroProdutor)).filter(
+          (c) => !ano || c.ano === ano,
+        ) as unknown as Record<string, unknown>[]);
 
   const anos: Record<number, number[]> = {};
   for (const c of data) {
