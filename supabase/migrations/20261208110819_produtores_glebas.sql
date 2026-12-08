@@ -1,15 +1,20 @@
 -- Produtor dono de cada gleba (pedido de 08/12/2026).
 --
--- STATUS: NÃO APLICADA. Aplicar só com o OK do Victor. Os dados (os 6 produtores
--- e o produtor de cada gleba) vão em SQL separado, também com o OK dele:
+-- STATUS: JÁ APLICADA em nlohzfcaybxxtcdknevm em 2026-12-08 (aprovação do Victor),
+-- registrada como versão 20261208110819, nome produtores_glebas.
+-- NÃO REAPLICAR. Mudanças vão em migration nova. O conteúdo aplicado é este
+-- arquivo sem os comentários (escrita em 2026-12-08 como 20261208120000_…).
+-- O bloco DESFAZER no fim continua valendo; rodar só com aprovação.
+-- Os dados (os 6 produtores e o produtor de cada gleba) foram em SQL separado,
+-- também APLICADO em 2026-12-08:
 -- entregas/2026-12-08-produtores-estoque/preenchimento-produtores.sql.
 --
 -- Regra do cliente: o número do código da gleba define o produtor (32A, 32B e
 -- 32.C são da mesma pessoa). Exceção: Santa Rita 3 (3.A–3.C, Milho Verão 26/27)
 -- é do Ronivaldo. O vínculo fica na gleba e é editável na tela de Produção.
 --
--- A tela funciona antes desta migration: sem a tabela, a consulta de produtores
--- volta com erro e a tela segue sem a coluna Produtor e sem o filtro.
+-- A tela também funciona sem esta migration: sem a tabela, a consulta de
+-- produtores volta com erro e a tela segue sem a coluna Produtor e sem o filtro.
 --
 -- Nota: `vw_producao_glebas` usa `g.*`, que o Postgres expande ao criar a view.
 -- A coluna nova NÃO entra na view; a API lê `producao_glebas.produtor_id` à parte.
