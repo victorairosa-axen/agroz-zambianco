@@ -84,7 +84,7 @@ export function DashboardPage() {
         </div>
         <div className="flex w-full min-w-0 flex-wrap items-end gap-3 rounded-xl border border-border/70 bg-surface p-3 shadow-sm lg:w-auto">
           <FiltroPeriodo
-            className="min-w-0 flex-1"
+            className="min-w-0 basis-full sm:basis-auto sm:flex-1"
             valor={periodoUi}
             mostrarResumo
             aoMudar={(novo) => {
@@ -97,7 +97,7 @@ export function DashboardPage() {
             type="button"
             onClick={() => despacharFiltro({ tipo: "aplicar" })}
             disabled={!periodoValido(rascunho) || !intervaloPendente}
-            className="h-10 px-4"
+            className="ml-auto h-10 px-4"
           >
             Aplicar
           </Button>

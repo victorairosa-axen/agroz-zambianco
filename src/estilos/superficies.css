@@ -1123,6 +1123,14 @@
   .kpi__curto {
     display: block;
   }
+  /* selo longo ("Consumo de caixa no período") quebra em vez de vazar do cartão */
+  .kpi .selo {
+    height: auto;
+    min-height: 22px;
+    padding-block: 2px;
+    white-space: normal;
+    max-width: 100%;
+  }
   [data-sonner-toaster][data-y-position="bottom"] {
     bottom: calc(76px + env(safe-area-inset-bottom)) !important;
   }
@@ -1237,6 +1245,9 @@
   }
   .filtro-periodo__linha .seg {
     flex-shrink: 0;
+  }
+  .filtro-periodo__linha .seg__item {
+    padding-inline: 10px;
   }
   .filtro-periodo__campo {
     flex: 1 1 140px;

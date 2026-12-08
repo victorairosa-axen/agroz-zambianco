@@ -1,3 +1,4 @@
+import { LayoutDashboard, LayoutGrid } from "lucide-react";
 import { describe, expect, it } from "vitest";
 import { ITENS, NO_MAIS, PRINCIPAIS, itemDa, secaoDoCaminho, subAtiva } from "./menu";
 
@@ -13,6 +14,14 @@ describe("menu da barra de baixo", () => {
       const icones = (item.subs ?? []).map((s) => s.icon);
       expect(new Set(icones).size, item.name).toBe(icones.length);
     }
+  });
+
+  it("nenhuma subaba usa ícone de grade (é o do botão de voltar)", () => {
+    for (const item of ITENS)
+      for (const s of item.subs ?? []) {
+        expect(s.icon, `${item.name} · ${s.name}`).not.toBe(LayoutGrid);
+        expect(s.icon, `${item.name} · ${s.name}`).not.toBe(LayoutDashboard);
+      }
   });
 
   it("acha a seção pelo caminho, inclusive em telas filhas", () => {

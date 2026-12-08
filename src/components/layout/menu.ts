@@ -6,6 +6,7 @@ import {
   ArrowUpFromLine,
   BarChart3,
   Calculator,
+  ChartPie,
   CalendarRange,
   ClipboardList,
   FileCheck2,
@@ -16,7 +17,6 @@ import {
   KeyRound,
   Landmark,
   Layers,
-  LayoutDashboard,
   Map,
   Package,
   PackageCheck,
@@ -74,7 +74,7 @@ export const GRUPOS: { titulo: string | null; itens: Item[] }[] = [
         href: "/financeiro",
         icon: Calculator,
         subs: [
-          { name: "Visão geral", aba: "geral", icon: LayoutDashboard },
+          { name: "Visão geral", aba: "geral", icon: ChartPie },
           { name: "Extrato e classificação", aba: "extrato", icon: ReceiptText },
           { name: "Contas a pagar", aba: "pagar", icon: ArrowUpFromLine },
           { name: "Contas a receber", aba: "receber", icon: ArrowDownToLine },
@@ -116,7 +116,7 @@ export const GRUPOS: { titulo: string | null; itens: Item[] }[] = [
         href: "/producao",
         icon: Sprout,
         subs: [
-          { name: "Visão geral", aba: "geral", icon: LayoutDashboard },
+          { name: "Visão geral", aba: "geral", icon: ChartPie },
           { name: "Planejamento", aba: "planejamento", icon: ClipboardList },
           { name: "Orçamento e preparo", aba: "orcamento", icon: Calculator },
           { name: "Coleta", aba: "coleta", icon: Wheat },
