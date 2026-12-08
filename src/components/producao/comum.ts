@@ -1,5 +1,6 @@
 import { C } from "@/components/producao/grade";
 import type { Tom } from "@/visual";
+import type { Produtor } from "@/lib/producao/produtores";
 
 // ---------- tipos ----------
 
@@ -39,6 +40,9 @@ export interface Gleba {
   divergencia_planilha: string | number;
   qtd_aplicacoes: number;
   passadas: number;
+  // dono da gleba (vazio até a migration `produtores` ser aplicada)
+  produtor_id?: string | null;
+  produtor_nome?: string | null;
 }
 export interface Aplicacao {
   id: string;
@@ -124,6 +128,9 @@ export interface DadosProducao {
     glebas: number;
     kg_colhidos: number;
   }[];
+  // produtores cadastrados (todas as safras) e o filtro que veio aplicado
+  produtores?: Produtor[];
+  produtor_filtro?: string;
 }
 
 // ---------- helpers (tokens do redesign; mesma linguagem do Financeiro) ----------

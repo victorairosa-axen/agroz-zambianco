@@ -6,13 +6,17 @@ import { fmt, linhaStyle, num, th } from "./comum";
 import type { Producao } from "./useProducao";
 
 export function AbaFrete({ fin }: { fin: Producao }) {
-  const { D } = fin;
+  const { D, filtrandoProdutor } = fin;
   const totalValor = D.frete.reduce((a, f) => a + num(f.valor_total), 0);
   const totalTon = D.frete.reduce((a, f) => a + num(f.toneladas), 0);
   return (
     <Superficie
       titulo="Frete por caminhão"
-      subtitulo="Consolidação da aba FRETE — peso transportado e valor por tonelada"
+      subtitulo={
+        filtrandoProdutor
+          ? "Consolidação da aba FRETE (safra inteira: o frete é por caminhão e não se divide por produtor)"
+          : "Consolidação da aba FRETE — peso transportado e valor por tonelada"
+      }
       icone={<Truck className="size-4" />}
       acoes={
         <span className="font-display texto-pequeno font-semibold tabular text-ink-2">

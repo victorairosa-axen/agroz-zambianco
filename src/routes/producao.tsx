@@ -28,6 +28,7 @@ import { AbaColeta } from "@/components/producao/AbaColeta";
 import { AbaFrete } from "@/components/producao/AbaFrete";
 import { AbaCronograma } from "@/components/producao/AbaCronograma";
 import { AbaImportacoes } from "@/components/producao/AbaImportacoes";
+import { SEM_PRODUTOR, TODOS_PRODUTORES } from "@/lib/producao/produtores";
 
 export const Route = createFileRoute("/producao")({
   validateSearch: (search: Record<string, unknown>): { aba: string; safra?: string } => ({
@@ -55,14 +56,17 @@ function Producao() {
     arquivoRef,
     divergentes,
     filtroImovel,
+    filtroProdutor,
     imoveis,
     importarPlanilha,
     irPara,
+    produtores,
     q,
     safraId,
     safras,
     selo,
     setFiltroImovel,
+    setFiltroProdutor,
     setGlebaSel,
     setQ,
   } = fin;
@@ -207,6 +211,28 @@ function Producao() {
               ))}
             </select>
           </label>
+          {/* produtor: recorta glebas, custos, colheita e cronograma; vale em todas as safras */}
+          {produtores.length > 0 && aba !== "capal" && aba !== "import" && (
+            <label className="flex min-w-[200px] flex-1 flex-col gap-1.5">
+              <span className={rotuloCampo}>Produtor</span>
+              <select
+                value={filtroProdutor}
+                onChange={(e) => {
+                  setGlebaSel(null);
+                  setFiltroProdutor(e.target.value);
+                }}
+                style={{ ...inputStyle, cursor: "pointer" }}
+              >
+                <option value={TODOS_PRODUTORES}>Todos os produtores</option>
+                {produtores.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nome}
+                  </option>
+                ))}
+                <option value={SEM_PRODUTOR}>Sem produtor</option>
+              </select>
+            </label>
+          )}
           {(aba === "planejamento" || aba === "orcamento") && (
             <label className="flex min-w-[200px] flex-1 flex-col gap-1.5">
               <span className={rotuloCampo}>Imóvel</span>
@@ -238,7 +264,7 @@ function Producao() {
                   placeholder={
                     aba === "coleta"
                       ? "Placa, motorista, gleba, destino ou romaneio"
-                      : "Gleba, talhão, cultura ou cultivar"
+                      : "Gleba, talhão, produtor, cultura ou cultivar"
                   }
                   style={{ ...inputStyle, width: "100%", paddingLeft: 34 }}
                 />

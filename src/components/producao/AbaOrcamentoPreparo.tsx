@@ -72,7 +72,9 @@ export function AbaOrcamentoPreparo({ fin }: { fin: Producao }) {
                     </span>
                   </span>
                   <span className="relative mt-0.5 block text-[11px] text-ink-3">
-                    {g.talhao ?? g.imovel} · {fmt(g.area_ha, 1)} ha · {g.qtd_aplicacoes} itens
+                    {g.talhao ?? g.imovel}
+                    {g.produtor_nome ? ` · ${g.produtor_nome}` : ""} · {fmt(g.area_ha, 1)} ha ·{" "}
+                    {g.qtd_aplicacoes} itens
                   </span>
                 </button>
               );
@@ -87,8 +89,9 @@ export function AbaOrcamentoPreparo({ fin }: { fin: Producao }) {
             titulo={`Gleba ${glebaAtual.codigo} — ${glebaAtual.talhao ?? glebaAtual.imovel}`}
             subtitulo={
               <>
-                {glebaAtual.imovel} · {fmt(glebaAtual.area_ha)} ha ({fmt(glebaAtual.area_alq)} alq)
-                ·{" "}
+                {glebaAtual.imovel}
+                {glebaAtual.produtor_nome ? ` · ${glebaAtual.produtor_nome}` : ""} ·{" "}
+                {fmt(glebaAtual.area_ha)} ha ({fmt(glebaAtual.area_alq)} alq) ·{" "}
                 {glebaAtual.especie && glebaAtual.especie !== "0"
                   ? glebaAtual.especie
                   : "sem cultura"}{" "}
