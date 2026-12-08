@@ -15,6 +15,7 @@ import {
   recortarPorProdutor,
   type Produtor,
 } from "@/lib/producao/produtores";
+import { montarReferencias, type LinhaAplicacao } from "@/lib/producao/sugestoes";
 
 export const MESES_PROD = [
   "JAN",
@@ -451,4 +452,26 @@ export async function integrarFinanceiro(
     meses: meses.map((v) => Math.round(v * 100) / 100),
     total: Math.round(meses.reduce((a, b) => a + b, 0) * 100) / 100,
   });
+}
+
+/** Referência do autocompletar da grade de aplicações: valores distintos já
+ *  lançados em producao_aplicacoes (todas as safras) e o último uso de cada
+ *  produto. Só leitura, com o token de quem pediu (RLS vale); a tela carrega
+ *  uma vez ao abrir a aba e filtra no navegador. */
+export async function referenciasAplicacoes(client: SupabaseClient): Promise<Response> {
+  const linhas: LinhaAplicacao[] = [];
+  for (;;) {
+    const pagina = ok(
+      await client
+        .from("producao_aplicacoes")
+        .select(
+          "nome_comercial,ingrediente_ativo,unidade_medida,empresa,preco,data_aplicacao,created_at",
+        )
+        .order("id")
+        .range(linhas.length, linhas.length + PAGINA - 1),
+    ) as LinhaAplicacao[];
+    linhas.push(...pagina);
+    if (pagina.length < PAGINA) break;
+  }
+  return json(montarReferencias(linhas));
 }
