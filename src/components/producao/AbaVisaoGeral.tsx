@@ -41,10 +41,8 @@ export function AbaVisaoGeral({ fin }: { fin: Producao }) {
 
   return (
     <>
-      <div
-        className="grid gap-3.5"
-        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}
-      >
+      {/* celular: 2 por linha; computador: como antes (auto-fit de 220px) */}
+      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-[repeat(auto-fit,minmax(220px,1fr))]">
         {kpis.map((k, i) => (
           <KpiCartao
             key={k.label}

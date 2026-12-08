@@ -33,6 +33,20 @@ describe("filtro de período do Dashboard", () => {
     );
   });
 
+  it("definir troca as duas datas do rascunho e só muda a consulta ao aplicar", () => {
+    const inicial = filtroPeriodoInicial(new Date(2026, 5, 18));
+    const definido = reduzirFiltroPeriodoDashboard(inicial, {
+      tipo: "definir",
+      periodo: { inicio: "2026-06-01", fim: "2026-06-30" },
+    });
+
+    expect(definido.rascunho).toEqual({ inicio: "2026-06-01", fim: "2026-06-30" });
+    expect(definido.aplicado).toEqual(inicial.aplicado);
+    expect(
+      chaveResumoDashboard(reduzirFiltroPeriodoDashboard(definido, { tipo: "aplicar" }).aplicado),
+    ).toBe("/dashboard/resumo-real?inicio=2026-06-01&fim=2026-06-30");
+  });
+
   it("não aplica um intervalo incompleto ou invertido", () => {
     const inicial = filtroPeriodoInicial(new Date(2026, 5, 18));
     const invertido = reduzirFiltroPeriodoDashboard(inicial, {

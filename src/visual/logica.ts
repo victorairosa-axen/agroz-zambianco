@@ -29,6 +29,38 @@ export function formatarNumero(v: number, formato: Formato = "inteiro"): string 
   }
 }
 
+const umaCasa = new Intl.NumberFormat("pt-BR", { maximumFractionDigits: 1 });
+
+/**
+ * Real abreviado para o KPI compacto do celular: "R$ 1,2 mi", "R$ 3,4 bi", "R$ 123,5 mil".
+ * Abaixo de R$ 100 mil volta o valor cheio (cabe no cartão). O valor cheio vai no balão.
+ */
+export function abreviarMoeda(v: number): string {
+  if (!Number.isFinite(v)) return "—";
+  const a = Math.abs(v);
+  const sinal = v < 0 ? "-" : "";
+  if (a >= 1e9) return `${sinal}R$ ${umaCasa.format(a / 1e9)} bi`;
+  if (a >= 1e6) return `${sinal}R$ ${umaCasa.format(a / 1e6)} mi`;
+  if (a >= 1e5) return `${sinal}R$ ${umaCasa.format(a / 1e3)} mil`;
+  return formatarNumero(v, "moeda");
+}
+
+/**
+ * Versão curta de um texto em reais já formatado ("R$ 1.234.567,89" → "R$ 1,2 mi").
+ * Devolve null quando o texto não é dinheiro ou quando a versão curta seria igual.
+ */
+export function abreviarTextoMoeda(texto: string): string | null {
+  const m = /^(-?)\s*R\$\s*(-?)\s*([\d.]+(?:,\d+)?)$/.exec(
+    texto.replace(/[\u00a0\u202f]/g, " ").trim(),
+  );
+  if (!m) return null;
+  const v = Number((m[3] ?? "").replace(/\./g, "").replace(",", "."));
+  if (!Number.isFinite(v)) return null;
+  const negativo = m[1] === "-" || m[2] === "-";
+  if (Math.abs(v) < 1e5) return null;
+  return abreviarMoeda(negativo ? -v : v);
+}
+
 /** Quebra o texto em colunas para o odômetro: dígitos rolam, o resto troca com crossfade. */
 export function partirDigitos(
   texto: string,

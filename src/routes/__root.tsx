@@ -9,15 +9,15 @@ import {
   Scripts,
   type ErrorComponentProps,
 } from "@tanstack/react-router";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { MotionConfig, motion } from "motion/react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { BarraInferior } from "@/components/layout/BarraInferior";
 import { Sidebar } from "@/components/layout/Sidebar";
 import { TopBar } from "@/components/layout/TopBar";
 import { Toaster } from "@/components/ui/sonner";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { useSessaoObrigatoria } from "@/lib/sessao";
 import { MOLA_SUAVE } from "@/visual/movimento";
 import { useRecolhido } from "@/visual/useRecolhido";
@@ -86,7 +86,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "Zambianco Agro ERP" },
       { name: "description", content: "Plataforma de Gestão Agrícola" },
       { property: "og:title", content: "Zambianco Agro ERP" },
@@ -126,8 +126,6 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
-  // No celular o menu vira gaveta; a partir de lg ele fica fixo à esquerda.
-  const [menuAberto, setMenuAberto] = useState(false);
   // No desktop o menu recolhe para um trilho de ícones (lembrado no navegador).
   const [recolhido, alternarMenu] = useRecolhido("menu");
   // Todas as telas exigem login, menos a própria tela de login.
@@ -167,21 +165,16 @@ function RootComponent() {
             <Sidebar recolhido={recolhido} aoAlternar={alternarMenu} />
           </motion.div>
 
-          <Sheet open={menuAberto} onOpenChange={setMenuAberto}>
-            <SheetContent side="left" className="w-72 border-sidebar-border bg-sidebar p-0">
-              <SheetTitle className="sr-only">Menu de navegação</SheetTitle>
-              <Sidebar aoNavegar={() => setMenuAberto(false)} />
-            </SheetContent>
-          </Sheet>
-
           <div className="flex min-w-0 flex-1 flex-col">
-            <TopBar aoAbrirMenu={() => setMenuAberto(true)} />
-            <main className="flex-1 overflow-y-auto bg-background p-4 md:p-6">
+            <TopBar />
+            <main className="conteudo-com-barra flex-1 overflow-y-auto bg-background p-4 md:p-6">
               {/* Rotas filhas renderizam aqui */}
               <Outlet />
             </main>
           </div>
         </div>
+        {/* No celular o menu é a barra de baixo; a partir de lg, o menu lateral. */}
+        <BarraInferior />
         <Toaster />
       </QueryClientProvider>
     </MotionConfig>

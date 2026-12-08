@@ -17,6 +17,8 @@ import {
   BarChart3,
   Ruler,
   Grid3x3,
+  Maximize2,
+  SquareDashed,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { RegistrosFrota } from "@/components/frota/RegistrosFrota";
@@ -252,6 +254,25 @@ function PatrimonioPage() {
                       carregando={loadingTalhoes}
                       indice={1}
                     />
+                    {/* 2 blocos extras só no celular: contas sobre os mesmos talhões já carregados */}
+                    <div className="contents lg:hidden">
+                      <KpiCartao
+                        rotulo="Maior talhão"
+                        valor={formatHectares(maiorTalhao)}
+                        icone={Maximize2}
+                        apoio="área do maior talhão"
+                        carregando={loadingTalhoes}
+                        indice={2}
+                      />
+                      <KpiCartao
+                        rotulo="Fora de talhões"
+                        valor={formatHectares(Math.max(0, areaTotal - areaTalhoes))}
+                        icone={SquareDashed}
+                        apoio="área total menos talhões"
+                        carregando={loadingTalhoes}
+                        indice={3}
+                      />
+                    </div>
                   </div>
 
                   <div className="flex items-center justify-between">

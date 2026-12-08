@@ -4,16 +4,11 @@ import { apiFetch } from "@/lib/api";
 import { useAppStore } from "@/lib/store";
 import { formatCurrency } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { FolhaPagamento } from "@/types";
 import { Banknote, CircleCheck, MinusCircle, Wallet } from "lucide-react";
 import { BarraProgresso, EsqueletoTabela, KpiCartao, Selo } from "@/visual";
+import { FiltroPeriodo } from "@/components/shared/FiltroPeriodo";
+import { estadoInicial } from "@/components/shared/periodo";
 
 const MESES = [
   "Janeiro",
@@ -91,30 +86,18 @@ export function FuncionariosFolha() {
       {/* Ações: período e gerar a folha */}
       <div className="sup sup--estatico p-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
-            <Select value={mes} onValueChange={setMes}>
-              <SelectTrigger className="w-[150px]" aria-label="Mês da folha">
-                <SelectValue placeholder="Mês" />
-              </SelectTrigger>
-              <SelectContent>
-                {[...Array(12)].map((_, i) => (
-                  <SelectItem key={i + 1} value={(i + 1).toString()}>
-                    {MESES[i]}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Select value={ano} onValueChange={setAno}>
-              <SelectTrigger className="w-[100px]" aria-label="Ano da folha">
-                <SelectValue placeholder="Ano" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="2024">2024</SelectItem>
-                <SelectItem value="2025">2025</SelectItem>
-                <SelectItem value="2026">2026</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
+          {/* folha é por mês: o servidor continua recebendo mes e ano */}
+          <FiltroPeriodo
+            modos={["mes"]}
+            rotulo="Mês da folha"
+            className="min-w-0 max-w-full"
+            valor={{ ...estadoInicial("mes"), mes: { ano: Number(ano), mes: Number(mes) } }}
+            aoMudar={(novo) => {
+              setMes(String(novo.mes.mes));
+              setAno(String(novo.mes.ano));
+            }}
+            limitesMes={{ min: { ano: 2024, mes: 1 }, max: { ano: currentYear, mes: 12 } }}
+          />
 
           <Button
             onClick={handleGerarFolha}
@@ -135,7 +118,7 @@ export function FuncionariosFolha() {
 
       {/* Totais agregados do período */}
       {totais ? (
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           <KpiCartao
             rotulo="Salário bruto"
             valor={totais.bruto}

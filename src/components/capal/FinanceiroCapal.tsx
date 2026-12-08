@@ -6,7 +6,14 @@ import { Link } from "@tanstack/react-router";
 import useSWR from "swr";
 import { AlertTriangle, CalendarClock, ShieldCheck, Wallet } from "lucide-react";
 import { apiFetch } from "@/lib/api";
-import { hojeBrasil, somarDias, type ResumoExtrato } from "@/lib/capal/consulta";
+import { hojeBrasil, type ResumoExtrato } from "@/lib/capal/consulta";
+import { FiltroPeriodo } from "@/components/shared/FiltroPeriodo";
+import {
+  estadoInicial,
+  intervaloDoEstado,
+  intervaloDoMes,
+  mesDe,
+} from "@/components/shared/periodo";
 import { cn } from "@/lib/utils";
 import {
   BarraSelecao,
@@ -118,13 +125,6 @@ const SUBS: [Sub, string][] = [
   ["saldos", "Saldos e limites"],
   ["coletas", "Coletas"],
 ];
-type Atalho = "mes" | "30d" | "ano" | "livre";
-const ATALHOS: { id: Atalho; rotulo: string }[] = [
-  { id: "mes", rotulo: "Mês corrente" },
-  { id: "30d", rotulo: "Últimos 30 dias" },
-  { id: "ano", rotulo: "Ano" },
-  { id: "livre", rotulo: "Escolher datas" },
-];
 const SITUACOES: [string, string][] = [
   ["pendente,parcial", "Em aberto"],
   ["pendente", "Pendente"],
@@ -133,17 +133,6 @@ const SITUACOES: [string, string][] = [
   ["cancelado", "Cancelado"],
   ["", "Todas"],
 ];
-
-function periodoDo(atalho: Atalho, livre: { inicio: string; fim: string }) {
-  const hoje = hojeBrasil();
-  if (atalho === "30d") return { inicio: somarDias(hoje, -30), fim: hoje };
-  if (atalho === "ano")
-    return { inicio: `${hoje.slice(0, 4)}-01-01`, fim: `${hoje.slice(0, 4)}-12-31` };
-  if (atalho === "livre") return livre;
-  const [a, m] = [Number(hoje.slice(0, 4)), Number(hoje.slice(5, 7))];
-  const ultimo = new Date(Date.UTC(a, m, 0)).getUTCDate();
-  return { inicio: `${hoje.slice(0, 7)}-01`, fim: `${hoje.slice(0, 7)}-${ultimo}` };
-}
 
 const campo =
   "h-9 rounded-lg border border-border-strong bg-surface px-3 texto-pequeno text-ink transition-colors focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/25";
@@ -162,12 +151,12 @@ export function FinanceiroCapal() {
   const status = useSWR<RespStatus>("/capal/status", apiFetch, { refreshInterval: 120000 });
   const [sel, setSel] = useState<string[]>([]);
   const [sub, setSub] = useState<Sub>("extrato");
-  const [atalho, setAtalho] = useState<Atalho>("mes");
-  const [livre, setLivre] = useState(() => periodoDo("mes", { inicio: "", fim: "" }));
+  // filtro de data único; o servidor continua recebendo `inicio` e `fim`
+  const [filtroData, setFiltroData] = useState(() => estadoInicial("mes"));
   const [busca, setBusca] = useState("");
   const [situacao, setSituacao] = useState("pendente,parcial");
 
-  const periodo = periodoDo(atalho, livre);
+  const periodo = intervaloDoEstado(filtroData) ?? intervaloDoMes(filtroData.mes);
   const qs = (extra: Record<string, string> = {}) =>
     new URLSearchParams({
       ...(sel.length ? { matriculas: sel.join(",") } : {}),
@@ -316,32 +305,15 @@ export function FinanceiroCapal() {
       {/* filtros */}
       <div className="sup sup--estatico flex flex-col gap-3 px-4 py-3">
         <div className="flex flex-wrap items-end gap-3">
-          <div className="flex flex-col gap-1">
+          <div className="flex min-w-0 max-w-full flex-col gap-1">
             <span className={rotuloCampo}>Período</span>
-            <BarraSelecao opcoes={ATALHOS} ativa={atalho} aoTrocar={setAtalho} rotulo="Período" />
+            <FiltroPeriodo
+              valor={filtroData}
+              aoMudar={setFiltroData}
+              limitesMes={{ max: mesDe(hojeBrasil()) }}
+              limitesAno={{ max: mesDe(hojeBrasil()).ano }}
+            />
           </div>
-          {atalho === "livre" && (
-            <>
-              <label className="flex flex-col gap-1">
-                <span className={rotuloCampo}>De</span>
-                <input
-                  type="date"
-                  className={campo}
-                  value={livre.inicio}
-                  onChange={(e) => setLivre((l) => ({ ...l, inicio: e.target.value }))}
-                />
-              </label>
-              <label className="flex flex-col gap-1">
-                <span className={rotuloCampo}>Até</span>
-                <input
-                  type="date"
-                  className={campo}
-                  value={livre.fim}
-                  onChange={(e) => setLivre((l) => ({ ...l, fim: e.target.value }))}
-                />
-              </label>
-            </>
-          )}
           <label className="flex min-w-[200px] flex-1 flex-col gap-1">
             <span className={rotuloCampo}>Buscar</span>
             <input

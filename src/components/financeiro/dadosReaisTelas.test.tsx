@@ -5,6 +5,7 @@ import { SWRConfig } from "swr";
 import { DashboardPage } from "../../routes/dashboard";
 import { chaveResumoDashboard, filtroPeriodoInicial } from "@/components/dashboard/filtroPeriodo";
 import { TitulosReais } from "@/components/financeiro/TitulosReais";
+import { dataBr } from "@/components/shared/periodo";
 
 describe("telas de dados reais com respostas simuladas", () => {
   it("renderiza indicadores do Dashboard e custos por safra/gleba com fixture fictícia", () => {
@@ -56,8 +57,8 @@ describe("telas de dados reais com respostas simuladas", () => {
         createElement(DashboardPage),
       ),
     );
-    expect(html).toContain(`value="${aplicado.inicio}"`);
-    expect(html).toContain(`value="${aplicado.fim}"`);
+    // filtro único: começa em "Ano" e mostra o período aplicado por extenso
+    expect(html).toContain(`${dataBr(aplicado.inicio)} a ${dataBr(aplicado.fim)}`);
     expect(html).toContain("Aplicar");
     expect(html).toContain("Pago no período");
     expect(html).toContain("Recebido no período");
