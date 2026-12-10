@@ -493,6 +493,73 @@ export type Database = {
         }
         Relationships: []
       }
+      despesas_veiculos: {
+        Row: {
+          created_at: string
+          data: string
+          fazenda_id: string | null
+          fornecedor: string | null
+          id: string
+          lancamento_financeiro_id: string | null
+          maquina_id: string
+          observacoes: string | null
+          tipo: string
+          updated_at: string
+          valor_total: number
+          vencimento: string | null
+        }
+        Insert: {
+          created_at?: string
+          data?: string
+          fazenda_id?: string | null
+          fornecedor?: string | null
+          id?: string
+          lancamento_financeiro_id?: string | null
+          maquina_id: string
+          observacoes?: string | null
+          tipo?: string
+          updated_at?: string
+          valor_total?: number
+          vencimento?: string | null
+        }
+        Update: {
+          created_at?: string
+          data?: string
+          fazenda_id?: string | null
+          fornecedor?: string | null
+          id?: string
+          lancamento_financeiro_id?: string | null
+          maquina_id?: string
+          observacoes?: string | null
+          tipo?: string
+          updated_at?: string
+          valor_total?: number
+          vencimento?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "despesas_veiculos_fazenda_id_fkey"
+            columns: ["fazenda_id"]
+            isOneToOne: false
+            referencedRelation: "fazendas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "despesas_veiculos_lancamento_financeiro_id_fkey"
+            columns: ["lancamento_financeiro_id"]
+            isOneToOne: false
+            referencedRelation: "lancamentos_financeiros"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "despesas_veiculos_maquina_id_fkey"
+            columns: ["maquina_id"]
+            isOneToOne: false
+            referencedRelation: "maquinas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       estoque_insumos: {
         Row: {
           created_at: string

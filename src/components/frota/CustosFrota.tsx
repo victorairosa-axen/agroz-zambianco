@@ -43,6 +43,7 @@ type Relatorio = {
     manutencao: number;
     pecas: number;
     oleo_lubrificante: number;
+    documentos?: number;
     outros: number;
     total: number;
     litros: number;
@@ -61,6 +62,7 @@ const CATS: Record<string, string> = {
   manutencao: "Mão de obra / manutenção",
   pecas: "Peças",
   oleo_lubrificante: "Óleos e lubrificantes",
+  documentos: "IPVA, seguro e taxas",
   outros: "Outros",
 };
 // Verde é a única cor de destaque: as categorias vão do verde forte ao cinza.
@@ -69,6 +71,7 @@ const CORES: Record<string, string> = {
   manutencao: "var(--heat-3)",
   pecas: "var(--heat-2)",
   oleo_lubrificante: "var(--heat-1)",
+  documentos: "var(--ink-3)",
   outros: "var(--ink-4)",
 };
 const PALETA = Object.values(CORES);
@@ -131,7 +134,7 @@ export function CustosFrota() {
       <div>
         <h3 className="font-display texto-grande font-bold text-ink">Custos de frota e máquinas</h3>
         <p className="texto-mini text-ink-3">
-          Combustível, manutenção, peças e óleos por período e por máquina
+          Combustível, manutenção, peças, óleos, IPVA e seguro por período e por máquina
         </p>
       </div>
 
@@ -361,6 +364,7 @@ export function CustosFrota() {
                 <TableHead className="text-right">Manutenção</TableHead>
                 <TableHead className="text-right">Peças</TableHead>
                 <TableHead className="text-right">Óleos</TableHead>
+                <TableHead className="text-right">IPVA/seguro</TableHead>
                 <TableHead className="text-right">Total</TableHead>
                 <TableHead className="text-right">Litros</TableHead>
                 <TableHead className="text-right">KM</TableHead>
@@ -374,7 +378,7 @@ export function CustosFrota() {
             <TableBody>
               {(r?.por_maquina ?? []).length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={13} className="text-center py-6 text-ink-3 texto-pequeno">
+                  <TableCell colSpan={14} className="text-center py-6 text-ink-3 texto-pequeno">
                     Sem custos lançados.
                   </TableCell>
                 </TableRow>
@@ -401,6 +405,9 @@ export function CustosFrota() {
                     </TableCell>
                     <TableCell className="text-right tabular-nums">
                       {formatCurrency(m.oleo_lubrificante)}
+                    </TableCell>
+                    <TableCell className="text-right tabular-nums">
+                      {formatCurrency(m.documentos ?? 0)}
                     </TableCell>
                     <TableCell className="text-right tabular-nums font-semibold">
                       {formatCurrency(m.total)}
@@ -431,8 +438,8 @@ export function CustosFrota() {
       </Card>
       <p className="texto-mini text-ink-3">
         Abastecimentos em tanque próprio entram no custo da máquina, mas não somam de novo no total
-        geral (o diesel já foi contado na compra). KM e horas consideram as leituras dentro do
-        período.
+        geral (o diesel já foi contado na compra). IPVA, seguro e taxas entram pela data do
+        lançamento. KM e horas consideram as leituras dentro do período.
       </p>
     </div>
   );

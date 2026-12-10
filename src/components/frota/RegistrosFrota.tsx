@@ -48,6 +48,7 @@ type Chaves =
   | "fazenda_id"
   | "insumo_id"
   | "data"
+  | "vencimento"
   | "combustivel"
   | "origem"
   | "tipo"
@@ -95,7 +96,7 @@ type Campo = {
 };
 
 export type RecursoFrota =
-  "abastecimentos" | "manutencoes" | "compras-combustivel" | "compras-insumos";
+  "abastecimentos" | "manutencoes" | "compras-combustivel" | "compras-insumos" | "despesas-veiculo";
 
 const VEICULOS = ["Caminhão", "Utilitário"];
 const COMBUSTIVEIS: Opcao[] = [
@@ -117,6 +118,13 @@ const TIPOS_MANUT: Opcao[] = [
 const CAT_INSUMO: Opcao[] = [
   { value: "oleo_lubrificante", label: "Óleo / lubrificante" },
   { value: "pecas", label: "Peças" },
+  { value: "outros", label: "Outros" },
+];
+/** IPVA, seguro e taxas do veículo (tabela despesas_veiculos). */
+const TIPOS_DOC: Opcao[] = [
+  { value: "ipva", label: "IPVA" },
+  { value: "seguro", label: "Seguro" },
+  { value: "licenciamento", label: "Licenciamento" },
   { value: "outros", label: "Outros" },
 ];
 
@@ -226,6 +234,28 @@ function camposDe(
         { nome: "documento", rotulo: "Documento/NF", tipo: "text" },
         { nome: "observacoes", rotulo: "Observações", tipo: "textarea", largo: true },
       ];
+    case "despesas-veiculo":
+      return [
+        {
+          nome: "maquina_id",
+          rotulo: "Máquina/veículo",
+          tipo: "select",
+          opcoes: "maquinas",
+          obrigatorio: true,
+        },
+        { nome: "tipo", rotulo: "Tipo", tipo: "select", opcoes: TIPOS_DOC, obrigatorio: true },
+        { nome: "data", rotulo: "Data", tipo: "date", obrigatorio: true },
+        { nome: "vencimento", rotulo: "Vencimento", tipo: "date" },
+        { nome: "fornecedor", rotulo: "Seguradora/órgão", tipo: "text" },
+        {
+          nome: "valor_total",
+          rotulo: "Valor (R$)",
+          tipo: "number",
+          passo: "0.01",
+          obrigatorio: true,
+        },
+        { nome: "observacoes", rotulo: "Observações", tipo: "textarea", largo: true },
+      ];
     default:
       return [
         {
@@ -270,6 +300,7 @@ function totalCalculado(recurso: RecursoFrota, f: Form) {
   const n = (k: Chaves) => Number(f[k] || 0);
   if (recurso === "manutencoes") return n("valor_pecas") + n("valor_mao_obra");
   if (recurso === "compras-insumos") return n("quantidade") * n("valor_unitario");
+  if (recurso === "despesas-veiculo") return n("valor_total");
   return n("litros") * n("preco_litro");
 }
 
@@ -345,6 +376,7 @@ export function RegistrosFrota({ recurso, titulo, escopo = "maquinas", maquinaId
       if (recurso === "abastecimentos") f.origem = "posto";
       if (recurso === "manutencoes") f.tipo = "corretiva";
       if (recurso === "compras-insumos") f.categoria = "oleo_lubrificante";
+      if (recurso === "despesas-veiculo") f.tipo = "ipva";
       if (fazendaId && "fazenda_id" in f) f.fazenda_id = fazendaId;
       if (maquinaId && "maquina_id" in f) f.maquina_id = maquinaId;
       if (recurso === "abastecimentos" && f.maquina_id) {
@@ -488,36 +520,48 @@ export function RegistrosFrota({ recurso, titulo, escopo = "maquinas", maquinaId
             },
             { rot: "Máquina", val: (r: Registro) => (r.maquina_id ? nomeMaq(r) : "—") },
           ]
-        : [
-            {
-              rot: "Litros",
-              val: (r: Registro) => Number(r.litros).toLocaleString("pt-BR"),
-              dir: true,
-            },
-            {
-              rot: "R$/L",
-              val: (r: Registro) =>
-                Number(r.preco_litro).toLocaleString("pt-BR", { minimumFractionDigits: 3 }),
-              dir: true,
-            },
-            ...(recurso === "abastecimentos"
-              ? [
-                  {
-                    rot: escopo === "veiculos" ? "KM" : "Horímetro",
-                    val: (r: Registro) =>
-                      (
-                        (escopo === "veiculos" ? r.km : r.horimetro) as number | null
-                      )?.toLocaleString("pt-BR") ?? "—",
-                    dir: true,
-                  },
-                  {
-                    rot: "Origem",
-                    val: (r: Registro) =>
-                      r.origem === "estoque_proprio" ? "Tanque próprio" : "Posto",
-                  },
-                ]
-              : []),
-          ]),
+        : recurso === "despesas-veiculo"
+          ? [
+              {
+                rot: "Tipo",
+                val: (r: Registro) =>
+                  TIPOS_DOC.find((t) => t.value === r.tipo)?.label ?? (r.tipo as string),
+              },
+              {
+                rot: "Vencimento",
+                val: (r: Registro) => (r.vencimento ? formatDate(r.vencimento as string) : "—"),
+              },
+            ]
+          : [
+              {
+                rot: "Litros",
+                val: (r: Registro) => Number(r.litros).toLocaleString("pt-BR"),
+                dir: true,
+              },
+              {
+                rot: "R$/L",
+                val: (r: Registro) =>
+                  Number(r.preco_litro).toLocaleString("pt-BR", { minimumFractionDigits: 3 }),
+                dir: true,
+              },
+              ...(recurso === "abastecimentos"
+                ? [
+                    {
+                      rot: escopo === "veiculos" ? "KM" : "Horímetro",
+                      val: (r: Registro) =>
+                        (
+                          (escopo === "veiculos" ? r.km : r.horimetro) as number | null
+                        )?.toLocaleString("pt-BR") ?? "—",
+                      dir: true,
+                    },
+                    {
+                      rot: "Origem",
+                      val: (r: Registro) =>
+                        r.origem === "estoque_proprio" ? "Tanque próprio" : "Posto",
+                    },
+                  ]
+                : []),
+            ]),
     { rot: "Fornecedor", val: (r) => (r.fornecedor as string) || "—" },
     {
       rot: "Total",
@@ -666,7 +710,11 @@ export function RegistrosFrota({ recurso, titulo, escopo = "maquinas", maquinaId
             <DialogTitle>
               {editando ? "Editar" : "Novo"} — {titulo}
             </DialogTitle>
-            <DialogDescription>O valor total é calculado automaticamente.</DialogDescription>
+            <DialogDescription>
+              {recurso === "despesas-veiculo"
+                ? "O valor entra no custo da máquina na aba Custos."
+                : "O valor total é calculado automaticamente."}
+            </DialogDescription>
           </DialogHeader>
           <form
             onSubmit={(e) => {
@@ -723,12 +771,14 @@ export function RegistrosFrota({ recurso, titulo, escopo = "maquinas", maquinaId
               )}
             </div>
 
-            <div className="rounded-xl border border-[rgba(61,122,79,.18)] bg-accent-soft px-4 py-3 flex items-center justify-between">
-              <span className={ROTULO_CAMPO}>Valor total</span>
-              <span className="font-display texto-subtitulo font-bold tabular text-accent-ink">
-                {formatCurrency(totalCalculado(recurso, form))}
-              </span>
-            </div>
+            {recurso !== "despesas-veiculo" && (
+              <div className="rounded-xl border border-[rgba(61,122,79,.18)] bg-accent-soft px-4 py-3 flex items-center justify-between">
+                <span className={ROTULO_CAMPO}>Valor total</span>
+                <span className="font-display texto-subtitulo font-bold tabular text-accent-ink">
+                  {formatCurrency(totalCalculado(recurso, form))}
+                </span>
+              </div>
+            )}
 
             {!editando && (
               <div className="space-y-2">

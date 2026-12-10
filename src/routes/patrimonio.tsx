@@ -19,6 +19,7 @@ import {
   Grid3x3,
   Maximize2,
   SquareDashed,
+  ShieldCheck,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { RegistrosFrota } from "@/components/frota/RegistrosFrota";
@@ -58,6 +59,7 @@ const ABAS = [
   "abastecimentos",
   "horimetro",
   "compras",
+  "documentos",
   "custos",
 ] as const;
 
@@ -181,6 +183,7 @@ function PatrimonioPage() {
             { v: "abastecimentos", rot: "Abastecimentos", Icon: Fuel },
             { v: "horimetro", rot: "Horímetro", Icon: Gauge },
             { v: "compras", rot: "Compras", Icon: ShoppingCart },
+            { v: "documentos", rot: "IPVA e seguro", Icon: ShieldCheck },
             { v: "custos", rot: "Custos", Icon: BarChart3 },
           ].map(({ v, rot, Icon }) => (
             <TabsTrigger key={v} value={v} className="h-9 shrink-0 px-3.5 texto-pequeno">
@@ -442,6 +445,12 @@ function PatrimonioPage() {
             recurso="compras-insumos"
             titulo="Compras de óleos, lubrificantes e insumos"
           />
+        </TabsContent>
+        <TabsContent
+          value="documentos"
+          className="flex-1 min-h-0 mt-0 outline-none overflow-y-auto"
+        >
+          <RegistrosFrota recurso="despesas-veiculo" titulo="IPVA, seguro e taxas" />
         </TabsContent>
         <TabsContent value="custos" className="flex-1 min-h-0 mt-0 outline-none overflow-y-auto">
           <CustosFrota />
