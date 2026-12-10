@@ -138,6 +138,7 @@ export const GRUPOS: { titulo: string | null; itens: Item[] }[] = [
           { name: "Abastecimentos", aba: "abastecimentos", icon: Fuel },
           { name: "Horímetro", aba: "horimetro", icon: Gauge },
           { name: "Compras", aba: "compras", icon: ShoppingCart },
+          { name: "IPVA e seguro", aba: "documentos", icon: ShieldCheck },
           { name: "Custos", aba: "custos", icon: BarChart3 },
         ],
       },

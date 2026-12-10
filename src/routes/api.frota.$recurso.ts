@@ -15,6 +15,7 @@ const SELECT: Record<string, string> = {
   manutencoes: "*, maquina:maquinas(nome, tipo)",
   compras_combustivel: "*",
   compras_insumos: "*, maquina:maquinas(nome, tipo), insumo:insumos(nome, unidade_medida)",
+  despesas_veiculos: "*, maquina:maquinas(nome, tipo)",
 };
 
 export const Route = createFileRoute("/api/frota/$recurso")({

@@ -4,7 +4,7 @@ import { getSupabase, json, handle, ok, query } from "@/lib/db.server";
 type Linha = {
   data: string;
   mes: string; // YYYY-MM
-  categoria: "combustivel" | "manutencao" | "pecas" | "oleo_lubrificante" | "outros";
+  categoria: "combustivel" | "manutencao" | "pecas" | "oleo_lubrificante" | "documentos" | "outros";
   origem: string;
   maquina_id: string | null;
   fazenda_id: string | null;
@@ -44,12 +44,13 @@ export const Route = createFileRoute("/api/frota/relatorio")({
             return r;
           };
 
-          const [maquinas, abast, manut, compComb, compIns, kms, hors] = await Promise.all([
+          const [maquinas, abast, manut, compComb, compIns, docs, kms, hors] = await Promise.all([
             sb.from("maquinas").select("id, nome, tipo, fazenda_id, km_atual, horimetro_atual"),
             filtro(sb.from("abastecimentos").select("*")),
             filtro(sb.from("manutencoes").select("*")),
             filtro(sb.from("compras_combustivel").select("*")),
             filtro(sb.from("compras_insumos").select("*")),
+            filtro(sb.from("despesas_veiculos").select("*")),
             sb.from("historico_km_maquinas").select("maquina_id, km_registrado, data_registro"),
             sb.from("historico_horimetro_maquinas").select("maquina_id, horimetro, data_registro"),
           ]);
@@ -71,6 +72,10 @@ export const Route = createFileRoute("/api/frota/relatorio")({
           for (const c of ok(compIns)) {
             const cat = c.categoria === "oleo_lubrificante" ? "oleo_lubrificante" : c.categoria === "pecas" ? "pecas" : "outros";
             push({ data: c.data, categoria: cat, origem: "compra_insumo", maquina_id: c.maquina_id, fazenda_id: c.fazenda_id, valor: Number(c.valor_total), litros: 0 });
+          }
+          // IPVA, seguro, licenciamento: custo da máquina/veículo (categoria "documentos").
+          for (const d of ok(docs)) {
+            push({ data: d.data, categoria: "documentos", origem: `documento_${d.tipo}`, maquina_id: d.maquina_id, fazenda_id: d.fazenda_id, valor: Number(d.valor_total), litros: 0 });
           }
 
           const passaTipo = (id: string | null) => {
@@ -132,6 +137,7 @@ export const Route = createFileRoute("/api/frota/relatorio")({
                 manutencao: soma(ls.filter((l) => l.categoria === "manutencao")),
                 pecas: soma(ls.filter((l) => l.categoria === "pecas")),
                 oleo_lubrificante: soma(ls.filter((l) => l.categoria === "oleo_lubrificante")),
+                documentos: soma(ls.filter((l) => l.categoria === "documentos")),
                 outros: soma(ls.filter((l) => l.categoria === "outros")),
                 total,
                 litros,

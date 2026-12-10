@@ -9,13 +9,19 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { ApiError, apagarConferido, ok } from "@/lib/db.server";
 
-export type Recurso = "abastecimentos" | "manutencoes" | "compras-combustivel" | "compras-insumos";
+export type Recurso =
+  | "abastecimentos"
+  | "manutencoes"
+  | "compras-combustivel"
+  | "compras-insumos"
+  | "despesas-veiculo";
 
 export const TABELAS: Record<Recurso, string> = {
   abastecimentos: "abastecimentos",
   manutencoes: "manutencoes",
   "compras-combustivel": "compras_combustivel",
   "compras-insumos": "compras_insumos",
+  "despesas-veiculo": "despesas_veiculos",
 };
 
 const CATEGORIA: Record<Recurso, string> = {
@@ -23,7 +29,29 @@ const CATEGORIA: Record<Recurso, string> = {
   manutencoes: "Manutenção de Máquinas",
   "compras-combustivel": "Combustíveis e Lubrificantes",
   "compras-insumos": "Combustíveis e Lubrificantes",
+  "despesas-veiculo": "Impostos e Taxas",
 };
+
+/** IPVA, seguro, licenciamento e outras despesas de documento do veículo. */
+export const TIPOS_DESPESA_VEICULO = ["ipva", "seguro", "licenciamento", "outros"] as const;
+
+const ROTULO_DESPESA_VEICULO: Record<string, string> = {
+  ipva: "IPVA",
+  seguro: "Seguro",
+  licenciamento: "Licenciamento",
+  outros: "Despesa de documento",
+};
+
+/** Categoria do Financeiro do registro. IPVA e licenciamento são tributo;
+ *  seguro e outros não têm categoria própria e vão em "Outras Despesas". */
+export function categoriaFinanceira(recurso: Recurso, reg: Record<string, unknown>) {
+  if (recurso === "despesas-veiculo") {
+    return reg["tipo"] === "ipva" || reg["tipo"] === "licenciamento"
+      ? "Impostos e Taxas"
+      : "Outras Despesas";
+  }
+  return CATEGORIA[recurso];
+}
 
 const CAMPOS: Record<Recurso, string[]> = {
   abastecimentos: [
@@ -42,11 +70,15 @@ const CAMPOS: Record<Recurso, string[]> = {
     "insumo_id", "fazenda_id", "maquina_id", "fornecedor", "data", "quantidade", "unidade_medida",
     "valor_unitario", "categoria", "observacoes",
   ],
+  "despesas-veiculo": [
+    "maquina_id", "fazenda_id", "tipo", "data", "vencimento", "fornecedor", "valor_total",
+    "observacoes",
+  ],
 };
 
 const NUMERICOS = new Set([
   "litros", "preco_litro", "km", "horimetro", "valor_pecas", "valor_mao_obra", "quantidade",
-  "valor_unitario",
+  "valor_unitario", "valor_total",
 ]);
 
 export function isRecurso(r: string): r is Recurso {
@@ -77,11 +109,23 @@ export function normalizar(recurso: Recurso, raw: Record<string, unknown>, atual
   } else if (recurso === "manutencoes") {
     if (!m["descricao"]) throw new ApiError(422, "Informe a descrição do serviço");
     out["valor_total"] = r2(n("valor_pecas") + n("valor_mao_obra"));
+  } else if (recurso === "despesas-veiculo") {
+    // Valor é digitado (não há conta): só confere que é positivo e o tipo existe.
+    if (!(n("valor_total") > 0)) throw new ApiError(422, "Informe o valor");
+    if ("valor_total" in out) out["valor_total"] = r2(n("valor_total"));
+    const tipo = m["tipo"] ?? "ipva";
+    if (!(TIPOS_DESPESA_VEICULO as readonly unknown[]).includes(tipo)) {
+      throw new ApiError(422, "Tipo inválido (use IPVA, seguro, licenciamento ou outros)");
+    }
+    if (!m["data"]) throw new ApiError(422, "Informe a data");
   } else {
     if (!(n("quantidade") > 0)) throw new ApiError(422, "Informe a quantidade");
     out["valor_total"] = r2(n("quantidade") * n("valor_unitario"));
   }
-  if ((recurso === "abastecimentos" || recurso === "manutencoes") && !m["maquina_id"]) {
+  if (
+    (recurso === "abastecimentos" || recurso === "manutencoes" || recurso === "despesas-veiculo") &&
+    !m["maquina_id"]
+  ) {
     throw new ApiError(422, "Selecione a máquina/veículo");
   }
   if (recurso === "compras-insumos" && !m["insumo_id"]) throw new ApiError(422, "Selecione o insumo");
@@ -104,6 +148,8 @@ function descricaoFinanceira(recurso: Recurso, reg: Record<string, unknown>, ext
       return `Manutenção ${extra} — ${reg["descricao"]}`;
     case "compras-combustivel":
       return `Compra de ${reg["combustivel"] ?? "combustível"} — ${reg["litros"]} L${reg["fornecedor"] ? ` (${reg["fornecedor"]})` : ""}`;
+    case "despesas-veiculo":
+      return `${ROTULO_DESPESA_VEICULO[String(reg["tipo"] ?? "ipva")] ?? "Despesa de documento"} ${extra}`.trim();
     default:
       return `Compra de ${extra} — ${reg["quantidade"]} ${reg["unidade_medida"] ?? ""}`.trim();
   }
@@ -154,7 +200,11 @@ export async function sincronizarFinanceiro(
     extra = (i?.nome as string) ?? "insumo";
   }
   const cat = ok(
-    await sb.from("categorias_financeiras").select("id").eq("nome", CATEGORIA[recurso]).limit(1),
+    await sb
+      .from("categorias_financeiras")
+      .select("id")
+      .eq("nome", categoriaFinanceira(recurso, reg))
+      .limit(1),
   );
   const lanc = {
     descricao: descricaoFinanceira(recurso, reg, extra),
