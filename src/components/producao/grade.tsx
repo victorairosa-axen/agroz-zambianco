@@ -35,6 +35,7 @@ import {
   type Sugestao,
 } from "@/lib/producao/sugestoes";
 import {
+  baseDaConta,
   aindaVale,
   faltaGravar,
   refazerSugestoes,
@@ -363,6 +364,9 @@ export function Grade<T>({
   /** gravações de sugestão: uma depois da outra */
   const fila = useRef<Promise<void>>(Promise.resolve());
   const gravando = useRef(new Map<string, Promise<boolean>>());
+  /** última gravação de cada célula: a vez dela e se o banco ficou sem o que está na tela */
+  const ultima = useRef(new Map<string, { vez: number; falhou: boolean }>());
+  const naTela = useRef(new Set<string>());
   /** sugestões da linha que está sendo criada, para a linha gravada herdar */
   const herdar = useRef<{ antes: Set<string>; marcas: Record<string, Marca> } | null>(null);
   /** campo com o foco (ver o efeito que devolve o foco) */
@@ -489,6 +493,43 @@ export function Grade<T>({
     return { atuais, campos };
   }
 
+  /** O produto ou o fornecedor de que esta sugestão depende não gravou. Ela espera: no
+   *  banco, o preço e a data do novo não podem ficar com o antigo. */
+  function origemFalhou(id: string, chave: string) {
+    const de =
+      chave === dependente?.chave
+        ? dependente.de
+        : editaveis.map((c) => c.chave).filter((k) => aoAceitarSugestao?.(k, ""));
+    return de.some((k) => k !== chave && ultima.current.get(`${id}:${k}`)?.falhou);
+  }
+
+  /** A linha saiu da tela (outra gleba, outro produtor) com o produto ou o fornecedor sem
+   *  gravar e agora voltou, com o que está no banco. As sugestões do que se perdeu voltam
+   *  junto, e continuam sendo sugestão. */
+  function voltarAoBanco(linha: T, li: number) {
+    const id = chaveLinha(linha);
+    if (!editaveis.some((c) => origemFalhou(id, c.chave))) return;
+    const { campos } = lerLinha(linha, li);
+    const noBanco = (k: string) => editaveis.find((c) => c.chave === k)?.editar?.(linha) ?? "";
+    const produto = editaveis.find((c) => aoAceitarSugestao?.(c.chave, ""))?.chave;
+    for (const { chave } of editaveis) {
+      const celula = `${id}:${chave}`;
+      ultima.current.delete(celula);
+      const m = marcas.current[celula];
+      if (!faltaGravar(m)) continue;
+      const campo = campos[chave];
+      if (campo) campo.value = noBanco(chave);
+      const daConta = chave === dependente?.chave;
+      const marca = {
+        origem: produto ? noBanco(produto) : "",
+        valor: m.gravado,
+        gravado: m.gravado,
+        ...(daConta ? { base: baseDaConta(dependente, noBanco) } : null),
+      };
+      porMarca(celula, m.gravado ? marca : undefined);
+    }
+  }
+
   /** Grava uma sugestão, uma de cada vez e sempre com o valor que vale na hora: se
    *  a pessoa digitou por cima ou a conta foi refeita, o valor antigo não vai.
    *  A célula em foco grava ao sair (a pessoa ainda pode trocar ou desfazer com Esc). */
@@ -503,6 +544,7 @@ export function Grade<T>({
         const marca = marcas.current[celula];
         const emFoco = (document.activeElement as HTMLElement | null)?.dataset?.["celula"];
         if (!faltaGravar(marca) || emFoco === celula) return;
+        if (origemFalhou(chaveLinha(linha), chave)) return;
         const envio = gravar(linha, coluna, marca.valor, marca.gravado).catch(() => false);
         gravando.current.set(celula, envio);
         const gravou = await envio;
@@ -543,8 +585,14 @@ export function Grade<T>({
       if (m && campo && campo.value !== m.valor) campo.value = m.valor;
       porMarca(`${id}:${k}`, m);
     }
+    // Além do que mudou agora, vai o que ficou para trás quando a gravação desta célula
+    // falhou: na nova tentativa a sugestão já está refeita na tela e nada "muda".
+    const pendentes = dependente?.de.includes(chave)
+      ? Object.entries(marcasDa(id)).flatMap(([k, m]) => (faltaGravar(m) ? [k] : []))
+      : [];
+    const aGravar = new Set([...Object.keys(mudam), ...pendentes]);
     // depois que o Tab levou o foco
-    setTimeout(() => Object.keys(mudam).forEach((k) => gravarSugestao(linha, k, antes)), 0);
+    setTimeout(() => aGravar.forEach((k) => gravarSugestao(linha, k, antes)), 0);
   }
 
   /** Saiu da célula de uma linha gravada. */
@@ -701,17 +749,27 @@ export function Grade<T>({
     // uma sugestão desta célula está a caminho do banco: o que a pessoa fez vale depois dela
     const aCaminho = gravando.current.get(id);
     if (aCaminho) await aCaminho;
-    else if (texto === original) return true;
+    else if (texto === original) {
+      ultima.current.delete(id); // voltou ao que o banco tem
+      return true;
+    }
     const n = ++vez.current;
+    // até o banco confirmar, continua valendo o resultado da tentativa anterior
+    ultima.current.set(id, { vez: n, falhou: ultima.current.get(id)?.falhou ?? false });
+    const terminou = (falhou: boolean) => {
+      if (ultima.current.get(id)?.vez === n) ultima.current.set(id, { vez: n, falhou });
+    };
     setCelulas((m) => marcarCelula(m, id, { tipo: "inicio", vez: n }));
     let r: void | boolean;
     try {
       r = await aoEditar(linha, coluna.chave, texto);
     } catch (e) {
+      terminou(true);
       setCelulas((m) => marcarCelula(m, id, { tipo: "falha", vez: n }));
       throw e;
     }
     const tipo = resultadoGravacao(r);
+    terminou(tipo !== "ok");
     setCelulas((m) => marcarCelula(m, id, { tipo, vez: n }));
     if (tipo === "ok")
       setTimeout(() => setCelulas((m) => marcarCelula(m, id, { tipo: "apagar", vez: n })), 1400);
@@ -849,6 +907,15 @@ export function Grade<T>({
       );
     } else herdar.current = null;
   }
+
+  useEffect(() => {
+    const antes = naTela.current;
+    naTela.current = new Set(linhas.map(chaveLinha));
+    linhas.forEach((linha, li) => {
+      if (!antes.has(chaveLinha(linha))) voltarAoBanco(linha, li);
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando as linhas mudam
+  }, [linhas]);
 
   // a linha recém-criada continua com as sugestões marcadas: corrigir o produto ou o
   // fornecedor logo depois ainda refaz o preço e a data

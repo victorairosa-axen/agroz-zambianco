@@ -40,6 +40,10 @@ export interface Dependente {
   calcular: (atuais: Valores) => Pick<Marca, "valor" | "origem" | "aviso" | "detalhe">;
 }
 
+/** Produto e fornecedor usados na conta: mudou um deles, a conta é refeita. */
+export const baseDaConta = (dep: Dependente, valor: (chave: string) => string | undefined) =>
+  dep.de.map((c) => normalizar(valor(c))).join("|");
+
 /** O que o último uso de um produto propõe para a linha. */
 export interface Proposta {
   /** nome do produto */
@@ -63,7 +67,7 @@ export function marcaDependente(
   aceitou?: { gravado: string },
 ): Marca | undefined {
   const atual = (atuais[dep.chave] ?? "").trim();
-  const base = dep.de.map((c) => normalizar(atuais[c])).join("|");
+  const base = baseDaConta(dep, (c) => atuais[c]);
   const sugestao = marca && aindaVale(marca, atual) ? marca : undefined;
   if (!sugestao && !(aceitou && celulaVazia(atual))) return undefined;
   if (sugestao?.base === base) return sugestao;
