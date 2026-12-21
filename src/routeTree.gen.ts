@@ -47,7 +47,10 @@ import { Route as ApiDashboardInsumosCompradosRouteImport } from './routes/api.d
 import { Route as ApiDashboardResumoRealRouteImport } from './routes/api.dashboard.resumo-real'
 import { Route as ApiEstoqueAlertasRouteImport } from './routes/api.estoque.alertas'
 import { Route as ApiEstoqueApropriarRouteImport } from './routes/api.estoque.apropriar'
+import { Route as ApiEstoqueComprasRouteImport } from './routes/api.estoque.compras'
+import { Route as ApiEstoqueLigacoesRouteImport } from './routes/api.estoque.ligacoes'
 import { Route as ApiEstoqueMovimentacoesRouteImport } from './routes/api.estoque.movimentacoes'
+import { Route as ApiEstoqueNotasRouteImport } from './routes/api.estoque.notas'
 import { Route as ApiFazendasIdRouteImport } from './routes/api.fazendas.$id'
 import { Route as ApiFinanceiroCategoriasDespesaRouteImport } from './routes/api.financeiro.categorias-despesa'
 import { Route as ApiFinanceiroContasPagarRouteImport } from './routes/api.financeiro.contas-pagar'
@@ -80,6 +83,8 @@ import { Route as PatrimonioMaquinasIdRouteImport } from './routes/patrimonio_.m
 import { Route as ApiCapalColetorContasRouteImport } from './routes/api.capal.coletor.contas'
 import { Route as ApiCapalColetorTesteRouteImport } from './routes/api.capal.coletor.teste'
 import { Route as ApiCapalContasMatriculaRouteImport } from './routes/api.capal.contas.$matricula'
+import { Route as ApiEstoqueLigacoesIdRouteImport } from './routes/api.estoque.ligacoes.$id'
+import { Route as ApiEstoqueNotasIdRouteImport } from './routes/api.estoque.notas.$id'
 import { Route as ApiFinanceiroFluxoComprasRouteImport } from './routes/api.financeiro.fluxo.compras'
 import { Route as ApiFinanceiroFluxoDadosRouteImport } from './routes/api.financeiro.fluxo.dados'
 import { Route as ApiFinanceiroFluxoExtratoRouteImport } from './routes/api.financeiro.fluxo.extrato'
@@ -303,9 +308,24 @@ const ApiEstoqueApropriarRoute = ApiEstoqueApropriarRouteImport.update({
   path: '/apropriar',
   getParentRoute: () => ApiEstoqueRoute,
 } as any)
+const ApiEstoqueComprasRoute = ApiEstoqueComprasRouteImport.update({
+  id: '/compras',
+  path: '/compras',
+  getParentRoute: () => ApiEstoqueRoute,
+} as any)
+const ApiEstoqueLigacoesRoute = ApiEstoqueLigacoesRouteImport.update({
+  id: '/ligacoes',
+  path: '/ligacoes',
+  getParentRoute: () => ApiEstoqueRoute,
+} as any)
 const ApiEstoqueMovimentacoesRoute = ApiEstoqueMovimentacoesRouteImport.update({
   id: '/movimentacoes',
   path: '/movimentacoes',
+  getParentRoute: () => ApiEstoqueRoute,
+} as any)
+const ApiEstoqueNotasRoute = ApiEstoqueNotasRouteImport.update({
+  id: '/notas',
+  path: '/notas',
   getParentRoute: () => ApiEstoqueRoute,
 } as any)
 const ApiFazendasIdRoute = ApiFazendasIdRouteImport.update({
@@ -472,6 +492,16 @@ const ApiCapalContasMatriculaRoute = ApiCapalContasMatriculaRouteImport.update({
   id: '/$matricula',
   path: '/$matricula',
   getParentRoute: () => ApiCapalContasRoute,
+} as any)
+const ApiEstoqueLigacoesIdRoute = ApiEstoqueLigacoesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiEstoqueLigacoesRoute,
+} as any)
+const ApiEstoqueNotasIdRoute = ApiEstoqueNotasIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiEstoqueNotasRoute,
 } as any)
 const ApiFinanceiroFluxoComprasRoute =
   ApiFinanceiroFluxoComprasRouteImport.update({
@@ -678,7 +708,10 @@ export interface FileRoutesByFullPath {
   '/api/dashboard/resumo-real': typeof ApiDashboardResumoRealRoute
   '/api/estoque/alertas': typeof ApiEstoqueAlertasRoute
   '/api/estoque/apropriar': typeof ApiEstoqueApropriarRoute
+  '/api/estoque/compras': typeof ApiEstoqueComprasRoute
+  '/api/estoque/ligacoes': typeof ApiEstoqueLigacoesRouteWithChildren
   '/api/estoque/movimentacoes': typeof ApiEstoqueMovimentacoesRoute
+  '/api/estoque/notas': typeof ApiEstoqueNotasRouteWithChildren
   '/api/fazendas/$id': typeof ApiFazendasIdRoute
   '/api/financeiro/categorias-despesa': typeof ApiFinanceiroCategoriasDespesaRoute
   '/api/financeiro/contas-pagar': typeof ApiFinanceiroContasPagarRoute
@@ -711,6 +744,8 @@ export interface FileRoutesByFullPath {
   '/api/capal/coletor/contas': typeof ApiCapalColetorContasRoute
   '/api/capal/coletor/teste': typeof ApiCapalColetorTesteRoute
   '/api/capal/contas/$matricula': typeof ApiCapalContasMatriculaRouteWithChildren
+  '/api/estoque/ligacoes/$id': typeof ApiEstoqueLigacoesIdRoute
+  '/api/estoque/notas/$id': typeof ApiEstoqueNotasIdRoute
   '/api/financeiro/fluxo/compras': typeof ApiFinanceiroFluxoComprasRoute
   '/api/financeiro/fluxo/dados': typeof ApiFinanceiroFluxoDadosRoute
   '/api/financeiro/fluxo/extrato': typeof ApiFinanceiroFluxoExtratoRouteWithChildren
@@ -780,7 +815,10 @@ export interface FileRoutesByTo {
   '/api/dashboard/resumo-real': typeof ApiDashboardResumoRealRoute
   '/api/estoque/alertas': typeof ApiEstoqueAlertasRoute
   '/api/estoque/apropriar': typeof ApiEstoqueApropriarRoute
+  '/api/estoque/compras': typeof ApiEstoqueComprasRoute
+  '/api/estoque/ligacoes': typeof ApiEstoqueLigacoesRouteWithChildren
   '/api/estoque/movimentacoes': typeof ApiEstoqueMovimentacoesRoute
+  '/api/estoque/notas': typeof ApiEstoqueNotasRouteWithChildren
   '/api/fazendas/$id': typeof ApiFazendasIdRoute
   '/api/financeiro/categorias-despesa': typeof ApiFinanceiroCategoriasDespesaRoute
   '/api/financeiro/contas-pagar': typeof ApiFinanceiroContasPagarRoute
@@ -813,6 +851,8 @@ export interface FileRoutesByTo {
   '/api/capal/coletor/contas': typeof ApiCapalColetorContasRoute
   '/api/capal/coletor/teste': typeof ApiCapalColetorTesteRoute
   '/api/capal/contas/$matricula': typeof ApiCapalContasMatriculaRouteWithChildren
+  '/api/estoque/ligacoes/$id': typeof ApiEstoqueLigacoesIdRoute
+  '/api/estoque/notas/$id': typeof ApiEstoqueNotasIdRoute
   '/api/financeiro/fluxo/compras': typeof ApiFinanceiroFluxoComprasRoute
   '/api/financeiro/fluxo/dados': typeof ApiFinanceiroFluxoDadosRoute
   '/api/financeiro/fluxo/extrato': typeof ApiFinanceiroFluxoExtratoRouteWithChildren
@@ -883,7 +923,10 @@ export interface FileRoutesById {
   '/api/dashboard/resumo-real': typeof ApiDashboardResumoRealRoute
   '/api/estoque/alertas': typeof ApiEstoqueAlertasRoute
   '/api/estoque/apropriar': typeof ApiEstoqueApropriarRoute
+  '/api/estoque/compras': typeof ApiEstoqueComprasRoute
+  '/api/estoque/ligacoes': typeof ApiEstoqueLigacoesRouteWithChildren
   '/api/estoque/movimentacoes': typeof ApiEstoqueMovimentacoesRoute
+  '/api/estoque/notas': typeof ApiEstoqueNotasRouteWithChildren
   '/api/fazendas/$id': typeof ApiFazendasIdRoute
   '/api/financeiro/categorias-despesa': typeof ApiFinanceiroCategoriasDespesaRoute
   '/api/financeiro/contas-pagar': typeof ApiFinanceiroContasPagarRoute
@@ -916,6 +959,8 @@ export interface FileRoutesById {
   '/api/capal/coletor/contas': typeof ApiCapalColetorContasRoute
   '/api/capal/coletor/teste': typeof ApiCapalColetorTesteRoute
   '/api/capal/contas/$matricula': typeof ApiCapalContasMatriculaRouteWithChildren
+  '/api/estoque/ligacoes/$id': typeof ApiEstoqueLigacoesIdRoute
+  '/api/estoque/notas/$id': typeof ApiEstoqueNotasIdRoute
   '/api/financeiro/fluxo/compras': typeof ApiFinanceiroFluxoComprasRoute
   '/api/financeiro/fluxo/dados': typeof ApiFinanceiroFluxoDadosRoute
   '/api/financeiro/fluxo/extrato': typeof ApiFinanceiroFluxoExtratoRouteWithChildren
@@ -987,7 +1032,10 @@ export interface FileRouteTypes {
     | '/api/dashboard/resumo-real'
     | '/api/estoque/alertas'
     | '/api/estoque/apropriar'
+    | '/api/estoque/compras'
+    | '/api/estoque/ligacoes'
     | '/api/estoque/movimentacoes'
+    | '/api/estoque/notas'
     | '/api/fazendas/$id'
     | '/api/financeiro/categorias-despesa'
     | '/api/financeiro/contas-pagar'
@@ -1020,6 +1068,8 @@ export interface FileRouteTypes {
     | '/api/capal/coletor/contas'
     | '/api/capal/coletor/teste'
     | '/api/capal/contas/$matricula'
+    | '/api/estoque/ligacoes/$id'
+    | '/api/estoque/notas/$id'
     | '/api/financeiro/fluxo/compras'
     | '/api/financeiro/fluxo/dados'
     | '/api/financeiro/fluxo/extrato'
@@ -1089,7 +1139,10 @@ export interface FileRouteTypes {
     | '/api/dashboard/resumo-real'
     | '/api/estoque/alertas'
     | '/api/estoque/apropriar'
+    | '/api/estoque/compras'
+    | '/api/estoque/ligacoes'
     | '/api/estoque/movimentacoes'
+    | '/api/estoque/notas'
     | '/api/fazendas/$id'
     | '/api/financeiro/categorias-despesa'
     | '/api/financeiro/contas-pagar'
@@ -1122,6 +1175,8 @@ export interface FileRouteTypes {
     | '/api/capal/coletor/contas'
     | '/api/capal/coletor/teste'
     | '/api/capal/contas/$matricula'
+    | '/api/estoque/ligacoes/$id'
+    | '/api/estoque/notas/$id'
     | '/api/financeiro/fluxo/compras'
     | '/api/financeiro/fluxo/dados'
     | '/api/financeiro/fluxo/extrato'
@@ -1191,7 +1246,10 @@ export interface FileRouteTypes {
     | '/api/dashboard/resumo-real'
     | '/api/estoque/alertas'
     | '/api/estoque/apropriar'
+    | '/api/estoque/compras'
+    | '/api/estoque/ligacoes'
     | '/api/estoque/movimentacoes'
+    | '/api/estoque/notas'
     | '/api/fazendas/$id'
     | '/api/financeiro/categorias-despesa'
     | '/api/financeiro/contas-pagar'
@@ -1224,6 +1282,8 @@ export interface FileRouteTypes {
     | '/api/capal/coletor/contas'
     | '/api/capal/coletor/teste'
     | '/api/capal/contas/$matricula'
+    | '/api/estoque/ligacoes/$id'
+    | '/api/estoque/notas/$id'
     | '/api/financeiro/fluxo/compras'
     | '/api/financeiro/fluxo/dados'
     | '/api/financeiro/fluxo/extrato'
@@ -1590,11 +1650,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiEstoqueApropriarRouteImport
       parentRoute: typeof ApiEstoqueRoute
     }
+    '/api/estoque/compras': {
+      id: '/api/estoque/compras'
+      path: '/compras'
+      fullPath: '/api/estoque/compras'
+      preLoaderRoute: typeof ApiEstoqueComprasRouteImport
+      parentRoute: typeof ApiEstoqueRoute
+    }
+    '/api/estoque/ligacoes': {
+      id: '/api/estoque/ligacoes'
+      path: '/ligacoes'
+      fullPath: '/api/estoque/ligacoes'
+      preLoaderRoute: typeof ApiEstoqueLigacoesRouteImport
+      parentRoute: typeof ApiEstoqueRoute
+    }
     '/api/estoque/movimentacoes': {
       id: '/api/estoque/movimentacoes'
       path: '/movimentacoes'
       fullPath: '/api/estoque/movimentacoes'
       preLoaderRoute: typeof ApiEstoqueMovimentacoesRouteImport
+      parentRoute: typeof ApiEstoqueRoute
+    }
+    '/api/estoque/notas': {
+      id: '/api/estoque/notas'
+      path: '/notas'
+      fullPath: '/api/estoque/notas'
+      preLoaderRoute: typeof ApiEstoqueNotasRouteImport
       parentRoute: typeof ApiEstoqueRoute
     }
     '/api/fazendas/$id': {
@@ -1821,6 +1902,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCapalContasMatriculaRouteImport
       parentRoute: typeof ApiCapalContasRoute
     }
+    '/api/estoque/ligacoes/$id': {
+      id: '/api/estoque/ligacoes/$id'
+      path: '/$id'
+      fullPath: '/api/estoque/ligacoes/$id'
+      preLoaderRoute: typeof ApiEstoqueLigacoesIdRouteImport
+      parentRoute: typeof ApiEstoqueLigacoesRoute
+    }
+    '/api/estoque/notas/$id': {
+      id: '/api/estoque/notas/$id'
+      path: '/$id'
+      fullPath: '/api/estoque/notas/$id'
+      preLoaderRoute: typeof ApiEstoqueNotasIdRouteImport
+      parentRoute: typeof ApiEstoqueNotasRoute
+    }
     '/api/financeiro/fluxo/compras': {
       id: '/api/financeiro/fluxo/compras'
       path: '/api/financeiro/fluxo/compras'
@@ -2039,16 +2134,45 @@ const ApiCultivosRouteWithChildren = ApiCultivosRoute._addFileChildren(
   ApiCultivosRouteChildren,
 )
 
+interface ApiEstoqueLigacoesRouteChildren {
+  ApiEstoqueLigacoesIdRoute: typeof ApiEstoqueLigacoesIdRoute
+}
+
+const ApiEstoqueLigacoesRouteChildren: ApiEstoqueLigacoesRouteChildren = {
+  ApiEstoqueLigacoesIdRoute: ApiEstoqueLigacoesIdRoute,
+}
+
+const ApiEstoqueLigacoesRouteWithChildren =
+  ApiEstoqueLigacoesRoute._addFileChildren(ApiEstoqueLigacoesRouteChildren)
+
+interface ApiEstoqueNotasRouteChildren {
+  ApiEstoqueNotasIdRoute: typeof ApiEstoqueNotasIdRoute
+}
+
+const ApiEstoqueNotasRouteChildren: ApiEstoqueNotasRouteChildren = {
+  ApiEstoqueNotasIdRoute: ApiEstoqueNotasIdRoute,
+}
+
+const ApiEstoqueNotasRouteWithChildren = ApiEstoqueNotasRoute._addFileChildren(
+  ApiEstoqueNotasRouteChildren,
+)
+
 interface ApiEstoqueRouteChildren {
   ApiEstoqueAlertasRoute: typeof ApiEstoqueAlertasRoute
   ApiEstoqueApropriarRoute: typeof ApiEstoqueApropriarRoute
+  ApiEstoqueComprasRoute: typeof ApiEstoqueComprasRoute
+  ApiEstoqueLigacoesRoute: typeof ApiEstoqueLigacoesRouteWithChildren
   ApiEstoqueMovimentacoesRoute: typeof ApiEstoqueMovimentacoesRoute
+  ApiEstoqueNotasRoute: typeof ApiEstoqueNotasRouteWithChildren
 }
 
 const ApiEstoqueRouteChildren: ApiEstoqueRouteChildren = {
   ApiEstoqueAlertasRoute: ApiEstoqueAlertasRoute,
   ApiEstoqueApropriarRoute: ApiEstoqueApropriarRoute,
+  ApiEstoqueComprasRoute: ApiEstoqueComprasRoute,
+  ApiEstoqueLigacoesRoute: ApiEstoqueLigacoesRouteWithChildren,
   ApiEstoqueMovimentacoesRoute: ApiEstoqueMovimentacoesRoute,
+  ApiEstoqueNotasRoute: ApiEstoqueNotasRouteWithChildren,
 }
 
 const ApiEstoqueRouteWithChildren = ApiEstoqueRoute._addFileChildren(
