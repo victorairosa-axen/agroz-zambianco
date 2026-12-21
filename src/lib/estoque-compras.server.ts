@@ -1,6 +1,6 @@
 /** Servidor do estoque feito com as compras da CAPAL e as notas manuais.
  *
- *  Só lê `capal_posicoes`, `producao_*` e `produtores`; grava apenas nas duas tabelas
+ *  Só lê `capal_posicoes`, `capal_contas` (matrícula e situação), `producao_*` e `produtores`; grava apenas nas duas tabelas
  *  novas (`estoque_notas_manuais` e `produto_equivalencias`). As contas ficam em
  *  `estoque/compras.ts`. */
 
@@ -9,11 +9,19 @@ import { ApiError } from "@/lib/db.server";
 import {
   montarCompras,
   type AplicacaoUso,
+  type ContaCapalRef,
   type PainelCompras,
   type PosicaoCompra,
 } from "@/lib/estoque/compras";
 import type { Ligacao } from "@/lib/estoque/ligacoes";
-import { ehUuid, validarLigacao, validarNota, type NotaManual } from "@/lib/estoque/notas";
+import {
+  CORPO_VAZIO,
+  ehUuid,
+  mesmaNota,
+  validarLigacao,
+  validarNota,
+  type NotaManual,
+} from "@/lib/estoque/notas";
 import { normalizarFiltroProdutor, type Produtor } from "@/lib/producao/produtores";
 
 const PAGINA = 1000; // teto de linhas por resposta da API REST
@@ -21,7 +29,7 @@ const BLOCO = 100; // ids por filtro `in`, para o endereço não passar do limit
 
 const COLUNAS_NOTA =
   "id,produtor_id,fornecedor,numero,data,vencimento,produto,quantidade,unidade,valor,destino,categoria,observacao";
-const COLUNAS_LIGACAO = "id,fonte,chave,descricao,produto,unidade_base,fator";
+const COLUNAS_LIGACAO = "id,fonte,chave,descricao,unidade_origem,produto,unidade_base,fator";
 
 interface Erro {
   message: string;
@@ -41,6 +49,9 @@ const SEM_TABELA =
 
 function conferir(r: Resposta): unknown {
   if (tabelaAusente(r.error)) throw new ApiError(503, SEM_TABELA);
+  // a única referência a outra tabela é o produtor da nota
+  if (r.error?.code === "23503")
+    throw new ApiError(422, "Este produtor não existe mais no cadastro. Recarregue a página.");
   if (r.error) throw new ApiError(500, r.error.message);
   return r.data;
 }
@@ -81,7 +92,7 @@ export async function painelCompras(
   if (safraPedida && !ehUuid(safraPedida)) throw new ApiError(422, "Safra inválida");
   const filtro = { produtor: normalizarFiltroProdutor(p.get("produtor")), safra: safraPedida };
 
-  const [posicoes, produtores, glebas, notas, ligacoes] = await Promise.all([
+  const [posicoes, contas, produtores, glebas, notas, ligacoes] = await Promise.all([
     lerTudo<PosicaoCompra>((de, ate) =>
       sb
         .from("capal_posicoes")
@@ -89,6 +100,10 @@ export async function painelCompras(
         .eq("tipo", "compras")
         .order("id")
         .range(de, ate),
+    ),
+    // só a situação da conta; nunca a senha nem o titular
+    lerTudo<ContaCapalRef>((de, ate) =>
+      sb.from("capal_contas").select("matricula,ativa").order("matricula").range(de, ate),
     ),
     lerTudo<Produtor>((de, ate) =>
       sb
@@ -98,13 +113,12 @@ export async function painelCompras(
         .order("id")
         .range(de, ate),
     ),
-    // só safras com o produtor preenchido na gleba entram na baixa
-    lerTudo<{ id: string; producao_safra_id: string; area_ha: number; produtor_id: string }>(
+    // também as sem produtor: não dão baixa, mas a tela avisa em que safras isso acontece
+    lerTudo<{ id: string; producao_safra_id: string; area_ha: number; produtor_id: string | null }>(
       (de, ate) =>
         sb
           .from("producao_glebas")
           .select("id,producao_safra_id,area_ha,produtor_id")
-          .not("produtor_id", "is", null)
           .order("id")
           .range(de, ate),
     ),
@@ -163,6 +177,7 @@ export async function painelCompras(
   return montarCompras(
     {
       posicoes,
+      contas,
       aplicacoes,
       produtores,
       safras,
@@ -181,7 +196,16 @@ export async function painelCompras(
 
 const NAO_ACHOU = "Registro não encontrado";
 
-function notaDoCorpo(b: Record<string, unknown>) {
+/** Lê o envio. Vazio ou quebrado é erro de preenchimento, não do servidor. */
+export async function lerEnvio(request: Request): Promise<unknown> {
+  try {
+    return await request.json();
+  } catch {
+    throw new ApiError(422, CORPO_VAZIO);
+  }
+}
+
+function notaDoCorpo(b: unknown) {
   const r = validarNota(b);
   if ("erro" in r) throw new ApiError(422, r.erro);
   return r.nota;
@@ -192,24 +216,33 @@ function idDaUrl(id: string): string {
   return id;
 }
 
-export async function criarNota(sb: SupabaseClient, b: Record<string, unknown>) {
+export async function criarNota(sb: SupabaseClient, b: unknown) {
   const nota = notaDoCorpo(b);
-  const chave = b["chave_envio"];
+  const chave = (b as Record<string, unknown>)["chave_envio"];
   if (!ehUuid(chave)) throw new ApiError(422, "Falta a chave do envio. Recarregue a página.");
   const r = await sb
     .from("estoque_notas_manuais")
     .insert({ ...nota, chave_envio: chave })
     .select(COLUNAS_NOTA)
     .single();
+  if (r.error?.code !== "23505") return conferir(r);
   // clique duplo ou envio repetido: a nota já foi gravada, devolve a mesma
-  if (r.error?.code === "23505")
-    return conferir(
-      await sb.from("estoque_notas_manuais").select(COLUNAS_NOTA).eq("chave_envio", chave).single(),
-    );
-  return conferir(r);
+  const gravada = conferir(
+    await sb
+      .from("estoque_notas_manuais")
+      .select(COLUNAS_NOTA)
+      .eq("chave_envio", chave)
+      .maybeSingle(),
+  ) as NotaManual | null;
+  if (gravada && mesmaNota(gravada, nota)) return gravada;
+  // a primeira resposta se perdeu e a pessoa corrigiu: dizer "salvo" perderia a correção
+  throw new ApiError(
+    409,
+    "Esta nota já foi salva, com outros dados. Feche, confira a lista e edite a nota se precisar.",
+  );
 }
 
-export async function editarNota(sb: SupabaseClient, id: string, b: Record<string, unknown>) {
+export async function editarNota(sb: SupabaseClient, id: string, b: unknown) {
   const linhas = conferir(
     await sb
       .from("estoque_notas_manuais")
@@ -232,14 +265,14 @@ async function apagar(sb: SupabaseClient, tabela: string, id: string) {
 export const apagarNota = (sb: SupabaseClient, id: string) =>
   apagar(sb, "estoque_notas_manuais", id);
 
-/** Uma ligação por item: ligar de novo troca a anterior. */
-export async function gravarLigacao(sb: SupabaseClient, b: Record<string, unknown>) {
+/** Uma ligação por item e unidade: ligar de novo troca a anterior. */
+export async function gravarLigacao(sb: SupabaseClient, b: unknown) {
   const r = validarLigacao(b);
   if ("erro" in r) throw new ApiError(422, r.erro);
   return conferir(
     await sb
       .from("produto_equivalencias")
-      .upsert(r.ligacao, { onConflict: "fonte,chave" })
+      .upsert(r.ligacao, { onConflict: "fonte,chave,unidade_origem" })
       .select(COLUNAS_LIGACAO)
       .single(),
   );

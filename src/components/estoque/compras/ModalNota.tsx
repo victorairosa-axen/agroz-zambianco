@@ -55,7 +55,7 @@ export function ModalNota({
   const [erro, setErro] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [concluido, setConcluido] = useState(false);
-  // uma chave por nota: a rota devolve a mesma se o envio se repetir
+  // uma chave por nota: envio repetido igual devolve a mesma; com outros dados, a rota avisa
   const chaveEnvio = useRef(crypto.randomUUID());
   const enviando = useRef(false);
   const fechar = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -97,6 +97,8 @@ export function ModalNota({
       if (!outro) fechar.current = setTimeout(aoFechar, MS_FECHAR);
     } catch (e) {
       setErro(e instanceof Error ? e.message : "Não foi possível salvar");
+      // já estava gravada: a lista atrás precisa mostrar a nota para a pessoa conferir
+      if ((e as { status?: number }).status === 409) void aoSalvar();
       throw e;
     } finally {
       enviando.current = false;

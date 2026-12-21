@@ -23,6 +23,7 @@ import {
   classificar,
   foiUsada,
   unidadeBase,
+  unidadeOrigem,
   type CategoriaLoja,
   type Destino,
 } from "./regras";
@@ -58,8 +59,16 @@ export interface SafraRef {
   codigo: string;
 }
 
+/** Situação da matrícula em Ajustes › Contas CAPAL. */
+export interface ContaCapalRef {
+  matricula: string;
+  ativa: boolean;
+}
+
 export interface EntradaCompras {
   posicoes: readonly PosicaoCompra[];
+  contas: readonly ContaCapalRef[];
+  /** Todas, também as de gleba sem produtor: essas não dão baixa e viram aviso. */
   aplicacoes: readonly AplicacaoUso[];
   produtores: readonly Produtor[];
   safras: readonly SafraRef[];
@@ -116,12 +125,32 @@ export interface LinhaAgricola {
   /** comprado − usado, em todas as safras. */
   saldo: number;
   saldo_valor: number | null;
-  situacao: "tem_saldo" | "zerado" | "falta_nota" | "sem_nota";
+  /** "sem_quantidade": há nota com valor e quantidade 0, então o saldo não fecha. */
+  situacao: "tem_saldo" | "zerado" | "falta_nota" | "sem_nota" | "sem_quantidade";
+  /** R$ dessas notas: está no comprado e fica fora do custo médio e do saldo. */
+  valor_sem_quantidade: number;
   ligacao: EstadoLigacao;
   /** O mesmo produto aparece em outra unidade: as contas não se misturam. */
   outra_unidade: boolean;
   entrega_futura: boolean;
   movimentos: MovimentoCompra[];
+}
+
+/** Compra faturada para entrega futura (5.922) menos o que já foi entregue (5.117). */
+export interface FaltaEntregar {
+  chave: string;
+  matricula: string;
+  produtor_id: string | null;
+  produto: string;
+  unidade: string;
+  faturado: number;
+  faturado_valor: number;
+  entregue: number;
+  entregue_valor: number;
+  falta: number;
+  falta_valor: number;
+  /** "conferir": as notas não fecham (entregou mais do que faturou, ou nota sem quantidade). */
+  situacao: "falta" | "entregue" | "conferir";
 }
 
 export interface ItemLoja {
@@ -142,6 +171,7 @@ export interface ItemLoja {
   fornecedor: string;
 }
 
+/** Um por código e unidade da nota: o fator de uma unidade não serve para a outra. */
 export interface ItemALigar {
   codigo: string;
   descricao: string;
@@ -149,6 +179,9 @@ export interface ItemALigar {
   unidade: string;
   unidade_base: string;
   fator_base: number;
+  /** Como a conta usa hoje: em que unidade entra e quanto 1 da nota vale nela. */
+  unidade_estoque: string;
+  fator: number;
   quantidade: number;
   valor: number;
   preco_medio: number | null;
@@ -179,6 +212,10 @@ export interface Avisos {
   /** Continua "planejado" com a data já passada: não deu baixa. */
   planejadas_vencidas: number;
   matriculas_sem_produtor: string[];
+  /** Safras com produto já aplicado em gleba sem produtor: esse uso não saiu do saldo. */
+  safras_sem_produtor: string[];
+  /** Conta desativada (ou removida) e sem produtor: as compras não entram em nenhuma conta. */
+  matriculas_fora: { matricula: string; itens: number }[];
   /** Primeira compra coletada por produtor: antes dela pode faltar nota. */
   primeira_compra: { produtor_id: string | null; matricula: string; data: string }[];
   /** Nota lançada à mão com número igual ao de uma nota da CAPAL. */
@@ -191,6 +228,8 @@ export interface PainelCompras {
   produtores: Produtor[];
   safras: SafraRef[];
   agricola: LinhaAgricola[];
+  /** À parte do comprado e do saldo. */
+  falta_entregar: FaltaEntregar[];
   loja: ItemLoja[];
   notas: NotaManual[];
   a_ligar: ItemALigar[];
@@ -202,7 +241,7 @@ export interface PainelCompras {
   /** número normalizado → onde apareceu, para avisar na digitação. */
   numeros_capal: Record<string, { produtor_id: string | null; data: string | null }>;
   avisos: Avisos;
-  /** Quantos itens da CAPAL foram para cada destino (confere com o banco). */
+  /** Quantos itens da CAPAL foram para cada destino, sem os de `matriculas_fora`. */
   controle: Record<Destino | "total", number>;
 }
 
@@ -262,8 +301,14 @@ export function montarCompras(e: EntradaCompras, filtro: FiltroCompras): PainelC
       .filter((p) => txt(p.matricula_capal))
       .map((p) => [txt(p.matricula_capal), p.id] as const),
   );
-  const compras = e.posicoes.map((p) => lerCompra(p, porMatricula));
-  const comNome = e.aplicacoes.filter((a) => temNome(a.nome_comercial));
+  const ativas = new Set(e.contas.filter((c) => c.ativa).map((c) => txt(c.matricula)));
+  // com produtor ligado continua contando: pausar a coleta não pode zerar o estoque dele
+  const fora = (c: CompraLida) => !c.produtorId && !ativas.has(txt(c.p.matricula));
+  const lidas = e.posicoes.map((p) => lerCompra(p, porMatricula));
+  const compras = lidas.filter((c) => !fora(c));
+  // sem produtor na gleba não há de quem descontar
+  const aplicacoes = e.aplicacoes.filter((a) => a.produtor_id);
+  const comNome = aplicacoes.filter((a) => temNome(a.nome_comercial));
   const ligador = new Ligador(
     e.ligacoes,
     comNome.map((a) => ({ nome: a.nome_comercial, unidade: a.unidade_medida })),
@@ -307,6 +352,7 @@ export function montarCompras(e: EntradaCompras, filtro: FiltroCompras): PainelC
           saldo: 0,
           saldo_valor: null,
           situacao: "zerado",
+          valor_sem_quantidade: 0,
           ligacao: "a_ligar",
           outra_unidade: false,
           entrega_futura: false,
@@ -323,6 +369,11 @@ export function montarCompras(e: EntradaCompras, filtro: FiltroCompras): PainelC
   const entrar = (g: Acumulado, quantidade: number, valor: number, sinal: 1 | -1) => {
     g.linha.comprado += sinal * quantidade;
     g.linha.comprado_valor += sinal * valor;
+    if (quantidade === 0) {
+      // valor sem quantidade encareceria a compra dos outros: fica fora do custo médio
+      g.linha.valor_sem_quantidade += sinal * valor;
+      return;
+    }
     if (sinal > 0) {
       g.entrouQtd += quantidade;
       g.entrouValor += valor;
@@ -377,7 +428,7 @@ export function montarCompras(e: EntradaCompras, filtro: FiltroCompras): PainelC
   let semDose = 0;
   let vencidas = 0;
   const totalUsado = new Map<string, { nome: string; unidade: string; quantidade: number }>();
-  for (const a of e.aplicacoes) {
+  for (const a of aplicacoes) {
     if (!passa(a.produtor_id)) continue;
     const quantidade = n(a.dose_ha) * n(a.area_ha);
     if (!temNome(a.nome_comercial)) continue;
@@ -417,7 +468,9 @@ export function montarCompras(e: EntradaCompras, filtro: FiltroCompras): PainelC
       const temNota = l.movimentos.length > 0;
       // devolveu tudo: vale o custo do que tinha entrado
       const [q, v] =
-        l.comprado > FOLGA ? [l.comprado, l.comprado_valor] : [g.entrouQtd, g.entrouValor];
+        l.comprado > FOLGA
+          ? [l.comprado, l.comprado_valor - l.valor_sem_quantidade]
+          : [g.entrouQtd, g.entrouValor];
       const custo = temNota && q > 0 ? v / q : null;
       const emReais = (x: number) => (custo === null ? null : arred(x * custo, 2));
       const saldo = l.comprado - l.usado;
@@ -426,6 +479,7 @@ export function montarCompras(e: EntradaCompras, filtro: FiltroCompras): PainelC
         comprado: arred(l.comprado),
         devolvido: arred(l.devolvido),
         comprado_valor: arred(l.comprado_valor, 2),
+        valor_sem_quantidade: arred(l.valor_sem_quantidade, 2),
         // sem arredondar: a tela multiplica por ele, e usado + saldo tem de fechar com o comprado
         custo_medio: custo,
         usado: arred(l.usado),
@@ -438,11 +492,13 @@ export function montarCompras(e: EntradaCompras, filtro: FiltroCompras): PainelC
         saldo_valor: emReais(saldo),
         situacao: !temNota
           ? ("sem_nota" as const)
-          : saldo < -FOLGA
-            ? ("falta_nota" as const)
-            : saldo > FOLGA
-              ? ("tem_saldo" as const)
-              : ("zerado" as const),
+          : l.movimentos.some((m) => m.quantidade === 0 && m.valor !== 0)
+            ? ("sem_quantidade" as const)
+            : saldo < -FOLGA
+              ? ("falta_nota" as const)
+              : saldo > FOLGA
+                ? ("tem_saldo" as const)
+                : ("zerado" as const),
         outra_unidade:
           (unidadesDoProduto.get(`${l.produtor_id ?? l.matricula ?? ""}|${nomeLimpo(l.produto)}`)
             ?.size ?? 1) > 1,
@@ -457,6 +513,12 @@ export function montarCompras(e: EntradaCompras, filtro: FiltroCompras): PainelC
         Number(!a.produtor_id) - Number(!b.produtor_id) ||
         (a.produtor_id ?? a.matricula ?? "").localeCompare(b.produtor_id ?? b.matricula ?? ""),
     );
+
+  // ---------- faturado para entrega futura, menos o entregue ----------
+  const faltaEntregar = calcularFaltaEntregar(
+    compras.filter((c) => passa(c.produtorId)),
+    ligador,
+  );
 
   // ---------- loja ----------
   const loja: ItemLoja[] = [
@@ -511,10 +573,9 @@ export function montarCompras(e: EntradaCompras, filtro: FiltroCompras): PainelC
   const produtosComprados = new Map<string, ProdutoRef>();
   for (const i of itens) {
     const nome = i.produto ?? nomeLimpo(i.descricao);
-    const l = e.ligacoes.find((x) => x.id === i.ligacao_id);
-    const unidade = l?.unidade_base ?? i.unidade_base;
+    const unidade = i.unidade_estoque;
     comprados.add(`${nomeLimpo(nome)}|${unidade}`);
-    const preco = i.preco_medio === null ? null : i.preco_medio / (l?.fator ?? i.fator_base);
+    const preco = i.preco_medio === null ? null : i.preco_medio / i.fator;
     produtosComprados.set(`${nomeLimpo(nome)}|${unidade}`, { produto: nome, unidade, preco });
   }
   for (const m of e.notas) {
@@ -547,6 +608,12 @@ export function montarCompras(e: EntradaCompras, filtro: FiltroCompras): PainelC
     const num = numeroDaNota(c.p.numero);
     if (num) numerosCapal[num] ??= { produtor_id: c.produtorId, data: c.p.data_referencia };
   }
+  const itensFora = new Map<string, number>();
+  if (passa(null))
+    for (const c of lidas.filter(fora)) {
+      const matricula = txt(c.p.matricula);
+      itensFora.set(matricula, (itensFora.get(matricula) ?? 0) + 1);
+    }
   const primeira = new Map<string, Avisos["primeira_compra"][number]>();
   const semProdutor = new Set<string>();
   for (const c of compras) {
@@ -567,9 +634,17 @@ export function montarCompras(e: EntradaCompras, filtro: FiltroCompras): PainelC
     loja: 0,
     combustivel: 0,
     brinde: 0,
+    faturada: 0,
     desconhecida: 0,
   };
   for (const c of compras) controle[c.destino]++;
+
+  const doProdutor = new Set(aplicacoes.map((a) => a.safra_id));
+  const semDono = new Set(
+    e.aplicacoes
+      .filter((a) => !a.produtor_id && foiUsada(a.status) && n(a.dose_ha) * n(a.area_ha) > 0)
+      .map((a) => a.safra_id),
+  );
 
   const notas = e.notas
     .filter((m) => passa(m.produtor_id))
@@ -585,8 +660,9 @@ export function montarCompras(e: EntradaCompras, filtro: FiltroCompras): PainelC
     migracao_pendente: e.migracaoPendente,
     filtro,
     produtores: [...e.produtores],
-    safras: [...e.safras],
+    safras: e.safras.filter((s) => doProdutor.has(s.id)),
     agricola,
+    falta_entregar: faltaEntregar,
     loja,
     notas,
     a_ligar: itens.filter((i) => i.estado === "a_ligar"),
@@ -605,12 +681,16 @@ export function montarCompras(e: EntradaCompras, filtro: FiltroCompras): PainelC
           descricao: c.descricao,
           valor: c.valor,
         })),
-      aplicacoes_sem_produto: e.aplicacoes.filter(
+      aplicacoes_sem_produto: aplicacoes.filter(
         (a) => passa(a.produtor_id) && !temNome(a.nome_comercial),
       ).length,
       aplicacoes_sem_dose: semDose,
       planejadas_vencidas: vencidas,
       matriculas_sem_produtor: [...semProdutor].sort(),
+      safras_sem_produtor: e.safras.filter((s) => semDono.has(s.id)).map((s) => s.codigo),
+      matriculas_fora: [...itensFora]
+        .map(([matricula, itens]) => ({ matricula, itens }))
+        .sort((a, b) => a.matricula.localeCompare(b.matricula)),
       primeira_compra: [...primeira.values()].sort((a, b) => a.data.localeCompare(b.data)),
       notas_repetidas: notas
         .filter((m) => {
@@ -621,6 +701,63 @@ export function montarCompras(e: EntradaCompras, filtro: FiltroCompras): PainelC
     },
     controle,
   };
+}
+
+/** Por matrícula e produto, na unidade do estoque. A entrega soma no estoque por outro caminho. */
+function calcularFaltaEntregar(compras: readonly CompraLida[], ligador: Ligador): FaltaEntregar[] {
+  const m = new Map<string, FaltaEntregar>();
+  const semQuantidade = new Set<string>();
+  for (const c of compras) {
+    const efeito = NATUREZAS[c.natureza]?.efeito;
+    if (efeito !== "faturamento_futuro" && efeito !== "entrega_futura") continue;
+    const r = ligador.daCapal(c.codigo, c.descricao, c.p.unidade, c.quantidade);
+    const matricula = txt(c.p.matricula);
+    const chave = `${matricula}|${nomeLimpo(r.produto) || r.produto}|${r.unidade}`;
+    const x = m.get(chave) ?? {
+      chave,
+      matricula,
+      produtor_id: c.produtorId,
+      produto: r.produto,
+      unidade: r.unidade,
+      faturado: 0,
+      faturado_valor: 0,
+      entregue: 0,
+      entregue_valor: 0,
+      falta: 0,
+      falta_valor: 0,
+      situacao: "entregue" as const,
+    };
+    if (efeito === "faturamento_futuro") {
+      x.faturado += r.quantidade;
+      x.faturado_valor += c.valor;
+    } else {
+      x.entregue += r.quantidade;
+      x.entregue_valor += c.valor;
+    }
+    if (c.quantidade === 0) semQuantidade.add(chave);
+    m.set(chave, x);
+  }
+  return [...m.values()]
+    .map((x) => {
+      const falta = arred(x.faturado - x.entregue);
+      const valor = arred(x.faturado_valor - x.entregue_valor, 2);
+      const naoFecha = falta < -FOLGA || (falta > FOLGA && valor < 0) || semQuantidade.has(x.chave);
+      return {
+        ...x,
+        faturado: arred(x.faturado),
+        faturado_valor: arred(x.faturado_valor, 2),
+        entregue: arred(x.entregue),
+        entregue_valor: arred(x.entregue_valor, 2),
+        falta,
+        falta_valor: valor,
+        situacao: naoFecha
+          ? ("conferir" as const)
+          : falta > FOLGA
+            ? ("falta" as const)
+            : ("entregue" as const),
+      };
+    })
+    .sort((a, b) => porNome(a.produto, b.produto) || a.matricula.localeCompare(b.matricula));
 }
 
 /** Produtos da aplicação com o preço médio, para comparar com o da nota. */
@@ -643,41 +780,52 @@ function precosDaAplicacao(aplicacoes: readonly AplicacaoUso[], ligador: Ligador
   }));
 }
 
-/** Um item por código da CAPAL, com a ligação atual e as propostas. */
+/** Um item por código da CAPAL e unidade, com a ligação atual e as propostas. */
 function itensParaLigar(
   compras: readonly CompraLida[],
   ligador: Ligador,
   ligacoes: readonly Ligacao[],
   usados: readonly ProdutoRef[],
 ): ItemALigar[] {
-  const m = new Map<string, { c: CompraLida; quantidade: number; valor: number }>();
+  const m = new Map<
+    string,
+    { c: CompraLida; origem: string; quantidade: number; valor: number; semQuantidade: number }
+  >();
   for (const c of compras) {
     if (c.destino !== "agricola") continue;
-    const x = m.get(c.codigo) ?? { c, quantidade: 0, valor: 0 };
+    const origem = unidadeOrigem(c.p.unidade);
+    const chave = `${c.codigo}|${origem}`;
+    const x = m.get(chave) ?? { c, origem, quantidade: 0, valor: 0, semQuantidade: 0 };
     // preço médio pelo que entrou; a devolução não muda o preço
     if (c.sinal > 0) {
       x.quantidade += c.quantidade;
       x.valor += c.valor;
+      if (c.quantidade === 0) x.semQuantidade += c.valor;
     }
-    m.set(c.codigo, x);
+    m.set(chave, x);
   }
   return [...m.values()]
-    .map(({ c, quantidade, valor }) => {
+    .map(({ c, origem, quantidade, valor, semQuantidade }) => {
       const r = ligador.daCapal(c.codigo, c.descricao, c.p.unidade, 1);
       const u = unidadeBase(c.p.unidade);
-      const preco = quantidade > 0 ? valor / quantidade : null;
+      const preco = quantidade > 0 ? (valor - semQuantidade) / quantidade : null;
       return {
         codigo: c.codigo,
         descricao: c.descricao,
-        unidade: txt(c.p.unidade),
+        unidade: txt(c.p.unidade) || origem,
         unidade_base: u.base,
         fator_base: u.fator,
+        unidade_estoque: r.unidade,
+        fator: r.quantidade,
         quantidade: arred(quantidade),
         valor: arred(valor, 2),
         preco_medio: preco === null ? null : arred(preco),
         estado: r.estado,
         produto: r.estado === "a_ligar" ? null : r.produto,
-        ligacao_id: ligacoes.find((l) => l.fonte === "capal" && l.chave === c.codigo)?.id ?? null,
+        ligacao_id:
+          ligacoes.find(
+            (l) => l.fonte === "capal" && l.chave === c.codigo && l.unidade_origem === origem,
+          )?.id ?? null,
         candidatos:
           r.estado === "ligado"
             ? []
@@ -705,6 +853,8 @@ export interface ResumoAgricola {
   saldo: number;
   falta_nota: number;
   sem_nota: number;
+  /** R$ de nota com quantidade 0: está no comprado, fora do usado e do saldo. */
+  sem_quantidade: number;
 }
 
 /** Saldo negativo não abate o positivo: fica contado como "falta nota". */
@@ -720,6 +870,7 @@ export function resumoAgricola(linhas: readonly LinhaAgricola[]): ResumoAgricola
     saldo: soma((l) => Math.max(0, l.saldo_valor ?? 0)),
     falta_nota: linhas.filter((l) => l.situacao === "falta_nota").length,
     sem_nota: linhas.filter((l) => l.situacao === "sem_nota" && l.usado > 0).length,
+    sem_quantidade: soma((l) => l.valor_sem_quantidade),
   };
 }
 

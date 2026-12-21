@@ -6,6 +6,7 @@ import {
   PackageSearch,
   Sprout,
   Tractor,
+  Truck,
   Wallet,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -51,6 +52,11 @@ const SITUACAO: Record<LinhaAgricola["situacao"], { texto: string; tom: Tom; dic
     tom: "warn",
     dica: "Aparece nas aplicações, mas nenhuma nota foi ligada a este produto.",
   },
+  sem_quantidade: {
+    texto: "Nota sem quantidade, conferir",
+    tom: "warn",
+    dica: "Uma nota veio com valor e quantidade 0. O valor está no comprado, mas não no custo médio nem no saldo.",
+  },
 };
 
 type Visao = "todos" | LinhaAgricola["situacao"];
@@ -71,6 +77,7 @@ export function EstoqueAgricola({ painel, filtro, aoFiltrar }: AbaComprasProps) 
       zerado: 0,
       falta_nota: 0,
       sem_nota: 0,
+      sem_quantidade: 0,
     };
     for (const l of linhas) c[l.situacao]++;
     return c;
@@ -105,6 +112,13 @@ export function EstoqueAgricola({ painel, filtro, aoFiltrar }: AbaComprasProps) 
         comSafra
       />
 
+      {data?.avisos.safras_sem_produtor.length ? (
+        <Aviso titulo="O saldo pode estar maior que o real: não decida compra por ele">
+          O que foi aplicado em glebas sem produtor não foi descontado. Um produto já usado pode
+          aparecer aqui como saldo. Safras com glebas assim:{" "}
+          {data.avisos.safras_sem_produtor.join(", ")}.
+        </Aviso>
+      ) : null}
       {data ? <AvisosGerais painel={data} /> : null}
       {filtro.safra ? (
         <Aviso tom="info" titulo="Comprado e saldo continuam somando todas as safras">
@@ -167,6 +181,8 @@ export function EstoqueAgricola({ painel, filtro, aoFiltrar }: AbaComprasProps) 
             </Aviso>
           ) : null}
 
+          <FaltaEntregarLista painel={data} />
+
           <Superficie
             titulo="Produtos"
             subtitulo={`${visiveis.length} de ${linhas.length} linhas`}
@@ -190,6 +206,14 @@ export function EstoqueAgricola({ painel, filtro, aoFiltrar }: AbaComprasProps) 
                     { id: "falta_nota", rotulo: `Falta nota · ${contagem.falta_nota}` },
                     { id: "sem_nota", rotulo: `Sem nota · ${contagem.sem_nota}` },
                     { id: "zerado", rotulo: `Zerado · ${contagem.zerado}` },
+                    ...(contagem.sem_quantidade || visao === "sem_quantidade"
+                      ? [
+                          {
+                            id: "sem_quantidade" as const,
+                            rotulo: `Sem quantidade · ${contagem.sem_quantidade}`,
+                          },
+                        ]
+                      : []),
                   ]}
                 />
               </div>
@@ -369,7 +393,7 @@ export function EstoqueAgricola({ painel, filtro, aoFiltrar }: AbaComprasProps) 
             )}
           </Superficie>
 
-          <NotasDeLeitura painel={data} />
+          <NotasDeLeitura painel={data} semQuantidade={resumo.sem_quantidade} />
           <FilaLigacoes painel={data} aoMudar={() => mutate()} />
         </>
       )}
@@ -396,8 +420,8 @@ function Sinais({ linha: l }: { linha: LinhaAgricola }) {
   return (
     <span className="mt-1 flex flex-wrap gap-1 md:pl-[22px]">
       {l.entrega_futura ? (
-        <Selo tom="warn" title="Nota de entrega futura (5.117). Confira se não veio outra nota.">
-          Entrega futura, conferir
+        <Selo title="Produto faturado antes e entregue depois. Conta no estoque só a entrega.">
+          Entrega de compra futura
         </Selo>
       ) : null}
       {l.outra_unidade ? (
@@ -409,7 +433,10 @@ function Sinais({ linha: l }: { linha: LinhaAgricola }) {
         <Selo title="Nome da nota ainda não ligado a um produto da aplicação.">A ligar</Selo>
       ) : null}
       {temNota && l.ligacao === "sugerida" ? (
-        <Selo tom="info" title="Ligado sozinho porque o nome e a unidade são iguais.">
+        <Selo
+          tom="info"
+          title="Ligado sozinho pelo nome ou pelo código. Confirme no fim da página."
+        >
           Ligação sugerida
         </Selo>
       ) : null}
@@ -460,6 +487,64 @@ function Bloco({
   );
 }
 
+/** Faturado e ainda não entregue. Some quando não há nada em aberto. */
+function FaltaEntregarLista({ painel }: { painel: PainelCompras }) {
+  const abertas = painel.falta_entregar.filter((f) => f.situacao !== "entregue");
+  const entregues = painel.falta_entregar.filter((f) => f.situacao === "entregue");
+  if (!abertas.length) return null;
+  return (
+    <Superficie
+      titulo="Falta entregar"
+      subtitulo="Já faturado pela CAPAL, sem nota de entrega. Não está no comprado nem no saldo."
+      icone={<Truck className="h-4 w-4" />}
+      estatico
+    >
+      <ul>
+        {abertas.map((f) => (
+          <li
+            key={f.chave}
+            className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1.5 border-t border-[var(--sup-linha)] py-2.5 first:border-t-0"
+          >
+            <span className="min-w-0 flex-1 basis-56">
+              <span className="block texto-pequeno font-medium text-ink">{f.produto}</span>
+              <span className="block texto-mini text-ink-3">
+                {f.produtor_id
+                  ? `${nomeDoDono(painel, f.produtor_id, null)} · matrícula ${f.matricula}`
+                  : nomeDoDono(painel, null, f.matricula)}
+              </span>
+              <span className="block texto-mini text-ink-2 tabular">
+                Faturado {fmtQtd(f.faturado, f.unidade)} · Entregue {fmtQtd(f.entregue, f.unidade)}
+              </span>
+            </span>
+            {f.situacao === "falta" ? (
+              <span className="text-right tabular whitespace-nowrap">
+                <span className="block texto-pequeno font-semibold text-ink">
+                  {fmtQtd(f.falta, f.unidade)}
+                </span>
+                <span className="block texto-mini text-ink-3">{formatCurrency(f.falta_valor)}</span>
+              </span>
+            ) : (
+              <span className="grid justify-items-start gap-1 sm:justify-items-end">
+                <Selo tom="warn">Conferir</Selo>
+                <span className="block texto-mini text-ink-2">
+                  {f.falta < 0
+                    ? "Entregue mais do que o faturado que está aqui."
+                    : "As notas de faturamento e entrega não fecham."}
+                </span>
+              </span>
+            )}
+          </li>
+        ))}
+      </ul>
+      {entregues.length ? (
+        <p className="border-t border-[var(--sup-linha)] pt-2.5 texto-mini text-ink-3">
+          Já entregue por completo: {[...new Set(entregues.map((f) => f.produto))].join(", ")}.
+        </p>
+      ) : null}
+    </Superficie>
+  );
+}
+
 /** De onde veio o comprado: as notas, uma a uma. */
 function Detalhe({ linha: l, painel }: { linha: LinhaAgricola; painel: PainelCompras }) {
   if (!l.movimentos.length)
@@ -471,7 +556,13 @@ function Detalhe({ linha: l, painel }: { linha: LinhaAgricola; painel: PainelCom
     );
   return (
     <div className="space-y-2">
-      {l.situacao === "falta_nota" ? (
+      {l.valor_sem_quantidade ? (
+        <p className="texto-mini font-medium text-ink">
+          {formatCurrency(l.valor_sem_quantidade)} vieram em nota com quantidade 0. O valor está no
+          comprado, mas não no custo médio nem no saldo. Confira a quantidade na nota.
+        </p>
+      ) : null}
+      {l.saldo < -0.005 ? (
         <p className="texto-mini font-medium text-error-strong">
           Usou {fmtQtd(-l.saldo, l.unidade)} a mais do que as notas mostram.
         </p>
@@ -497,7 +588,7 @@ function Detalhe({ linha: l, painel }: { linha: LinhaAgricola; painel: PainelCom
                 : ""}
             </span>
             <span className="tabular whitespace-nowrap text-ink">
-              {m.quantidade === 0 ? "complemento de valor" : fmtQtd(m.quantidade, m.unidade)} ·{" "}
+              {m.quantidade === 0 ? "sem quantidade" : fmtQtd(m.quantidade, m.unidade)} ·{" "}
               {formatCurrency(m.valor)}
             </span>
           </li>
@@ -508,7 +599,13 @@ function Detalhe({ linha: l, painel }: { linha: LinhaAgricola; painel: PainelCom
 }
 
 /** O que pode deixar o saldo errado, em frases curtas. */
-function NotasDeLeitura({ painel }: { painel: PainelCompras }) {
+function NotasDeLeitura({
+  painel,
+  semQuantidade,
+}: {
+  painel: PainelCompras;
+  semQuantidade: number;
+}) {
   const a = painel.avisos;
   return (
     <Superficie
@@ -520,8 +617,8 @@ function NotasDeLeitura({ painel }: { painel: PainelCompras }) {
       <ul className="list-disc space-y-1.5 pl-5 texto-pequeno text-ink-2">
         {a.primeira_compra.length ? (
           <li>
-            As compras da CAPAL aparecem a partir destas datas. O que foi comprado antes não está
-            aqui:{" "}
+            Primeira compra da CAPAL que está no sistema. O que foi comprado antes, ou em outra
+            empresa sem nota lançada, não entra na conta:{" "}
             {a.primeira_compra
               .map(
                 (p) =>
@@ -529,6 +626,18 @@ function NotasDeLeitura({ painel }: { painel: PainelCompras }) {
               )
               .join("; ")}
             .
+          </li>
+        ) : null}
+        {a.safras_sem_produtor.length ? (
+          <li>
+            Safras com gleba sem produtor: {a.safras_sem_produtor.join(", ")}. O que foi aplicado
+            nessas glebas não saiu do saldo.
+          </li>
+        ) : null}
+        {semQuantidade ? (
+          <li>
+            Notas com valor e quantidade 0: {formatCurrency(semQuantidade)}. Estão no comprado, mas
+            não no custo médio nem no saldo.
           </li>
         ) : null}
         {a.planejadas_vencidas ? (

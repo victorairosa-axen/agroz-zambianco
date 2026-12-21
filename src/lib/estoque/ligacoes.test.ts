@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { nomeLimpo, sugerir } from "./ligacoes";
-import { numeroDaNota, validarLigacao, validarNota } from "./notas";
-import { ehGrupoAgricola, unidadeBase } from "./regras";
+import { mesmaNota, numeroDaNota, validarLigacao, validarNota } from "./notas";
+import { ehGrupoAgricola, unidadeBase, unidadeOrigem } from "./regras";
 
 const ref = (produto: string, unidade = "L", preco: number | null = null) => ({
   produto,
@@ -21,6 +21,18 @@ describe("regras", () => {
     expect(unidadeBase("TN")).toEqual({ base: "KG", fator: 1000 });
     expect(unidadeBase("K")).toEqual({ base: "K", fator: 1 });
     expect(unidadeBase(null)).toEqual({ base: "?", fator: 1 });
+  });
+  it("grafias da mesma unidade viram uma só; tonelada e quilo continuam separadas", () => {
+    expect(["LT", "litros", "L"].map(unidadeOrigem)).toEqual(["L", "L", "L"]);
+    expect(["T", "ton", "TN", "KGS", "K", "sc.", ""].map(unidadeOrigem)).toEqual([
+      "TN",
+      "TN",
+      "TN",
+      "KG",
+      "K",
+      "SC",
+      "?",
+    ]);
   });
 });
 
@@ -104,6 +116,44 @@ describe("nota manual", () => {
     expect(erro({ produtor_id: "x" })).toMatch(/Produtor/);
     expect(erro({ destino: "frota" })).toMatch(/destino/);
   });
+  it.each([true, [5], {}, "abc", "", null, "1e3", 1e300, -1])(
+    "quantidade %j não é número que sirva",
+    (quantidade) => {
+      expect(erro({ quantidade })).toBe("A quantidade precisa ser um número maior que zero.");
+    },
+  );
+  it.each([true, [5], "abc", null, 1e300, -1])("valor %j é recusado", (valor) => {
+    expect(erro({ valor })).toMatch(/valor/);
+  });
+  it.each([null, undefined, [], "texto", 5])("corpo %j responde em português", (corpo) => {
+    expect(validarNota(corpo)).toEqual({ erro: expect.stringMatching(/dados não chegaram/) });
+    expect(validarLigacao(corpo)).toEqual({ erro: expect.stringMatching(/dados não chegaram/) });
+  });
+  it("objeto no lugar do nome não vira produto", () => {
+    expect(erro({ produto: {} })).toMatch(/produto/i);
+  });
+  it("reenvio: só é a mesma nota se todos os campos forem iguais", () => {
+    const r = validarNota(boa);
+    const n = "nota" in r ? r.nota : null;
+    // o banco pode devolver o número como texto
+    const doBanco = { ...n!, quantidade: "10.50" as unknown as number };
+    expect(mesmaNota(doBanco, n!)).toBe(true);
+    for (const muda of [
+      { quantidade: 11 },
+      { valor: 1 },
+      { fornecedor: "Y" },
+      { numero: "1" },
+      { data: "2026-12-02" },
+      { vencimento: "2026-12-30" },
+      { produto: "Z" },
+      { unidade: "KG" },
+      { observacao: "x" },
+      { produtor_id: null },
+      { destino: "loja" as const },
+      { categoria: "outros" as const },
+    ])
+      expect(mesmaNota(doBanco, { ...n!, ...muda })).toBe(false);
+  });
   it("na loja o produtor é opcional e a categoria nunca fica vazia", () => {
     const r = validarNota({ ...boa, destino: "loja", produtor_id: "", categoria: "x" });
     expect(r).toMatchObject({
@@ -121,14 +171,19 @@ describe("ligação", () => {
     fonte: "nome",
     chave: "Estravon",
     produto: "extravon",
+    unidade_origem: "lt",
     unidade_base: "L",
     fator: 1,
   };
   it("normaliza os nomes e exige fator positivo e unidade do estoque", () => {
     expect(validarLigacao(boa)).toMatchObject({
-      ligacao: { chave: "ESTRAVON", produto: "EXTRAVON", fator: 1 },
+      ligacao: { chave: "ESTRAVON", produto: "EXTRAVON", unidade_origem: "L", fator: 1 },
     });
     expect(validarLigacao({ ...boa, fator: 0 })).toHaveProperty("erro");
+    expect(validarLigacao({ ...boa, fator: true })).toHaveProperty("erro");
     expect(validarLigacao({ ...boa, unidade_base: "K" })).toHaveProperty("erro");
+    expect(validarLigacao({ ...boa, unidade_origem: " " })).toEqual({
+      erro: "Falta a unidade do item a ligar.",
+    });
   });
 });

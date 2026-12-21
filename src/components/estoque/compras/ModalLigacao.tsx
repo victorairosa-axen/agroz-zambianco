@@ -20,6 +20,7 @@ export interface AlvoLigacao {
   /** Código do item na CAPAL ou o nome escrito na aplicação. */
   chave: string;
   descricao: string;
+  /** Unidade escrita na nota ou na aplicação: a ligação vale só para ela. */
   unidade: string;
   /** Unidade do estoque e quanto 1 da nota vale nela, quando se converte sozinha. */
   unidade_base: string;
@@ -80,6 +81,7 @@ export function ModalLigacao({
           fonte: alvo.fonte,
           chave: alvo.chave,
           descricao: alvo.descricao,
+          unidade_origem: alvo.unidade,
           produto,
           unidade_base: unidade,
           fator: mostraFator ? valorFator : 1,
@@ -101,8 +103,8 @@ export function ModalLigacao({
           <DialogTitle className="font-display tracking-tight">Ligar {alvo.descricao}</DialogTitle>
           <DialogDescription>
             {alvo.fonte === "capal"
-              ? "Diga com que nome este item da nota aparece nas aplicações. Vale para todas as notas dele."
-              : "Diga qual é o produto certo para este nome. As aplicações não são alteradas."}
+              ? `Diga com que nome este item da nota aparece nas aplicações. Vale para as notas dele em ${alvo.unidade}.`
+              : `Diga qual é o produto certo para este nome. Vale onde ele foi escrito em ${alvo.unidade}. As aplicações não são alteradas.`}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={(e) => e.preventDefault()} className="space-y-4">

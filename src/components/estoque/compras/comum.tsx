@@ -152,15 +152,26 @@ export function Aviso({
   );
 }
 
-/** Avisos que valem nas três abas: banco sem as tabelas e natureza desconhecida. */
+/** Avisos que valem nas três abas: banco sem as tabelas, natureza desconhecida
+ *  e matrícula desativada. */
 export function AvisosGerais({ painel }: { painel: PainelCompras }) {
   const desconhecidas = painel.avisos.natureza_desconhecida;
+  const fora = painel.avisos.matriculas_fora;
   return (
     <>
       {painel.migracao_pendente ? (
         <Aviso titulo="Falta uma atualização do banco">
           O estoque abaixo já usa as compras da CAPAL. Lançar nota à mão e ligar produto só
           funcionam depois da atualização.
+        </Aviso>
+      ) : null}
+      {fora.length ? (
+        <Aviso tom="info" titulo="Compras fora das contas: matrícula desativada">
+          {fora
+            .map((f) => `Matrícula ${f.matricula}: ${f.itens} ${f.itens === 1 ? "item" : "itens"}`)
+            .join("; ")}
+          . Ela não está ativa em Ajustes › Contas CAPAL e não tem produtor ligado. Nada foi
+          apagado: reativar a conta traz as compras de volta.
         </Aviso>
       ) : null}
       {desconhecidas.length ? (

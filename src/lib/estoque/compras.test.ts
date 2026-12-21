@@ -63,6 +63,7 @@ const ligacao = (p: Partial<Ligacao> & { chave: string; produto: string }): Liga
   id: `l-${p.chave}`,
   fonte: "capal",
   descricao: null,
+  unidade_origem: "L",
   unidade_base: "L",
   fator: 1,
   ...p,
@@ -87,6 +88,7 @@ const montar = (e: Partial<EntradaCompras>, filtro = TODOS) =>
   montarCompras(
     {
       posicoes: [],
+      contas: ["100", "200", "999"].map((matricula) => ({ matricula, ativa: true })),
       aplicacoes: [],
       produtores: [
         { id: P1, nome: "PRODUTOR UM", matricula_capal: "100" },
@@ -150,11 +152,38 @@ describe("estoque agrícola", () => {
     });
   });
 
-  it("nota só de complemento de preço (quantidade zero) soma no valor", () => {
-    const [l] = montar({
+  it("nota com valor e quantidade zero fica no comprado, fora do custo médio, e pede conferência", () => {
+    const p = montar({
       posicoes: [compra({ item: "FOX", q: 100, v: 1000 }), compra({ item: "FOX", q: 0, v: 200 })],
-    }).agricola;
-    expect(l).toMatchObject({ comprado: 100, comprado_valor: 1200, custo_medio: 12 });
+      aplicacoes: [uso({ nome: "FOX", q: 40 })],
+    });
+    expect(p.agricola[0]).toMatchObject({
+      comprado: 100,
+      comprado_valor: 1200,
+      valor_sem_quantidade: 200,
+      custo_medio: 10,
+      usado_valor: 400,
+      saldo_valor: 600,
+      situacao: "sem_quantidade",
+    });
+    expect(p.ligados[0]).toMatchObject({ valor: 1200, preco_medio: 10 });
+    expect(resumoAgricola(p.agricola)).toMatchObject({ comprado: 1200, sem_quantidade: 200 });
+  });
+
+  it("só nota com quantidade zero: não inventa custo nem saldo em reais", () => {
+    const p = montar({
+      posicoes: [compra({ item: "FOX", q: 0, v: 200 })],
+      aplicacoes: [uso({ nome: "FOX", q: 5 })],
+    });
+    expect(p.agricola[0]).toMatchObject({
+      comprado_valor: 200,
+      custo_medio: null,
+      usado_valor: null,
+      saldo_valor: null,
+      saldo: -5,
+      situacao: "sem_quantidade",
+    });
+    expect(p.ligados[0]!.preco_medio).toBeNull();
   });
 
   it("usado mais saldo fecha com o comprado em reais, mesmo com custo quebrado", () => {
@@ -213,7 +242,13 @@ describe("estoque agrícola", () => {
     const depois = montar({
       ...e,
       ligacoes: [
-        ligacao({ chave: "S1", produto: "55I57 RSF IPRO", unidade_base: "KG", fator: 0.2 }),
+        ligacao({
+          chave: "S1",
+          produto: "55I57 RSF IPRO",
+          unidade_origem: "K",
+          unidade_base: "KG",
+          fator: 0.2,
+        }),
       ],
     });
     expect(depois.agricola).toHaveLength(1);
@@ -255,12 +290,12 @@ describe("estoque agrícola", () => {
     expect(p.avisos.planejadas_vencidas).toBe(1);
   });
 
-  it("entrega futura entra e leva o selo", () => {
+  it("entrega de compra futura entra no estoque e fica identificada", () => {
     const [l] = montar({
       posicoes: [compra({ item: "FOX", q: 10, v: 100, nat: "5.117" })],
     }).agricola;
     expect(l).toMatchObject({ comprado: 10, entrega_futura: true });
-    expect(l!.movimentos[0]!.tipo).toBe("Entrega futura, conferir");
+    expect(l!.movimentos[0]!.tipo).toBe("Entrega de compra futura");
   });
 
   it("matrícula sem produtor aparece separada, com a matrícula", () => {
@@ -328,10 +363,79 @@ describe("estoque agrícola", () => {
     ]);
     const ligado = montar({
       ...e,
-      ligacoes: [ligacao({ fonte: "nome", chave: "KRATON", produto: "KRATON", fator: 1 })],
+      ligacoes: [
+        ligacao({ fonte: "nome", chave: "KRATON", produto: "KRATON", unidade_origem: "KG" }),
+      ],
     });
     expect(ligado.agricola).toHaveLength(1);
     expect(ligado.agricola[0]).toMatchObject({ usado: 13, saldo: 7 });
+  });
+
+  it("o fator de uma unidade não vale para a outra: 1 t + 500 kg = 1.500 kg", () => {
+    const adubo = (un: string, q: number, v: number) =>
+      compra({ item: "FERT.08.28.16", codigo: "A1", grupo: "117", un, q, v });
+    const tn = ligacao({
+      chave: "A1",
+      produto: "08-28-16",
+      unidade_origem: "TN",
+      unidade_base: "KG",
+      fator: 1000,
+    });
+    const e = {
+      posicoes: [adubo("TN", 1, 3000), adubo("KG", 500, 1500)],
+      aplicacoes: [uso({ nome: "08-28-16", unidade_medida: "KG", q: 100 })],
+    };
+    const p = montar({ ...e, ligacoes: [tn] });
+    expect(p.agricola).toHaveLength(1);
+    expect(p.agricola[0]).toMatchObject({ comprado: 1500, custo_medio: 3, saldo: 1400 });
+    // a fila mostra cada unidade do item, e só a ligada está confirmada
+    expect(
+      p.ligados.map((i) => [i.codigo, i.unidade, i.fator, i.estado, i.ligacao_id !== null]),
+    ).toEqual([
+      ["A1", "KG", 1, "sugerida", false],
+      ["A1", "TN", 1000, "ligado", true],
+    ]);
+    // ligar só o quilo também converte a tonelada pelo peso, não por 1
+    const kg = { ...tn, id: "l-kg", unidade_origem: "KG", fator: 1 };
+    expect(montar({ ...e, ligacoes: [kg] }).agricola[0]).toMatchObject({ comprado: 1500 });
+    // as duas ligadas: cada uma com o seu fator
+    const duas = montar({ ...e, ligacoes: [tn, kg] });
+    expect(duas.agricola[0]).toMatchObject({ comprado: 1500, saldo: 1400 });
+    expect(duas.ligados.map((i) => i.estado)).toEqual(["ligado", "ligado"]);
+  });
+
+  it("unidade que ninguém converte fica na fila, mesmo com o item ligado em outra", () => {
+    const p = montar({
+      posicoes: [
+        compra({ item: "ADUBO X", codigo: "A1", grupo: "117", un: "KG", q: 500, v: 1500 }),
+        compra({ item: "ADUBO X", codigo: "A1", grupo: "117", un: "SC", q: 3, v: 900 }),
+      ],
+      aplicacoes: [uso({ nome: "ADUBO Y", unidade_medida: "KG", q: 100 })],
+      ligacoes: [
+        ligacao({ chave: "A1", produto: "ADUBO Y", unidade_origem: "KG", unidade_base: "KG" }),
+      ],
+    });
+    expect(p.agricola.map((l) => [l.produto, l.unidade, l.comprado])).toEqual([
+      ["ADUBO X", "SC", 3],
+      ["ADUBO Y", "KG", 500],
+    ]);
+    expect(p.a_ligar.map((i) => [i.codigo, i.unidade])).toEqual([["A1", "SC"]]);
+  });
+
+  it("nome usado em litro e em quilo não soma: a ligação vale só na unidade dela", () => {
+    const e = {
+      posicoes: [compra({ item: "EXTRAVON", q: 80, v: 800 })],
+      aplicacoes: [
+        uso({ nome: "EXTRAVON", q: 1 }),
+        uso({ nome: "ESTRAVON", q: 10 }),
+        uso({ nome: "ESTRAVON", q: 7, unidade_medida: "KG" }),
+      ],
+      ligacoes: [ligacao({ fonte: "nome", chave: "ESTRAVON", produto: "EXTRAVON" })],
+    };
+    expect(montar(e).agricola.map((l) => [l.produto, l.unidade, l.usado])).toEqual([
+      ["ESTRAVON", "KG", 7],
+      ["EXTRAVON", "L", 11],
+    ]);
   });
 
   it("nome escrito diferente na aplicação se junta pela ligação, sem mudar o banco", () => {
@@ -372,7 +476,192 @@ describe("estoque agrícola", () => {
       saldo: 100,
       falta_nota: 1,
       sem_nota: 0,
+      sem_quantidade: 0,
     });
+  });
+});
+
+describe("compra faturada para entrega futura", () => {
+  const adubo = { grupo: "117", un: "TN" };
+  const faturada = (item: string, q: number, v: number, mat = "100") =>
+    compra({ ...adubo, item, q, v, mat, nat: "5.922", data: "2026-10-01" });
+  const entrega = (item: string, q: number, v: number, mat = "100") =>
+    compra({ ...adubo, item, q, v, mat, nat: "5.117", data: "2026-10-21" });
+
+  it("par completo: conta uma vez só e não falta nada", () => {
+    const p = montar({ posicoes: [faturada("YOORIN", 32, 96_000), entrega("YOORIN", 32, 96_000)] });
+    expect(resumoAgricola(p.agricola)).toMatchObject({ comprado: 96_000, saldo: 96_000 });
+    expect(p.agricola[0]).toMatchObject({ comprado: 32_000, custo_medio: 3 });
+    expect(p.agricola[0]!.movimentos).toHaveLength(1);
+    expect(p.falta_entregar).toMatchObject([{ falta: 0, falta_valor: 0, situacao: "entregue" }]);
+    expect(p.controle).toMatchObject({ agricola: 1, faturada: 1, desconhecida: 0 });
+    expect(p.avisos.natureza_desconhecida).toEqual([]);
+  });
+
+  it("entrega parcial: o que falta fica à parte do comprado e do saldo", () => {
+    const p = montar({
+      posicoes: [
+        faturada("SIMPLES", 82, 164_000),
+        entrega("SIMPLES", 28, 56_000),
+        entrega("SIMPLES", 12, 24_000),
+      ],
+    });
+    expect(p.agricola).toMatchObject([{ comprado: 40_000, comprado_valor: 80_000, saldo: 40_000 }]);
+    expect(p.falta_entregar).toMatchObject([
+      {
+        matricula: "100",
+        produtor_id: P1,
+        unidade: "KG",
+        faturado: 82_000,
+        entregue: 40_000,
+        falta: 42_000,
+        falta_valor: 84_000,
+        situacao: "falta",
+      },
+    ]);
+  });
+
+  it("entrega sem faturamento: entra no estoque e o 'falta' vira conferir", () => {
+    const p = montar({ posicoes: [entrega("SIMPLES", 10, 20_000)] });
+    expect(p.agricola[0]).toMatchObject({ comprado: 10_000, saldo: 10_000 });
+    expect(p.falta_entregar).toMatchObject([{ falta: -10_000, situacao: "conferir" }]);
+  });
+
+  it("só o faturamento: não vira linha de estoque nem item a ligar", () => {
+    const p = montar({ posicoes: [faturada("SIMPLES", 82, 164_000)] });
+    expect(p.agricola).toEqual([]);
+    expect(p.a_ligar).toEqual([]);
+    expect(p.falta_entregar).toMatchObject([{ falta: 82_000, situacao: "falta" }]);
+  });
+
+  it("nota com quantidade zero não fecha a conta: conferir", () => {
+    const p = montar({ posicoes: [faturada("SIMPLES", 0, 164_000)] });
+    expect(p.falta_entregar).toMatchObject([{ falta: 0, situacao: "conferir" }]);
+  });
+
+  it("uma matrícula não cobre a outra, e o filtro de produtor vale", () => {
+    const e = { posicoes: [faturada("SIMPLES", 5, 10_000), entrega("SIMPLES", 5, 10_000, "200")] };
+    expect(montar(e).falta_entregar.map((f) => [f.matricula, f.falta, f.situacao])).toEqual([
+      ["100", 5_000, "falta"],
+      ["200", -5_000, "conferir"],
+    ]);
+    expect(montar(e, { produtor: P2, safra: "" }).falta_entregar).toHaveLength(1);
+  });
+
+  it("quilo e tonelada do mesmo item fecham juntos", () => {
+    const p = montar({
+      posicoes: [
+        faturada("SIMPLES", 2, 4_000),
+        compra({ item: "SIMPLES", grupo: "117", un: "KG", q: 500, v: 1_000, nat: "5.117" }),
+      ],
+    });
+    expect(p.falta_entregar).toMatchObject([{ falta: 1_500, falta_valor: 3_000 }]);
+  });
+
+  it("matrícula desativada e sem produtor também sai daqui", () => {
+    const e = { posicoes: [faturada("SIMPLES", 5, 10_000, "999")] };
+    expect(montar(e).falta_entregar).toHaveLength(1);
+    expect(montar({ ...e, contas: [] }).falta_entregar).toEqual([]);
+  });
+});
+
+describe("aplicação em gleba sem produtor", () => {
+  const e = {
+    posicoes: [compra({ item: "FOX", q: 10, v: 100 })],
+    aplicacoes: [
+      uso({ nome: "FOX", q: 4 }),
+      uso({ nome: "FOX", q: 5, produtor_id: null, safra_id: S2 }),
+    ],
+  };
+
+  it("não desconta de ninguém e a safra aparece no aviso", () => {
+    const p = montar(e);
+    expect(p.agricola).toMatchObject([{ usado: 4, saldo: 6 }]);
+    expect(p.avisos.safras_sem_produtor).toEqual(["MILHO"]);
+    expect(p.safras.map((s) => s.codigo)).toEqual(["SOJA"]);
+  });
+
+  it("só o planejado, ou com o produtor preenchido, não gera aviso", () => {
+    const [a, b] = e.aplicacoes as [AplicacaoUso, AplicacaoUso];
+    const planejada = { ...b, status: "planejado" };
+    expect(montar({ ...e, aplicacoes: [a, planejada] }).avisos.safras_sem_produtor).toEqual([]);
+    const p = montar({ ...e, aplicacoes: [a, { ...b, produtor_id: P1 }] });
+    expect(p.avisos.safras_sem_produtor).toEqual([]);
+    expect(p.agricola).toMatchObject([{ usado: 9, saldo: 1 }]);
+  });
+});
+
+describe("matrícula desativada", () => {
+  const conta = (matricula: string, ativa: boolean) => ({ matricula, ativa });
+  // uma compra de cada destino na matrícula sem produtor, e uma do produtor 1
+  const posicoes = [
+    compra({ item: "FOX", q: 10, v: 100, nf: "1" }),
+    compra({ item: "FOX", q: 7, v: 70, mat: "999", nf: "900" }),
+    compra({ item: "RACAO", grupo: "302", un: "KG", q: 5, v: 50, mat: "999" }),
+    compra({ item: "DIESEL", grupo: "401", q: 5, v: 40, nat: "5.656", mat: "999" }),
+    compra({ item: "AMOSTRA", q: 1, v: 30, nat: "5.910", mat: "999" }),
+    compra({ item: "NOVIDADE", codigo: "N1", q: 1, v: 20, mat: "999" }),
+    compra({ item: "ADUBO", grupo: "117", un: "TN", q: 5, v: 90, nat: "9.999", mat: "999" }),
+  ];
+  const totais = (p: ReturnType<typeof montar>) => {
+    const loja = resumoLoja(p.loja);
+    return {
+      comprado: resumoAgricola(p.agricola).comprado,
+      loja: loja.total,
+      combustivel: loja.combustivel,
+      brinde: loja.brinde,
+      fila: p.a_ligar.length + p.ligados.length,
+      desconhecida: p.avisos.natureza_desconhecida.length,
+      controle: p.controle.total,
+    };
+  };
+  const cheio = {
+    comprado: 190,
+    loja: 50,
+    combustivel: 40,
+    brinde: 30,
+    fila: 2,
+    desconhecida: 1,
+    controle: 7,
+  };
+
+  it("ativa e sem produtor continua contando", () => {
+    const p = montar({ posicoes, contas: [conta("100", true), conta("999", true)] });
+    expect(totais(p)).toEqual(cheio);
+    expect(p.avisos.matriculas_fora).toEqual([]);
+    expect(p.avisos.matriculas_sem_produtor).toEqual(["999"]);
+  });
+
+  it.each([
+    ["desativada", [conta("100", true), conta("999", false)]],
+    ["removida do cadastro", [conta("100", true)]],
+  ])("%s e sem produtor sai de todos os totais, com aviso", (_nome, contas) => {
+    const p = montar({ posicoes, contas });
+    expect(totais(p)).toEqual({
+      comprado: 100,
+      loja: 0,
+      combustivel: 0,
+      brinde: 0,
+      fila: 1,
+      desconhecida: 0,
+      controle: 1,
+    });
+    expect(p.avisos.matriculas_fora).toEqual([{ matricula: "999", itens: 6 }]);
+    expect(p.avisos.matriculas_sem_produtor).toEqual([]);
+    expect(p.avisos.primeira_compra.map((x) => x.matricula)).toEqual(["100"]);
+    expect(Object.keys(p.numeros_capal)).toEqual(["1"]);
+  });
+
+  it("desativada com produtor ligado continua contando", () => {
+    const p = montar({ posicoes: [posicoes[0]!], contas: [conta("100", false)] });
+    expect(p.agricola[0]).toMatchObject({ produtor_id: P1, comprado: 10 });
+    expect(p.avisos.matriculas_fora).toEqual([]);
+  });
+
+  it("no filtro de um produtor o aviso não aparece; em 'sem produtor', sim", () => {
+    const e = { posicoes, contas: [conta("100", true)] };
+    expect(montar(e, { produtor: P1, safra: "" }).avisos.matriculas_fora).toEqual([]);
+    expect(montar(e, { produtor: "sem", safra: "" }).avisos.matriculas_fora).toHaveLength(1);
   });
 });
 
@@ -394,19 +683,20 @@ describe("o que não é estoque agrícola", () => {
     compra({ item: "DIESEL", grupo: "401", un: "L", q: 50, v: 400, nat: "5.656" }),
     compra({ item: "AMOSTRA", grupo: "102", q: 2, v: 500, nat: "5.910" }),
     compra({ item: "COISA NOVA", grupo: "999", un: "UN", q: 1, v: 9 }),
-    compra({ item: "ADUBO", grupo: "117", un: "TN", q: 5, v: 9000, nat: "5.922" }),
+    compra({ item: "ADUBO", grupo: "117", un: "TN", q: 5, v: 9000, nat: "9.999" }),
   ];
 
   it("natureza desconhecida fica fora de tudo e aparece no aviso", () => {
     const p = montar({ posicoes });
     expect(p.agricola.map((l) => l.produto)).toEqual(["FOX"]);
-    expect(p.avisos.natureza_desconhecida).toMatchObject([{ natureza: "5.922", valor: 9000 }]);
+    expect(p.avisos.natureza_desconhecida).toMatchObject([{ natureza: "9.999", valor: 9000 }]);
     expect(p.controle).toEqual({
       total: 9,
       agricola: 1,
       loja: 5,
       combustivel: 1,
       brinde: 1,
+      faturada: 0,
       desconhecida: 1,
     });
   });

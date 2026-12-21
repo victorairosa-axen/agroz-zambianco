@@ -4,7 +4,7 @@
  *  proposta na fila "a ligar", e quem decide é o usuário. Nada é unificado no banco:
  *  a ligação aponta o código ou o nome escrito para um produto. */
 
-import { seConverteSozinha, unidadeBase } from "./regras";
+import { seConverteSozinha, unidadeBase, unidadeOrigem } from "./regras";
 
 const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
@@ -44,6 +44,8 @@ export interface Ligacao {
   fonte: "capal" | "nome";
   chave: string;
   descricao: string | null;
+  /** Unidade escrita na nota ou na aplicação, já normalizada. O fator só vale nela. */
+  unidade_origem: string;
   produto: string;
   unidade_base: string;
   /** Quanto 1 unidade da origem vale na unidade do estoque (ex.: 1 TN = 1000 KG). */
@@ -134,13 +136,17 @@ export interface Resolvido {
 }
 
 export class Ligador {
-  private capal = new Map<string, Ligacao>();
-  private nomes = new Map<string, Ligacao>();
+  /** Um item pode ter uma ligação por unidade. */
+  private capal = new Map<string, Ligacao[]>();
+  private nomes = new Map<string, Ligacao[]>();
   /** nome limpo → produto da aplicação e as unidades em que ele aparece */
   private usados = new Map<string, { produto: string; unidades: Set<string> }>();
 
   constructor(ligacoes: readonly Ligacao[], usos: readonly { nome: unknown; unidade: unknown }[]) {
-    for (const l of ligacoes) (l.fonte === "capal" ? this.capal : this.nomes).set(l.chave, l);
+    for (const l of ligacoes) {
+      const mapa = l.fonte === "capal" ? this.capal : this.nomes;
+      mapa.set(l.chave, [...(mapa.get(l.chave) ?? []), l]);
+    }
     for (const u of usos) {
       const nome = nomeProduto(u.nome);
       if (!nome) continue;
@@ -152,35 +158,62 @@ export class Ligador {
     }
   }
 
+  /** A ligação feita para esta unidade. O fator dela nunca passa para outra unidade. */
+  private pelaLigacao(
+    ligacoes: readonly Ligacao[] | undefined,
+    unidade: unknown,
+    quantidade: number,
+  ): Resolvido | null {
+    if (!ligacoes) return null;
+    const origem = unidadeOrigem(unidade);
+    const exata = ligacoes.find((l) => l.unidade_origem === origem);
+    if (exata)
+      return {
+        produto: exata.produto,
+        unidade: exata.unidade_base,
+        quantidade: quantidade * exata.fator,
+        estado: "ligado",
+      };
+    // o mesmo item em outra unidade: só com a conversão certa (1 TN = 1000 KG)
+    const u = unidadeBase(unidade);
+    const q = quantidade * u.fator;
+    const daBase = ligacoes.find((l) => l.unidade_origem === u.base);
+    if (daBase)
+      return {
+        produto: daBase.produto,
+        unidade: daBase.unidade_base,
+        quantidade: q * daBase.fator,
+        estado: "sugerida",
+      };
+    const produtos = new Set(
+      ligacoes.filter((l) => l.unidade_base === u.base).map((l) => l.produto),
+    );
+    const [produto] = produtos;
+    if (produtos.size !== 1 || !produto) return null;
+    return { produto, unidade: u.base, quantidade: q, estado: "sugerida" };
+  }
+
   /** Produto escrito à mão (aplicação ou nota manual). */
   doNome(nomeEscrito: unknown, unidade: unknown, quantidade: number): Resolvido {
     const nome = nomeProduto(nomeEscrito);
+    const ligado = this.pelaLigacao(this.nomes.get(nome), unidade, quantidade);
+    if (ligado) return ligado;
     const u = unidadeBase(unidade);
-    const q = quantidade * u.fator;
-    const l = this.nomes.get(nome);
-    if (!l) return { produto: nome, unidade: u.base, quantidade: q, estado: "a_ligar" };
-    // o fator só vale quando a unidade escrita é outra (KRATON lançado em KG)
-    const converte = u.base !== l.unidade_base;
     return {
-      produto: l.produto,
-      unidade: l.unidade_base,
-      quantidade: converte ? q * l.fator : q,
-      estado: "ligado",
+      produto: nome,
+      unidade: u.base,
+      quantidade: quantidade * u.fator,
+      estado: "a_ligar",
     };
   }
 
   /** Item de nota da CAPAL, pelo código. */
   daCapal(codigo: string, descricao: unknown, unidade: unknown, quantidade: number): Resolvido {
-    const l = this.capal.get(codigo);
-    if (l) {
+    const ligado = this.pelaLigacao(this.capal.get(codigo), unidade, quantidade);
+    if (ligado) {
       // um passo só: o produto escolhido pode ser uma grafia que depois foi ligada a outra
-      const produto = this.nomes.get(nomeProduto(l.produto))?.produto ?? l.produto;
-      return {
-        produto,
-        unidade: l.unidade_base,
-        quantidade: quantidade * l.fator,
-        estado: "ligado",
-      };
+      const final = this.doNome(ligado.produto, ligado.unidade, ligado.quantidade);
+      return { ...final, estado: ligado.estado };
     }
     const u = unidadeBase(unidade);
     const limpo = nomeLimpo(descricao);

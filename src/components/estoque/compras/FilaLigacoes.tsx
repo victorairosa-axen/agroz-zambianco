@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api";
 import type { ItemALigar, PainelCompras } from "@/lib/estoque/compras";
+import { unidadeOrigem } from "@/lib/estoque/regras";
 import { formatCurrency } from "@/lib/utils";
 import { BarraSelecao, BotaoSalvar, Selo, Superficie } from "@/visual";
 import { fmtFator, fmtQtd } from "./comum";
@@ -82,7 +83,7 @@ export function FilaLigacoes({
         {lista === "a_ligar"
           ? painel.a_ligar.slice(0, limite).map((i) => (
               <Item
-                key={i.codigo}
+                key={`${i.codigo}|${i.unidade}`}
                 nome={i.descricao}
                 apoio={`${fmtQtd(i.quantidade, i.unidade)} · ${formatCurrency(i.valor)}`}
                 dica={
@@ -141,9 +142,9 @@ export function FilaLigacoes({
           ? [
               ...painel.ligados.map((i) => (
                 <Item
-                  key={i.codigo}
+                  key={`${i.codigo}|${i.unidade}`}
                   nome={`${i.descricao} → ${i.produto ?? ""}`}
-                  apoio={`${fmtQtd(i.quantidade, i.unidade)} · ${formatCurrency(i.valor)}`}
+                  apoio={`${fmtQtd(i.quantidade, i.unidade)} · ${formatCurrency(i.valor)}${conversao(i.unidade, i.fator, i.unidade_estoque)}`}
                   selo={
                     i.estado === "sugerida" ? (
                       <Selo tom="info">Sugerida</Selo>
@@ -165,9 +166,10 @@ export function FilaLigacoes({
                               fonte: "capal",
                               chave: i.codigo,
                               descricao: i.descricao,
+                              unidade_origem: i.unidade,
                               produto: i.produto,
-                              unidade_base: i.unidade_base,
-                              fator: i.fator_base,
+                              unidade_base: i.unidade_estoque,
+                              fator: i.fator,
                             }),
                           });
                         } catch (e) {
@@ -206,11 +208,7 @@ export function FilaLigacoes({
                 <Item
                   key={l.id}
                   nome={`${l.chave} → ${l.produto}`}
-                  apoio={
-                    l.fator === 1
-                      ? "nome escrito na aplicação"
-                      : `nome escrito na aplicação · 1 vira ${fmtFator(l.fator)} ${l.unidade_base}`
-                  }
+                  apoio={`nome escrito em ${l.unidade_origem}${conversao(l.unidade_origem, l.fator, l.unidade_base)}`}
                   selo={<Selo tom="ok">Confirmada</Selo>}
                 >
                   <Button
@@ -237,7 +235,7 @@ export function FilaLigacoes({
 
       {alvo ? (
         <ModalLigacao
-          key={`${alvo.fonte}|${alvo.chave}`}
+          key={`${alvo.fonte}|${alvo.chave}|${alvo.unidade}`}
           alvo={alvo}
           produtos={painel.produtos}
           aoFechar={() => setAlvo(null)}
@@ -247,6 +245,10 @@ export function FilaLigacoes({
     </Superficie>
   );
 }
+
+/** " · 1 TN vale 1.000 KG", só quando há o que converter. */
+const conversao = (de: string, fator: number, para: string) =>
+  fator === 1 && unidadeOrigem(de) === para ? "" : ` · 1 ${de} vale ${fmtFator(fator)} ${para}`;
 
 function Item({
   nome,

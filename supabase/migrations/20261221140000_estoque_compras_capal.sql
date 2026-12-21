@@ -41,16 +41,18 @@ create table if not exists public.produto_equivalencias (
   fonte text not null check (fonte in ('capal', 'nome')),
   chave text not null,
   descricao text,
+  -- o fator só vale nesta unidade: o mesmo item pode vir em tonelada e em quilo
+  unidade_origem text not null check (unidade_origem <> ''),
   produto text not null,
   unidade_base text not null check (unidade_base in ('L', 'KG')),
   fator numeric not null check (fator > 0),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  unique (fonte, chave)
+  unique (fonte, chave, unidade_origem)
 );
 
 comment on table public.produto_equivalencias is
-  'Liga o item comprado ao produto da aplicação. fonte capal: chave é o codItem da nota. fonte nome: chave é o nome escrito na aplicação ou na nota manual. fator: quanto 1 unidade da origem vale em unidade_base.';
+  'Liga o item comprado ao produto da aplicação. fonte capal: chave é o codItem da nota. fonte nome: chave é o nome escrito na aplicação ou na nota manual. fator: quanto 1 unidade_origem vale em unidade_base; não vale para outra unidade do mesmo item.';
 
 drop trigger if exists set_updated_at on public.estoque_notas_manuais;
 create trigger set_updated_at before update on public.estoque_notas_manuais

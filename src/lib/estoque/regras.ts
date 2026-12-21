@@ -52,19 +52,24 @@ export const categoriaDoGrupo = (grupo: string): CategoriaLoja =>
 
 // ---------- natureza da operação (natOper) ----------
 
-export type Efeito = "entrada" | "devolucao" | "entrega_futura" | "brinde" | "combustivel";
+export type Efeito =
+  "entrada" | "devolucao" | "faturamento_futuro" | "entrega_futura" | "brinde" | "combustivel";
 
 /** Os valores vêm sempre positivos da CAPAL: o sinal da devolução é dado aqui.
  *  Natureza fora desta lista não entra em conta nenhuma: aparece num aviso. */
 export const NATUREZAS: Record<string, { rotulo: string; efeito: Efeito }> = {
   "5.160": { rotulo: "Compra", efeito: "entrada" },
   "1.216": { rotulo: "Devolução", efeito: "devolucao" },
-  "5.117": { rotulo: "Entrega futura, conferir", efeito: "entrega_futura" },
+  // compra faturada antes da entrega: a 5.922 é só a cobrança; quem entra no estoque é a
+  // 5.117, quando o produto chega. Contar as duas dobraria a compra
+  "5.922": { rotulo: "Faturado para entrega futura", efeito: "faturamento_futuro" },
+  "5.117": { rotulo: "Entrega de compra futura", efeito: "entrega_futura" },
   "5.910": { rotulo: "Brinde", efeito: "brinde" },
   "5.656": { rotulo: "Combustível", efeito: "combustivel" },
 };
 
-export type Destino = "agricola" | "loja" | "combustivel" | "brinde" | "desconhecida";
+/** "faturada": cobrada e ainda não entregue. Fora de todos os totais; vira "falta entregar". */
+export type Destino = "agricola" | "loja" | "combustivel" | "brinde" | "faturada" | "desconhecida";
 
 /** Para onde vai o item da nota e com que sinal. */
 export function classificar(natureza: string, grupo: string): { destino: Destino; sinal: 1 | -1 } {
@@ -72,6 +77,7 @@ export function classificar(natureza: string, grupo: string): { destino: Destino
   if (!regra) return { destino: "desconhecida", sinal: 1 };
   if (regra.efeito === "brinde") return { destino: "brinde", sinal: 1 };
   if (regra.efeito === "combustivel") return { destino: "combustivel", sinal: 1 };
+  if (regra.efeito === "faturamento_futuro") return { destino: "faturada", sinal: 1 };
   return {
     destino: ehGrupoAgricola(grupo) ? "agricola" : "loja",
     sinal: regra.efeito === "devolucao" ? -1 : 1,
@@ -91,8 +97,8 @@ const UNIDADES: Record<string, { base: string; fator: number }> = {
   KGS: { base: "KG", fator: 1 },
   G: { base: "KG", fator: 0.001 },
   GR: { base: "KG", fator: 0.001 },
-  T: { base: "KG", fator: 1000 },
   TN: { base: "KG", fator: 1000 },
+  T: { base: "KG", fator: 1000 },
   TON: { base: "KG", fator: 1000 },
 };
 
@@ -104,6 +110,14 @@ export function unidadeBase(unidade: unknown): { base: string; fator: number } {
     .toUpperCase()
     .replace(/\.$/, "");
   return UNIDADES[u] ?? { base: u || "?", fator: 1 };
+}
+
+/** A mesma unidade escrita de um jeito só: LT, LITRO e L viram "L"; T e TON viram "TN".
+ *  É a primeira grafia da lista acima. */
+export function unidadeOrigem(unidade: unknown): string {
+  const { base, fator } = unidadeBase(unidade);
+  const igual = Object.entries(UNIDADES).find(([, x]) => x.base === base && x.fator === fator);
+  return igual?.[0] ?? base;
 }
 
 export const seConverteSozinha = (unidade: string): boolean => unidade === "L" || unidade === "KG";
