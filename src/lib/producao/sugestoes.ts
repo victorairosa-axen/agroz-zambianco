@@ -4,6 +4,8 @@
 // resumir o que já foi lançado em producao_aplicacoes (todas as safras), e a
 // tela usa o resto para filtrar no navegador a cada tecla, sem nova consulta.
 
+import { formatDataBR } from "@/lib/utils";
+
 /** Colunas de texto da grade que ganham sugestão. */
 export const COLUNAS_SUGERIDAS = [
   "ingrediente_ativo",
@@ -16,12 +18,24 @@ export type ColunaSugerida = (typeof COLUNAS_SUGERIDAS)[number];
 /** Quantas sugestões a lista mostra, no máximo. */
 export const MAX_SUGESTOES = 8;
 
+/** Quantos últimos preços de cada produto a tela oferece para escolher. */
+export const MAX_PRECOS = 3;
+
 /** Um valor já usado numa coluna: quantas vezes e quando foi a última. */
 export interface ValorUsado {
   valor: string;
   usos: number;
   /** aaaa-mm-dd da aplicação mais recente que usou o valor (ou do lançamento). */
   ultimo: string | null;
+}
+
+/** Um preço já lançado para o produto, com quem vendeu e quando. */
+export interface PrecoUsado {
+  preco: number;
+  empresa: string | null;
+  /** aaaa-mm-dd da aplicação; sem ela a tela diz "sem data" */
+  data: string | null;
+  unidade_medida: string | null;
 }
 
 /** O último uso de um produto: o que preencher nas células vazias da linha. */
@@ -32,8 +46,8 @@ export interface UltimoUso {
   empresa: string | null;
   /** preço da aplicação mais recente com preço informado (maior que zero) */
   preco: number | null;
-  /** aaaa-mm-dd da aplicação de onde saiu o preço */
-  data_preco: string | null;
+  /** últimos preços, do mais recente para o mais antigo; o primeiro é `preco` */
+  precos: PrecoUsado[];
 }
 
 export interface Referencias {
@@ -99,6 +113,16 @@ export function maisRecentePrimeiro<T extends ComData>(linhas: T[]): T[] {
     .map(({ l }) => l);
 }
 
+const centavos = (v: unknown) => Math.round(Number(v ?? 0) * 100);
+const unidade = (v: string | null | undefined) => normalizar(v).replace(/s$/, "");
+/** Sem unidade de um dos lados não dá para dizer que é outra. */
+const outraUnidade = (a: string | null | undefined, b: string | null | undefined) =>
+  !!unidade(a) && !!unidade(b) && unidade(a) !== unidade(b);
+const mesmoPreco = (a: PrecoUsado, b: PrecoUsado) =>
+  centavos(a.preco) === centavos(b.preco) &&
+  normalizar(a.empresa) === normalizar(b.empresa) &&
+  unidade(a.unidade_medida) === unidade(b.unidade_medida);
+
 /** Resume as aplicações já lançadas em valores distintos por coluna e no
  *  último uso de cada produto. Roda no servidor; o navegador recebe só o resumo. */
 export function montarReferencias(linhas: LinhaAplicacao[]): Referencias {
@@ -131,16 +155,23 @@ export function montarReferencias(linhas: LinhaAplicacao[]): Referencias {
       unidade_medida: null,
       empresa: null,
       preco: null,
-      data_preco: null,
+      precos: [],
     });
     // cada campo vem do uso mais recente que o tem preenchido
     uso.ingrediente_ativo ??= limpo(l.ingrediente_ativo) || null;
     uso.unidade_medida ??= limpo(l.unidade_medida) || null;
     uso.empresa ??= limpo(l.empresa) || null;
     const preco = Number(l.preco);
-    if (uso.preco === null && Number.isFinite(preco) && preco > 0) {
-      uso.preco = preco;
-      uso.data_preco = dataDoUso(l);
+    if (Number.isFinite(preco) && preco > 0 && uso.precos.length < MAX_PRECOS) {
+      uso.preco ??= preco;
+      const usado: PrecoUsado = {
+        preco,
+        empresa: limpo(l.empresa) || null,
+        data: dataUtil(l.data_aplicacao),
+        unidade_medida: limpo(l.unidade_medida) || null,
+      };
+      // o mesmo preço do mesmo fornecedor aparece uma vez só, na data mais recente
+      if (!uso.precos.some((p) => mesmoPreco(p, usado))) uso.precos.push(usado);
     }
   }
   return { valores, produtos };
@@ -251,22 +282,37 @@ export function propostaDoProduto(uso: UltimoUso | undefined): Record<string, st
   return p;
 }
 
-const unidade = (v: string | null | undefined) => normalizar(v).replace(/s$/, "");
+/** De onde veio um valor sugerido, em texto curto: "REVENDA · 20/12/2026". */
+export function origemDoUso(uso: Pick<PrecoUsado, "empresa" | "data">): string {
+  return [uso.empresa, uso.data ? formatDataBR(uso.data) : "sem data"].filter(Boolean).join(" · ");
+}
 
-/** O último preço do produto, só quando é diferente do preço da linha: é o aviso
- *  da prévia ao copiar (a cópia leva o preço da origem). Unidade diferente não se compara. */
+/** O último preço do produto, só quando é diferente do preço da linha: é a outra
+ *  opção da prévia ao copiar. Unidade diferente não se compara. */
 export function ultimoPrecoDiferente(
   linha: Pick<LinhaAplicacao, "nome_comercial" | "preco" | "unidade_medida">,
   ref: Referencias | undefined,
-): { preco: number; data: string | null } | null {
-  const uso = ref?.produtos[normalizar(linha.nome_comercial)];
-  if (!uso?.preco) return null;
-  const a = unidade(linha.unidade_medida);
-  const b = unidade(uso.unidade_medida);
-  if (a && b && a !== b) return null;
+): PrecoUsado | null {
+  const ultimo = ref?.produtos[normalizar(linha.nome_comercial)]?.precos[0];
+  if (!ultimo || outraUnidade(linha.unidade_medida, ultimo.unidade_medida)) return null;
   // compara no que a tela mostra (centavos)
-  if (Math.round(Number(linha.preco ?? 0) * 100) === Math.round(uso.preco * 100)) return null;
-  return { preco: uso.preco, data: uso.data_preco };
+  return centavos(linha.preco) === centavos(ultimo.preco) ? null : ultimo;
+}
+
+/** Últimos preços do produto para escolher na grade. A unidade só aparece quando
+ *  não é a da linha, para ninguém trocar litro por quilo sem ver. */
+export function opcoesDePreco(
+  ref: Referencias | undefined,
+  linha: Pick<LinhaAplicacao, "nome_comercial" | "unidade_medida">,
+): Sugestao[] {
+  const precos = ref?.produtos[normalizar(linha.nome_comercial)]?.precos ?? [];
+  return precos.map((p) => ({
+    valor: precoBr(p.preco),
+    detalhe:
+      (p.unidade_medida && unidade(p.unidade_medida) !== unidade(linha.unidade_medida)
+        ? `por ${p.unidade_medida} · `
+        : "") + origemDoUso(p),
+  }));
 }
 
 /** Lista pronta para a grade: valores filtrados e, no Produto, um detalhe do último uso. */

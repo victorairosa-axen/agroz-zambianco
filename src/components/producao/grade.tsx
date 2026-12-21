@@ -8,15 +8,17 @@
 //   * colar um bloco copiado do Excel preenche várias linhas de uma vez;
 //   * com `sugerir`, as colunas de texto abrem uma lista do que já foi usado
 //     (Tab aceita e anda, ↑↓ escolhem, Enter aceita, Esc fecha); sem sugestão,
-//     as teclas fazem o mesmo de sempre.
+//     as teclas fazem o mesmo de sempre;
+//   * o valor que o sistema preencheu fica marcado até a pessoa digitar ou escolher
+//     outro; com `opcoesDaCelula`, entrar nele oferece os últimos valores.
 //
 // Redesign (onda 5): só a aparência mudou. Cada célula mostra o próprio estado de gravação
 // (girando, check que some, ou erro que fica) e a linha ganha cor pela situação.
 
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, motion } from "motion/react";
-import { AlertCircle, Check, Plus, X } from "lucide-react";
+import { AlertCircle, Check, Lightbulb, Plus, X } from "lucide-react";
 import { MOLA_RAPIDA, MOLA_SUAVE, SAIDA, escalonar } from "@/visual/movimento";
 import {
   marcarCelula,
@@ -26,12 +28,20 @@ import {
 } from "./estadoCelula";
 import {
   acaoDaTecla,
+  celulaVazia,
   itemAceito,
   moverDestaque,
-  soVazios,
   trechoDestacado,
   type Sugestao,
 } from "@/lib/producao/sugestoes";
+import {
+  aindaVale,
+  faltaGravar,
+  refazerSugestoes,
+  type Dependente,
+  type Marca,
+  type Proposta,
+} from "@/lib/producao/marcas";
 
 // Cores da tela: os mesmos valores dos tokens de src/styles.css (redesign, onda 1).
 // Ficam em hexadecimal porque gráficos e mapas recebem a cor por atributo.
@@ -110,14 +120,18 @@ interface Props<T> {
    *  Lista vazia = sem lista, e as teclas seguem como sempre. Filtra na hora,
    *  sem consulta por tecla (a referência já está carregada). */
   sugerir?: (chave: string, texto: string) => Sugestao[];
-  /** Ao aceitar uma sugestão: valores para outras células da mesma linha
-   *  (ex.: o último uso do produto). A grade só preenche as que estão vazias.
-   *  `atuais` traz o que a linha já tem na tela (ex.: o fornecedor digitado). */
-  aoAceitarSugestao?: (
-    chave: string,
-    valor: string,
-    atuais: Record<string, string>,
-  ) => { valores: Record<string, string>; origem: string } | undefined;
+  /** O que o valor de uma coluna propõe para outras células da mesma linha (o último
+   *  uso do produto). Ao aceitar da lista, a grade preenche as que estão vazias; se
+   *  o valor mudar depois, refaz as que ainda são sugestão. `undefined` = a coluna
+   *  não propõe nada. */
+  aoAceitarSugestao?: (chave: string, valor: string) => Proposta | undefined;
+  /** Outros valores para escolher ao entrar numa célula sugerida (últimos preços do
+   *  produto). `atuais` traz o que a linha tem na tela. */
+  opcoesDaCelula?: (chave: string, atuais: Record<string, string>) => Sugestao[];
+  /** Célula sugerida a partir de outras (vencimento: produto + fornecedor). Preenche
+   *  ao aceitar o produto e é refeita quando um deles muda, só enquanto a pessoa
+   *  não tiver digitado nela. */
+  dependente?: Dependente;
 }
 
 /** Lista de sugestões aberta sob uma célula. */
@@ -129,6 +143,10 @@ interface ListaAberta {
   itens: Sugestao[];
   digitado: string;
   ativo: number;
+  /** abriu sozinha ao entrar na célula, com os últimos valores */
+  opcoes?: boolean;
+  /** a pessoa ainda não mexeu na lista: Tab só segue, sem escolher */
+  passiva?: boolean;
   caixa: { left: number; top: number; bottom: number; width: number };
 }
 
@@ -144,6 +162,56 @@ const estiloSugerido: React.CSSProperties = {
   textDecorationColor: "color-mix(in oklab, #2C5F8A 55%, transparent)",
   textUnderlineOffset: 3,
 };
+
+/** Célula sugerida que diz de onde veio (preço e vencimento): contorno tracejado. O
+ *  texto embaixo repete a informação, para não depender só da cor. */
+const estiloSugeridoComOrigem: React.CSSProperties = {
+  color: C.azul,
+  outline: `1px dashed ${C.azul}`,
+  outlineOffset: -1,
+};
+const estiloDaMarca = (marca: Marca | undefined) =>
+  marca ? (marca.detalhe ? estiloSugeridoComOrigem : estiloSugerido) : null;
+
+const dicaSugestao = (marca: Marca | undefined) =>
+  marca
+    ? `Sugerido pelo último uso de ${marca.origem}${marca.aviso ? `, mas ${marca.aviso}` : ""}. Você pode alterar.`
+    : undefined;
+
+/** Texto sob a célula sugerida: que é sugestão, de onde veio e se já passou. */
+export function NotaSugestao({
+  id,
+  detalhe,
+  aviso,
+}: {
+  id?: string;
+  detalhe?: string | undefined;
+  aviso?: string | undefined;
+}) {
+  if (!detalhe && !aviso) return null;
+  return (
+    <span
+      id={id}
+      className="block px-1.5 pb-0.5 pt-1 text-left font-sans texto-micro max-sm:texto-mini"
+      style={{ whiteSpace: "normal", lineHeight: 1.3, fontWeight: 400 }}
+    >
+      {detalhe && (
+        <>
+          <span className="block font-semibold" style={{ color: C.azul }}>
+            <Lightbulb size={11} strokeWidth={2.4} className="mr-0.5 inline" aria-hidden />
+            sugerido, pode alterar
+          </span>
+          <span className="block text-ink-3">{detalhe}</span>
+        </>
+      )}
+      {aviso && (
+        <span className="block font-semibold" style={{ color: C.ambar }}>
+          {aviso}
+        </span>
+      )}
+    </span>
+  );
+}
 
 // ---------- estilos ----------
 
@@ -273,6 +341,8 @@ export function Grade<T>({
   somenteLeitura = false,
   sugerir,
   aoAceitarSugestao,
+  opcoesDaCelula,
+  dependente,
 }: Props<T>) {
   const [nova, setNova] = useState<Record<string, string>>({});
   const [celulas, setCelulas] = useState<MapaCelulas>({});
@@ -287,8 +357,16 @@ export function Grade<T>({
 
   // ---------- autocompletar ----------
   const [lista, setLista] = useState<ListaAberta | null>(null);
-  /** células preenchidas pela sugestão → de onde veio (nome do produto) */
-  const [sugeridos, setSugeridos] = useState<Record<string, string>>({});
+  /** células preenchidas pela sugestão (ver lib/producao/marcas) */
+  const [sugeridos, setSugeridos] = useState<Record<string, Marca>>({});
+  const marcas = useRef<Record<string, Marca>>({});
+  /** gravações de sugestão: uma depois da outra */
+  const fila = useRef<Promise<void>>(Promise.resolve());
+  const gravando = useRef(new Map<string, Promise<boolean>>());
+  /** sugestões da linha que está sendo criada, para a linha gravada herdar */
+  const herdar = useRef<{ antes: Set<string>; marcas: Record<string, Marca> } | null>(null);
+  /** campo com o foco (ver o efeito que devolve o foco) */
+  const focado = useRef<HTMLElement | null>(null);
   const campoLista = useRef<HTMLInputElement | null>(null);
   const idLista = useId();
   const listaAberta = lista !== null;
@@ -307,6 +385,26 @@ export function Grade<T>({
       window.removeEventListener("resize", seguir);
     };
   }, [listaAberta]);
+
+  // o campo é remontado quando o valor muda no servidor; se a pessoa estava nele, ela
+  // continua nele, com o que já tinha digitado
+  useLayoutEffect(() => {
+    const campo = focado.current;
+    if (!campo || campo.isConnected) return;
+    focado.current = null;
+    const ativo = document.activeElement;
+    if (ativo && ativo !== document.body) return;
+    const novo = corpoRef.current?.querySelector<HTMLElement>(
+      `[data-celula="${campo.dataset["celula"]}"]`,
+    );
+    if (!novo) return setLista(null);
+    if (novo instanceof HTMLInputElement && campo instanceof HTMLInputElement) {
+      const digitou = campo.value !== campo.defaultValue;
+      if (digitou) novo.value = campo.value;
+      novo.focus();
+      if (!digitou) novo.select();
+    } else novo.focus();
+  });
 
   /** Abre (ou fecha) a lista conforme o texto do campo. */
   function atualizarLista(campo: HTMLInputElement, chave: string, idLinha: string | null) {
@@ -328,22 +426,57 @@ export function Grade<T>({
     });
   }
 
+  /** Entrou numa célula sugerida: oferece os últimos valores para escolher. */
+  function abrirOpcoes(
+    campo: HTMLInputElement,
+    chave: string,
+    idLinha: string | null,
+    atuais: () => Record<string, string>,
+  ) {
+    const celula = `${idLinha ?? "nova"}:${chave}`;
+    const marca = marcas.current[celula];
+    if (!opcoesDaCelula || !marca?.detalhe || marca.mexida) return;
+    const itens = opcoesDaCelula(chave, atuais());
+    if (!itens.length) return;
+    campoLista.current = campo;
+    setLista({
+      celula,
+      idLinha,
+      chave,
+      itens,
+      digitado: "",
+      ativo: Math.max(
+        0,
+        itens.findIndex((i) => i.valor === campo.value),
+      ),
+      opcoes: true,
+      passiva: true,
+      caixa: caixaDe(campo),
+    });
+  }
+
   function fecharLista(celula: string) {
     setLista((l) => (l?.celula === celula ? null : l));
   }
 
-  function tirarSugerido(celula: string) {
-    setSugeridos((s) => {
-      if (!(celula in s)) return s;
-      const { [celula]: _, ...resto } = s;
-      return resto;
-    });
+  /** Marcas em ref (para as gravações em fila) e em estado (para a tela). */
+  function mudarMarcas(f: (m: Record<string, Marca>) => Record<string, Marca>) {
+    marcas.current = f(marcas.current);
+    setSugeridos(marcas.current);
+  }
+  function porMarca(celula: string, marca: Marca | undefined) {
+    mudarMarcas(({ [celula]: _, ...resto }) => (marca ? { ...resto, [celula]: marca } : resto));
   }
 
-  /** Preenche as células vazias de uma linha gravada com o último uso do que
-   *  foi aceito. O que a pessoa já digitou fica como está. */
-  function preencherLinha(linha: T, li: number, chave: string, valor: string) {
-    const id = chaveLinha(linha);
+  /** Marcas de uma linha, por coluna. `id` = chave da linha ou "nova". */
+  function marcasDa(id: string) {
+    const daLinha: Record<string, Marca | undefined> = {};
+    for (const c of editaveis) daLinha[c.chave] = marcas.current[`${id}:${c.chave}`];
+    return daLinha;
+  }
+
+  /** O que a linha tem na tela agora, mesmo o que ainda não foi gravado. */
+  function lerLinha(linha: T, li: number) {
     const atuais: Record<string, string> = {};
     const campos: Record<string, HTMLInputElement | undefined> = {};
     editaveis.forEach((c, ci) => {
@@ -353,48 +486,94 @@ export function Grade<T>({
       campos[c.chave] = campo ?? undefined;
       atuais[c.chave] = campo ? campo.value : (c.editar?.(linha) ?? "");
     });
-    const proposta = aoAceitarSugestao?.(chave, valor, atuais);
-    if (!proposta) return;
-    const fica = soVazios(atuais, proposta.valores, numericas);
-    if (!Object.keys(fica).length) return;
-    for (const [k, v] of Object.entries(fica)) {
-      const campo = campos[k];
-      if (campo) campo.value = v;
-    }
-    setSugeridos((s) => ({
-      ...s,
-      ...Object.fromEntries(Object.keys(fica).map((k) => [`${id}:${k}`, proposta.origem])),
-    }));
-    // grava depois que o Tab levou o foco: a célula que recebeu o foco grava no
-    // próprio blur (assim a pessoa ainda pode trocar o valor ou desfazer com Esc)
-    setTimeout(async () => {
-      for (const [k, v] of Object.entries(fica)) {
-        const campo = campos[k];
-        if (campo && campo === document.activeElement) continue;
-        const coluna = editaveis.find((c) => c.chave === k);
-        if (!coluna) continue;
-        try {
-          await gravar(linha, coluna, v, coluna.editar?.(linha) ?? "");
-        } catch {
-          // a célula já ficou marcada com erro; segue para as outras
-        }
-      }
-    }, 0);
+    return { atuais, campos };
   }
 
-  /** Linha vazia do rodapé: aceita o valor e preenche o que estiver vazio. */
-  function preencherNova(chave: string, valor: string) {
-    const prox = { ...nova, [chave]: valor };
-    const proposta = aoAceitarSugestao?.(chave, valor, prox);
-    const fica = proposta ? soVazios(prox, proposta.valores, numericas) : {};
-    setNova({ ...prox, ...fica });
-    setSugeridos((s) => {
-      const { [`nova:${chave}`]: _, ...resto } = s;
-      return {
-        ...resto,
-        ...Object.fromEntries(Object.keys(fica).map((k) => [`nova:${k}`, proposta!.origem])),
-      };
+  /** Grava uma sugestão, uma de cada vez e sempre com o valor que vale na hora: se
+   *  a pessoa digitou por cima ou a conta foi refeita, o valor antigo não vai.
+   *  A célula em foco grava ao sair (a pessoa ainda pode trocar ou desfazer com Esc). */
+  function gravarSugestao(linha: T, chave: string, antes?: Promise<boolean>) {
+    const celula = `${chaveLinha(linha)}:${chave}`;
+    const coluna = editaveis.find((c) => c.chave === chave);
+    if (!coluna) return;
+    fila.current = fila.current.then(async () => {
+      // o fornecedor novo não gravou: o vencimento dele também não vai
+      if (antes && !(await antes)) return;
+      for (;;) {
+        const marca = marcas.current[celula];
+        const emFoco = (document.activeElement as HTMLElement | null)?.dataset?.["celula"];
+        if (!faltaGravar(marca) || emFoco === celula) return;
+        const envio = gravar(linha, coluna, marca.valor, marca.gravado).catch(() => false);
+        gravando.current.set(celula, envio);
+        const gravou = await envio;
+        gravando.current.delete(celula);
+        // se não gravou, a célula já ficou marcada com erro
+        if (!gravou) return;
+        const agora = marcas.current[celula];
+        if (agora) porMarca(celula, { ...agora, gravado: marca.valor });
+        await new Promise((r) => setTimeout(r, 0));
+      }
     });
+  }
+
+  /** Uma célula de uma linha gravada mudou: refaz o que ainda é sugestão nela. Ao
+   *  aceitar da lista, preenche também as células vazias. */
+  function refazerLinha(
+    linha: T,
+    li: number,
+    chave: string,
+    { aceitou = false, antes }: { aceitou?: boolean; antes?: Promise<boolean> | undefined } = {},
+  ) {
+    const id = chaveLinha(linha);
+    const { atuais, campos } = lerLinha(linha, li);
+    const proposta = aoAceitarSugestao?.(chave, atuais[chave] ?? "");
+    const gravado = (k: string) => {
+      const v = editaveis.find((c) => c.chave === k)?.editar?.(linha) ?? "";
+      return celulaVazia(v, true) ? "" : v;
+    };
+    const { mudam } = refazerSugestoes({
+      marcas: marcasDa(id),
+      atuais,
+      proposta,
+      dependente,
+      aceitou: aceitou && proposta ? { gravado, numericas } : undefined,
+    });
+    for (const [k, m] of Object.entries(mudam)) {
+      const campo = campos[k];
+      if (m && campo && campo.value !== m.valor) campo.value = m.valor;
+      porMarca(`${id}:${k}`, m);
+    }
+    // depois que o Tab levou o foco
+    setTimeout(() => Object.keys(mudam).forEach((k) => gravarSugestao(linha, k, antes)), 0);
+  }
+
+  /** Saiu da célula de uma linha gravada. */
+  function sairDaCelula(linha: T, li: number, coluna: Coluna<T>, texto: string, original: string) {
+    const celula = `${chaveLinha(linha)}:${coluna.chave}`;
+    const marca = marcas.current[celula];
+    let envio: Promise<boolean> | undefined;
+    if (marca && !marca.mexida) gravarSugestao(linha, coluna.chave);
+    else {
+      if (marca) porMarca(celula, undefined);
+      envio = gravar(linha, coluna, texto, original);
+    }
+    refazerLinha(linha, li, coluna.chave, { antes: envio?.catch(() => false) });
+    return envio;
+  }
+
+  /** Linha vazia do rodapé: o mesmo de `refazerLinha`. Devolve os valores da linha. */
+  function refazerNova(valores: Record<string, string>, chave: string, aceitou = false) {
+    const proposta = aoAceitarSugestao?.(chave, valores[chave] ?? "");
+    const r = refazerSugestoes({
+      marcas: marcasDa("nova"),
+      atuais: valores,
+      proposta,
+      dependente,
+      aceitou: aceitou && proposta ? { gravado: () => "", numericas } : undefined,
+    });
+    if (!Object.keys(r.mudam).length) return valores;
+    for (const [k, m] of Object.entries(r.mudam)) porMarca(`nova:${k}`, m);
+    return r.valores;
   }
 
   /** Aceita uma sugestão na célula da lista aberta. */
@@ -403,15 +582,16 @@ export function Grade<T>({
     if (!l) return;
     setLista(null);
     if (l.idLinha === null) {
-      preencherNova(l.chave, valor);
+      porMarca(l.celula, undefined);
+      setNova(refazerNova({ ...nova, [l.chave]: valor }, l.chave, true));
       return;
     }
     const li = linhas.findIndex((x) => chaveLinha(x) === l.idLinha);
     const linha = linhas[li];
     if (!linha) return;
     if (campoLista.current) campoLista.current.value = valor;
-    tirarSugerido(l.celula);
-    preencherLinha(linha, li, l.chave, valor);
+    porMarca(l.celula, undefined);
+    refazerLinha(linha, li, l.chave, { aceitou: true });
   }
 
   /** Tecla com a lista aberta nesta célula. Devolve true quando a lista usou a tecla. */
@@ -422,12 +602,17 @@ export function Grade<T>({
     if (acao === "descer" || acao === "subir") {
       e.preventDefault();
       const ativo = moverDestaque(lista.ativo, lista.itens.length, acao === "descer" ? 1 : -1);
-      setLista({ ...lista, ativo });
+      setLista({ ...lista, ativo, passiva: false });
       return true;
     }
     if (acao === "fechar") {
       // fecha sem apagar o que foi digitado; um segundo Esc desfaz a célula, como sempre
       e.preventDefault();
+      setLista(null);
+      return true;
+    }
+    // só passou pela célula sugerida: segue, e o valor continua como sugestão
+    if (acao === "aceitar-e-seguir" && lista.passiva) {
       setLista(null);
       return true;
     }
@@ -439,8 +624,8 @@ export function Grade<T>({
   }
 
   /** Atributos do campo que tem lista (leitores de tela e teclado). */
-  const ariaLista = (celula: string) =>
-    sugerir
+  const ariaLista = (celula: string, tem: boolean) =>
+    tem
       ? {
           role: "combobox" as const,
           "aria-autocomplete": "list" as const,
@@ -450,6 +635,9 @@ export function Grade<T>({
             lista?.celula === celula ? `${idLista}-${lista.ativo}` : undefined,
         }
       : {};
+
+  const temOpcoes = (coluna: Coluna<T>, marca: Marca | undefined) =>
+    !!opcoesDaCelula && coluna.tipo === "numero" && !!marca?.detalhe;
 
   /** Move o foco pela grade. O blur da célula atual grava sozinho. */
   const mover = useCallback((li: number, ci: number) => {
@@ -468,8 +656,12 @@ export function Grade<T>({
     if (teclaNaLista(e, celula)) return;
     const campo = e.currentTarget as HTMLInputElement;
     if (e.key === "Escape") {
-      tirarSugerido(celula);
-      campo.value = original;
+      const marca = marcas.current[celula];
+      // Desfaz o que a pessoa digitou. Sugestão que já foi gravada (ou refeita por cima de
+      // uma gravada) volta a ser a sugestão: a data do fornecedor anterior não volta.
+      const fica = marca && (marca.valor === original || marca.gravado !== "") ? marca : undefined;
+      if (marca) porMarca(celula, fica && { ...fica, mexida: false });
+      campo.value = fica ? fica.valor : original;
       campo.blur();
       return;
     }
@@ -498,9 +690,18 @@ export function Grade<T>({
     }
   }
 
-  async function gravar(linha: T, coluna: Coluna<T>, texto: string, original: string) {
-    if (texto === original) return;
+  /** Devolve se o banco ficou com o texto. */
+  async function gravar(
+    linha: T,
+    coluna: Coluna<T>,
+    texto: string,
+    original: string,
+  ): Promise<boolean> {
     const id = `${chaveLinha(linha)}:${coluna.chave}`;
+    // uma sugestão desta célula está a caminho do banco: o que a pessoa fez vale depois dela
+    const aCaminho = gravando.current.get(id);
+    if (aCaminho) await aCaminho;
+    else if (texto === original) return true;
     const n = ++vez.current;
     setCelulas((m) => marcarCelula(m, id, { tipo: "inicio", vez: n }));
     let r: void | boolean;
@@ -514,6 +715,7 @@ export function Grade<T>({
     setCelulas((m) => marcarCelula(m, id, { tipo, vez: n }));
     if (tipo === "ok")
       setTimeout(() => setCelulas((m) => marcarCelula(m, id, { tipo: "apagar", vez: n })), 1400);
+    return tipo === "ok";
   }
 
   async function colar(e: React.ClipboardEvent, colunaInicial: string, indiceLinha: number) {
@@ -540,11 +742,14 @@ export function Grade<T>({
   ) {
     const chaveCampo = `${chaveDom}:${valor}`; // remonta quando o valor muda no servidor
     const celula = `${chaveDom}:${coluna.chave}`;
-    const origem = sugeridos[celula];
+    const guardada = sugeridos[celula];
+    const marca = guardada?.valor && !guardada.mexida ? guardada : undefined;
     const comum = {
       "data-l": li,
       "data-c": ci,
-      defaultValue: valor,
+      "data-celula": celula,
+      // sugestão a caminho do banco: mostra ela, e não o valor antigo que ainda está lá
+      defaultValue: faltaGravar(guardada) ? guardada.valor : valor,
       onKeyDown: (e: React.KeyboardEvent<HTMLElement>) => teclado(e, li, ci, valor, celula),
       onPaste: (e: React.ClipboardEvent) => colar(e, coluna.chave, li),
       style: {
@@ -554,7 +759,7 @@ export function Grade<T>({
         textAlign: (coluna.alinhar ?? (coluna.tipo === "numero" ? "right" : "left")) as
           "left" | "right",
         fontFamily: coluna.tipo === "numero" || coluna.tipo === "data" ? mono : "inherit",
-        ...(origem ? estiloSugerido : null),
+        ...estiloDaMarca(marca),
       },
     };
     const comLista = !!sugerir && (coluna.tipo ?? "texto") === "texto";
@@ -563,11 +768,13 @@ export function Grade<T>({
       e.currentTarget.style.background = "#fff";
       e.currentTarget.style.borderColor = C.verde;
       e.currentTarget.style.boxShadow = "0 0 0 3px var(--accent-soft)";
+      focado.current = e.currentTarget;
     };
     const aoSair = (e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) => {
       e.currentTarget.style.background = "transparent";
       e.currentTarget.style.borderColor = "transparent";
       e.currentTarget.style.boxShadow = "none";
+      focado.current = null;
     };
 
     if (coluna.tipo === "opcoes") {
@@ -593,14 +800,22 @@ export function Grade<T>({
       <input
         key={chaveCampo}
         {...comum}
-        {...(comLista ? ariaLista(celula) : null)}
-        title={origem ? `Sugerido pelo último uso de ${origem}. Confira.` : undefined}
+        {...ariaLista(celula, comLista || temOpcoes(coluna, marca))}
+        title={dicaSugestao(marca)}
+        aria-describedby={marca?.detalhe ? `${idLista}-${celula}` : undefined}
         onChange={(e) => {
           // a pessoa mexeu: o valor deixa de ser sugestão
-          if (origem) tirarSugerido(celula);
+          const m = marcas.current[celula];
+          if (m && !m.mexida) porMarca(celula, { ...m, mexida: true });
           if (comLista) atualizarLista(e.currentTarget, coluna.chave, chaveDom);
+          else fecharLista(celula);
         }}
-        onFocus={aoFocar}
+        onFocus={(e) => {
+          aoFocar(e);
+          const linha = linhas[li];
+          if (linha && !comLista)
+            abrirOpcoes(e.currentTarget, coluna.chave, chaveDom, () => lerLinha(linha, li).atuais);
+        }}
         onBlur={(e) => {
           fecharLista(celula);
           aoSair(e);
@@ -619,14 +834,37 @@ export function Grade<T>({
 
   async function criar() {
     if (!podeCriar) return;
-    const ok = await aoCriar!(nova);
+    // Enter cria sem passar pelo blur: refaz as sugestões antes de enviar
+    const valores = editaveis.reduce((v, c) => refazerNova(v, c.chave), nova);
+    if (valores !== nova) setNova(valores);
+    const daNova = Object.entries(marcasDa("nova")).filter((e): e is [string, Marca] => !!e[1]);
+    herdar.current = daNova.length
+      ? { antes: new Set(linhas.map(chaveLinha)), marcas: Object.fromEntries(daNova) }
+      : null;
+    const ok = await aoCriar!(valores);
     if (ok !== false) {
       setNova({});
-      setSugeridos((s) =>
+      mudarMarcas((s) =>
         Object.fromEntries(Object.entries(s).filter(([k]) => !k.startsWith("nova:"))),
       );
-    }
+    } else herdar.current = null;
   }
+
+  // a linha recém-criada continua com as sugestões marcadas: corrigir o produto ou o
+  // fornecedor logo depois ainda refaz o preço e a data
+  useEffect(() => {
+    const h = herdar.current;
+    if (!h) return;
+    const novas = linhas.filter((l) => !h.antes.has(chaveLinha(l)));
+    if (!novas.length) return;
+    herdar.current = null;
+    if (novas.length > 1) return;
+    const linha = novas[0]!;
+    for (const [k, m] of Object.entries(h.marcas))
+      if (aindaVale(m, editaveis.find((c) => c.chave === k)?.editar?.(linha)))
+        porMarca(`${chaveLinha(linha)}:${k}`, { ...m, gravado: m.valor });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só quando chegam linhas novas
+  }, [linhas]);
 
   const campoNovo: React.CSSProperties = {
     ...celulaBase,
@@ -691,6 +929,7 @@ export function Grade<T>({
                   const ciEdit = editaveis.indexOf(coluna);
                   const tom = coluna.tom?.(linha);
                   const estado = celulas[`${id}:${coluna.chave}`]?.estado;
+                  const marca = sugeridos[`${id}:${coluna.chave}`];
                   return (
                     <td
                       key={coluna.chave}
@@ -698,6 +937,7 @@ export function Grade<T>({
                       onClick={editavel ? undefined : () => aoClicarLinha?.(linha)}
                       style={{
                         position: "relative",
+                        verticalAlign: "top",
                         padding: editavel ? "3px 4px" : "9px 10px",
                         textAlign: coluna.alinhar ?? (coluna.tipo === "numero" ? "right" : "left"),
                         fontFamily:
@@ -718,11 +958,18 @@ export function Grade<T>({
                             valor,
                             li,
                             ciEdit,
-                            (t) => gravar(linha, coluna, t, valor),
+                            (t) => sairDaCelula(linha, li, coluna, t, valor),
                             id,
                             tom ? COR_TOM[tom] : C.tinta,
                           )
                         : texto}
+                      {marca?.valor && !marca.mexida && (
+                        <NotaSugestao
+                          id={`${idLista}-${id}:${coluna.chave}`}
+                          detalhe={marca.detalhe}
+                          aviso={marca.aviso}
+                        />
+                      )}
                       <MarcaGravacao estado={estado} />
                     </td>
                   );
@@ -752,7 +999,7 @@ export function Grade<T>({
               }}
             >
               {colunas.map((coluna) => (
-                <td key={coluna.chave} style={{ padding: "5px 4px" }}>
+                <td key={coluna.chave} style={{ padding: "5px 4px", verticalAlign: "top" }}>
                   {coluna.editar &&
                     (coluna.tipo === "opcoes" ? (
                       <select
@@ -770,41 +1017,60 @@ export function Grade<T>({
                     ) : (
                       (() => {
                         const celula = `nova:${coluna.chave}`;
-                        const origem = sugeridos[celula];
+                        const guardada = sugeridos[celula];
+                        const marca = guardada?.valor ? guardada : undefined;
                         const comLista = !!sugerir && (coluna.tipo ?? "texto") === "texto";
                         return (
-                          <input
-                            value={nova[coluna.chave] ?? ""}
-                            placeholder={obrigatorios.includes(coluna.chave) ? "obrigatório" : ""}
-                            {...(comLista ? ariaLista(celula) : null)}
-                            title={
-                              origem ? `Sugerido pelo último uso de ${origem}. Confira.` : undefined
-                            }
-                            onChange={(e) => {
-                              setNova({ ...nova, [coluna.chave]: e.target.value });
-                              if (origem) tirarSugerido(celula);
-                              if (comLista) atualizarLista(e.currentTarget, coluna.chave, null);
-                            }}
-                            onKeyDown={(e) => {
-                              if (teclaNaLista(e, celula)) return;
-                              if (e.key === "Enter") {
-                                e.preventDefault();
-                                criar();
-                              }
-                            }}
-                            onBlur={() => fecharLista(celula)}
-                            onPaste={(e) => colar(e, coluna.chave, linhas.length)}
-                            style={{
-                              ...campoNovo,
-                              textAlign: (coluna.alinhar ??
-                                (coluna.tipo === "numero" ? "right" : "left")) as "left" | "right",
-                              fontFamily:
-                                coluna.tipo === "numero" || coluna.tipo === "data"
-                                  ? mono
-                                  : "inherit",
-                              ...(origem ? estiloSugerido : null),
-                            }}
-                          />
+                          <>
+                            <input
+                              value={nova[coluna.chave] ?? ""}
+                              placeholder={obrigatorios.includes(coluna.chave) ? "obrigatório" : ""}
+                              {...ariaLista(celula, comLista || temOpcoes(coluna, marca))}
+                              title={dicaSugestao(marca)}
+                              aria-describedby={marca?.detalhe ? `${idLista}-${celula}` : undefined}
+                              onFocus={(e) => {
+                                if (!comLista)
+                                  abrirOpcoes(e.currentTarget, coluna.chave, null, () => nova);
+                              }}
+                              onChange={(e) => {
+                                setNova({ ...nova, [coluna.chave]: e.target.value });
+                                if (guardada) porMarca(celula, undefined);
+                                if (comLista) atualizarLista(e.currentTarget, coluna.chave, null);
+                                else fecharLista(celula);
+                              }}
+                              onKeyDown={(e) => {
+                                if (teclaNaLista(e, celula)) return;
+                                if (e.key === "Enter") {
+                                  e.preventDefault();
+                                  criar();
+                                }
+                              }}
+                              onBlur={() => {
+                                fecharLista(celula);
+                                const valores = refazerNova(nova, coluna.chave);
+                                if (valores !== nova) setNova(valores);
+                              }}
+                              onPaste={(e) => colar(e, coluna.chave, linhas.length)}
+                              style={{
+                                ...campoNovo,
+                                textAlign: (coluna.alinhar ??
+                                  (coluna.tipo === "numero" ? "right" : "left")) as
+                                  "left" | "right",
+                                fontFamily:
+                                  coluna.tipo === "numero" || coluna.tipo === "data"
+                                    ? mono
+                                    : "inherit",
+                                ...estiloDaMarca(marca),
+                              }}
+                            />
+                            {marca && (
+                              <NotaSugestao
+                                id={`${idLista}-${celula}`}
+                                detalhe={marca.detalhe}
+                                aviso={marca.aviso}
+                              />
+                            )}
+                          </>
                         );
                       })()
                     ))}
@@ -905,7 +1171,7 @@ function ListaSugestoes({
     <motion.ul
       id={id}
       role="listbox"
-      aria-label="Sugestões do que já foi usado"
+      aria-label={lista.opcoes ? "Últimos preços deste produto" : "Sugestões do que já foi usado"}
       // clicar na borda ou no rodapé da lista não tira o foco da célula
       onMouseDown={(e) => e.preventDefault()}
       initial={{ opacity: 0, y: paraCima ? 4 : -4 }}
@@ -934,7 +1200,7 @@ function ListaSugestoes({
         const ativo = i === lista.ativo;
         return (
           <li
-            key={s.valor}
+            key={`${s.valor}|${s.detalhe ?? ""}`}
             id={`${id}-${i}`}
             role="option"
             aria-selected={ativo}
@@ -944,6 +1210,7 @@ function ListaSugestoes({
               aoEscolher(s.valor);
             }}
             onMouseEnter={() => aoDestacar(i)}
+            className="max-sm:min-h-11 max-sm:items-center!"
             style={{
               display: "flex",
               alignItems: "baseline",
@@ -955,19 +1222,29 @@ function ListaSugestoes({
               color: C.tinta,
             }}
           >
-            <span style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+            <span
+              style={{
+                whiteSpace: "nowrap",
+                // preço nunca aparece cortado: quem quebra linha é a origem
+                ...(lista.opcoes
+                  ? { flexShrink: 0 }
+                  : { overflow: "hidden", textOverflow: "ellipsis" }),
+              }}
+            >
               {antes}
               <strong style={{ fontWeight: 700 }}>{trecho}</strong>
               {depois}
             </span>
             {s.detalhe && (
               <span
+                className="texto-micro max-sm:texto-mini"
                 style={{
                   marginLeft: "auto",
-                  flexShrink: 0,
-                  fontSize: 11,
                   color: "var(--ink-3)",
-                  whiteSpace: "nowrap",
+                  // preço: a origem aparece inteira, em duas linhas se precisar
+                  ...(lista.opcoes
+                    ? { textAlign: "right" }
+                    : { flexShrink: 0, whiteSpace: "nowrap" }),
                 }}
               >
                 {s.detalhe}
@@ -986,7 +1263,14 @@ function ListaSugestoes({
           marginTop: 2,
         }}
       >
-        Tab aceita · ↑↓ escolhem · Esc fecha
+        {lista.opcoes ? (
+          <>
+            <span className="max-sm:hidden">↑↓ e Enter escolhem · Esc fecha · ou digite outro</span>
+            <span className="sm:hidden texto-mini">Toque para escolher ou digite outro</span>
+          </>
+        ) : (
+          "Tab aceita · ↑↓ escolhem · Esc fecha"
+        )}
       </li>
     </motion.ul>
   );
@@ -1018,8 +1302,8 @@ export function AjudaGrade({ extra, sugestoes }: { extra?: string; sugestoes?: b
       {sugestoes && (
         <span>
           Na lista de sugestões: <Tecla>Tab</Tecla>aceita · <Tecla>↑↓</Tecla>escolhem ·{" "}
-          <Tecla>Esc</Tecla>fecha · <span style={estiloSugerido}>azul pontilhado</span> = veio do
-          último uso do produto
+          <Tecla>Esc</Tecla>fecha · <span style={estiloSugerido}>azul</span> = sugerido pelo último
+          uso do produto, você pode alterar
         </span>
       )}
       {extra && <span className="text-ink-2">{extra}</span>}

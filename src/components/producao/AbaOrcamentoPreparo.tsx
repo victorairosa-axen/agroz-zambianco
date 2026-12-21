@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { LayoutGroup, motion } from "motion/react";
@@ -7,24 +7,30 @@ import { Button } from "@/components/ui/button";
 import { AjudaGrade, Coluna, Grade, mono } from "@/components/producao/grade";
 import { apiFetch } from "@/lib/api";
 import {
-  celulaVazia,
   normalizar,
+  opcoesDePreco,
+  origemDoUso,
   propostaDoProduto,
   sugestoesPara,
   type Referencias,
 } from "@/lib/producao/sugestoes";
-import { ultimoVencimento, ultimosVencimentos } from "@/lib/producao/vencimentos";
+import { ultimosVencimentos, vencimentoNaGrade } from "@/lib/producao/vencimentos";
+import { hojeISO } from "@/lib/utils";
 import { BarraProgresso, MOLA, NumerosDetalhe, Superficie } from "@/visual";
-import { Aplicacao, DadosProducao, compact, dataBr, fmt, linhaStyle, num, th } from "./comum";
+import { Aplicacao, DadosProducao, compact, fmt, linhaStyle, num, th } from "./comum";
 import { CopiarAplicacoesDialog } from "./CopiarAplicacoesDialog";
 import type { Producao } from "./useProducao";
+
+const REFERENCIAS = "/producao/aplicacoes/referencias";
+/** Espera depois da última gravação para reler as sugestões, em ms. */
+const ESPERA_SUGESTOES = 1500;
 
 export function AbaOrcamentoPreparo({ fin }: { fin: Producao }) {
   // referência do autocompletar: lida ao abrir a aba (todas as safras) e depois de
   // gravar, para o preço recém-lançado já valer como o último; o filtro de cada
   // tecla roda no navegador. Se falhar, a grade segue sem lista.
   const { data: referencias, mutate: recarregarReferencias } = useSWR<Referencias>(
-    "/producao/aplicacoes/referencias",
+    REFERENCIAS,
     apiFetch,
     { revalidateOnFocus: false, revalidateOnReconnect: false, revalidateIfStale: false },
   );
@@ -63,10 +69,18 @@ export function AbaOrcamentoPreparo({ fin }: { fin: Producao }) {
     [aplicacoesSafra],
   );
 
-  /** Depois de gravar: atualiza preço e vencimento sugeridos, sem segurar a tela. */
+  /** Depois de gravar: atualiza preço e vencimento sugeridos, sem segurar a tela.
+   *  Aceitar um produto grava várias células em seguida: relê uma vez só, no fim. */
+  const releitura = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   function atualizarSugestoes() {
-    void recarregarReferencias();
-    if (filtrandoProdutor) void recarregarSafraInteira();
+    clearTimeout(releitura.current);
+    releitura.current = setTimeout(() => {
+      // com o valor na mão, vale mesmo se a aba já foi fechada; se falhar, fica a lista anterior
+      recarregarReferencias(apiFetch<Referencias>(REFERENCIAS), { revalidate: false }).catch(
+        () => undefined,
+      );
+      if (filtrandoProdutor) void recarregarSafraInteira();
+    }, ESPERA_SUGESTOES);
   }
 
   /** Copiar de outra gleba: grava pela rota de lote que já existe (só acrescenta). */
@@ -226,24 +240,22 @@ export function AbaOrcamentoPreparo({ fin }: { fin: Producao }) {
                 }}
                 vazio="Nenhum insumo nesta gleba. Digite na última linha ou cole o bloco da planilha."
                 sugerir={(chave, texto) => sugestoesPara(referencias, chave, texto)}
-                aoAceitarSugestao={(chave, valor, atuais) => {
-                  // Produto conhecido: ingrediente, unidade, fornecedor e preço do último
-                  // uso, e o último vencimento dele nesta safra com o fornecedor da linha
+                aoAceitarSugestao={(chave, valor) => {
+                  // ingrediente, unidade, fornecedor e preço do último uso do produto;
+                  // produto nunca usado não propõe nada
                   if (chave !== "nome_comercial") return undefined;
                   const uso = referencias?.produtos[normalizar(valor)];
-                  if (!uso) return undefined;
-                  const fornecedor = celulaVazia(atuais["empresa"])
-                    ? uso.empresa
-                    : atuais["empresa"];
-                  const vencimento = ultimoVencimento(vencimentos, valor, fornecedor);
+                  const preco = uso?.precos[0];
                   return {
-                    valores: {
-                      ...propostaDoProduto(uso),
-                      ...(vencimento ? { vencimento: dataBr(vencimento) } : {}),
-                    },
-                    origem: uso.nome_comercial,
+                    origem: uso?.nome_comercial ?? valor,
+                    valores: propostaDoProduto(uso),
+                    ...(preco ? { detalhes: { preco: origemDoUso(preco) } } : null),
                   };
                 }}
+                opcoesDaCelula={(chave, atuais) =>
+                  chave === "preco" ? opcoesDePreco(referencias, atuais) : []
+                }
+                dependente={vencimentoNaGrade(vencimentos, hojeISO())}
               />
               <AjudaGrade
                 sugestoes={!!referencias}
