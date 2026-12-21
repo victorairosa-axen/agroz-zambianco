@@ -8,10 +8,12 @@ import {
   montarReferencias,
   moverDestaque,
   normalizar,
+  opcoesDePreco,
   propostaDoProduto,
   soVazios,
   sugestoesPara,
   trechoDestacado,
+  ultimoPrecoDiferente,
   type LinhaAplicacao,
   type ValorUsado,
 } from "./sugestoes";
@@ -98,12 +100,104 @@ describe("montarReferencias", () => {
       unidade_medida: "L",
       empresa: "COOPERATIVA",
       preco: 31.9,
-      data_preco: "2026-10-05",
     });
+    expect(uso?.precos.map((p) => p.preco)).toEqual([31.9, 28.5]);
   });
 
   it("ignora valores vazios", () => {
     expect(ref.valores.empresa.map((v) => v.valor).sort()).toEqual(["AGRO SUL", "COOPERATIVA"]);
+  });
+});
+
+describe("último preço", () => {
+  // o caso contado pelo cliente: R$ 28 no mês passado, R$ 26 ontem
+  const mesPassado: LinhaAplicacao = {
+    nome_comercial: "INSETEX",
+    unidade_medida: "LITRO",
+    empresa: "COOPERATIVA",
+    preco: 28,
+    data_aplicacao: "2026-11-20",
+    created_at: "2026-11-20T10:00:00Z",
+  };
+  const ontem: LinhaAplicacao = {
+    ...mesPassado,
+    empresa: "REVENDA EXEMPLO",
+    preco: 26,
+    data_aplicacao: "2026-12-20",
+    created_at: "2026-12-20T10:00:00Z",
+  };
+  // copiada hoje de outra gleba: sem data e com o preço antigo da origem
+  const copiadaHoje: LinhaAplicacao = {
+    ...mesPassado,
+    data_aplicacao: null,
+    created_at: "2026-12-21T10:00:00Z",
+  };
+  const uso = (l: LinhaAplicacao[]) => montarReferencias(l).produtos["insetex"]!;
+
+  it("28 no mês passado e 26 ontem: sugere 26, em qualquer ordem", () => {
+    expect(uso([mesPassado, ontem])).toMatchObject({
+      preco: 26,
+      precos: [{ preco: 26, data: "2026-12-20" }, { preco: 28 }],
+    });
+    expect(uso([ontem, mesPassado])).toMatchObject({
+      preco: 26,
+      precos: [{ preco: 26, data: "2026-12-20" }, { preco: 28 }],
+    });
+  });
+
+  it("linha copiada depois, sem data e a 28, não passa na frente dos 26", () => {
+    expect(uso([copiadaHoje, mesPassado, ontem])).toMatchObject({
+      preco: 26,
+      empresa: "REVENDA EXEMPLO",
+    });
+  });
+
+  it("só linhas sem data: vale a lançada por último", () => {
+    const antiga = { ...copiadaHoje, preco: 30, created_at: "2026-10-01T10:00:00Z" };
+    expect(uso([antiga, copiadaHoje])).toMatchObject({
+      preco: 28,
+      precos: [{ preco: 28, data: null }, { preco: 30 }],
+    });
+  });
+
+  it("ano digitado errado conta como sem data", () => {
+    const errada = { ...mesPassado, preco: 99, data_aplicacao: "0202-12-21" };
+    expect(uso([errada, ontem]).preco).toBe(26);
+  });
+
+  it("avisa na cópia quando o último preço é outro, na mesma unidade", () => {
+    const ref = montarReferencias([mesPassado, ontem]);
+    expect(ultimoPrecoDiferente(mesPassado, ref)).toEqual({
+      preco: 26,
+      data: "2026-12-20",
+      empresa: "REVENDA EXEMPLO",
+      unidade_medida: "LITRO",
+    });
+    expect(ultimoPrecoDiferente({ ...mesPassado, unidade_medida: "LITROS" }, ref)).not.toBeNull();
+    expect(ultimoPrecoDiferente(ontem, ref)).toBeNull();
+    expect(ultimoPrecoDiferente({ ...mesPassado, unidade_medida: "KG" }, ref)).toBeNull();
+    expect(ultimoPrecoDiferente(mesPassado, undefined)).toBeNull();
+  });
+
+  it("oferece até 3 preços, os com data antes, sem repetir preço e fornecedor", () => {
+    const repetido = { ...ontem, data_aplicacao: "2026-12-10" };
+    const outubro = { ...mesPassado, preco: 30, data_aplicacao: "2026-10-05" };
+    const ref = montarReferencias([copiadaHoje, outubro, repetido, mesPassado, ontem]);
+    expect(opcoesDePreco(ref, mesPassado)).toEqual([
+      { valor: "26,00", detalhe: "REVENDA EXEMPLO · 20/12/2026" },
+      { valor: "28,00", detalhe: "COOPERATIVA · 20/11/2026" },
+      { valor: "30,00", detalhe: "COOPERATIVA · 05/10/2026" },
+    ]);
+  });
+
+  it("linha sem data aparece como 'sem data', e outra unidade é dita", () => {
+    const semData = { ...copiadaHoje, preco: 29, unidade_medida: "KG" };
+    const ref = montarReferencias([semData, ontem]);
+    expect(opcoesDePreco(ref, ontem)).toEqual([
+      { valor: "26,00", detalhe: "REVENDA EXEMPLO · 20/12/2026" },
+      { valor: "29,00", detalhe: "por KG · COOPERATIVA · sem data" },
+    ]);
+    expect(opcoesDePreco(ref, { nome_comercial: "NUNCA USADO" })).toEqual([]);
   });
 });
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import useSWR from "swr";
 import { toast } from "sonner";
 import { LayoutGroup, motion } from "motion/react";
@@ -8,23 +8,32 @@ import { AjudaGrade, Coluna, Grade, mono } from "@/components/producao/grade";
 import { apiFetch } from "@/lib/api";
 import {
   normalizar,
+  opcoesDePreco,
+  origemDoUso,
   propostaDoProduto,
   sugestoesPara,
   type Referencias,
 } from "@/lib/producao/sugestoes";
+import { ultimosVencimentos, vencimentoNaGrade } from "@/lib/producao/vencimentos";
+import { hojeISO } from "@/lib/utils";
 import { BarraProgresso, MOLA, NumerosDetalhe, Superficie } from "@/visual";
-import { Aplicacao, compact, fmt, linhaStyle, num, th } from "./comum";
+import { Aplicacao, DadosProducao, compact, fmt, linhaStyle, num, th } from "./comum";
 import { CopiarAplicacoesDialog } from "./CopiarAplicacoesDialog";
 import type { Producao } from "./useProducao";
 
+const REFERENCIAS = "/producao/aplicacoes/referencias";
+/** Espera depois da última gravação para reler as sugestões, em ms. */
+const ESPERA_SUGESTOES = 1500;
+
 export function AbaOrcamentoPreparo({ fin }: { fin: Producao }) {
-  // referência do autocompletar: lida uma vez ao abrir a aba (todas as safras);
-  // o filtro de cada tecla roda no navegador. Se falhar, a grade segue sem lista.
-  const { data: referencias } = useSWR<Referencias>("/producao/aplicacoes/referencias", apiFetch, {
-    revalidateOnFocus: false,
-    revalidateOnReconnect: false,
-    revalidateIfStale: false,
-  });
+  // referência do autocompletar: lida ao abrir a aba (todas as safras) e depois de
+  // gravar, para o preço recém-lançado já valer como o último; o filtro de cada
+  // tecla roda no navegador. Se falhar, a grade segue sem lista.
+  const { data: referencias, mutate: recarregarReferencias } = useSWR<Referencias>(
+    REFERENCIAS,
+    apiFetch,
+    { revalidateOnFocus: false, revalidateOnReconnect: false, revalidateIfStale: false },
+  );
   const {
     D,
     aplicacoesGleba,
@@ -33,6 +42,7 @@ export function AbaOrcamentoPreparo({ fin }: { fin: Producao }) {
     criarLinha,
     custoTotal,
     excluirLinha,
+    filtrandoProdutor,
     glebaAtual,
     glebasFiltradas,
     gravarCelula,
@@ -43,10 +53,41 @@ export function AbaOrcamentoPreparo({ fin }: { fin: Producao }) {
   } = fin;
   const [copiando, setCopiando] = useState(false);
 
+  // vencimentos: valem os da safra inteira. Com o filtro de produtor a tela só tem
+  // as glebas dele, então a safra completa é lida à parte.
+  const {
+    data: safraInteira,
+    error: erroSafraInteira,
+    mutate: recarregarSafraInteira,
+  } = useSWR<DadosProducao>(
+    filtrandoProdutor && safraId ? `/producao/safras/${safraId}/dados` : null,
+    apiFetch,
+  );
+  const aplicacoesSafra = filtrandoProdutor ? safraInteira?.aplicacoes : D.aplicacoes;
+  const vencimentos = useMemo(
+    () => (aplicacoesSafra ? ultimosVencimentos(aplicacoesSafra) : undefined),
+    [aplicacoesSafra],
+  );
+
+  /** Depois de gravar: atualiza preço e vencimento sugeridos, sem segurar a tela.
+   *  Aceitar um produto grava várias células em seguida: relê uma vez só, no fim. */
+  const releitura = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  function atualizarSugestoes() {
+    clearTimeout(releitura.current);
+    releitura.current = setTimeout(() => {
+      // com o valor na mão, vale mesmo se a aba já foi fechada; se falhar, fica a lista anterior
+      recarregarReferencias(apiFetch<Referencias>(REFERENCIAS), { revalidate: false }).catch(
+        () => undefined,
+      );
+      if (filtrandoProdutor) void recarregarSafraInteira();
+    }, ESPERA_SUGESTOES);
+  }
+
   /** Copiar de outra gleba: grava pela rota de lote que já existe (só acrescenta). */
   async function copiarAplicacoes(linhas: Record<string, unknown>[]) {
     await apiFetch("/producao/aplicacoes/lote", { method: "POST", body: JSON.stringify(linhas) });
     await recarregar();
+    atualizarSugestoes();
     toast.success(
       linhas.length === 1
         ? "1 aplicação copiada no fim da gleba"
@@ -166,37 +207,55 @@ export function AbaOrcamentoPreparo({ fin }: { fin: Producao }) {
                 chaveLinha={(a) => a.id}
                 obrigatorios={["nome_comercial"]}
                 alturaMax={520}
-                aoEditar={(a, chave, texto) =>
-                  gravarCelula(`/producao/aplicacoes/${a.id}`, chave, texto)
-                }
-                aoCriar={(valores) =>
-                  criarLinha("/producao/aplicacoes", { gleba_id: glebaAtual.id }, valores)
-                }
-                aoExcluir={(a) =>
-                  excluirLinha(
+                aoEditar={async (a, chave, texto) => {
+                  const gravou = await gravarCelula(`/producao/aplicacoes/${a.id}`, chave, texto);
+                  if (gravou) atualizarSugestoes();
+                  return gravou;
+                }}
+                aoCriar={async (valores) => {
+                  const criou = await criarLinha(
+                    "/producao/aplicacoes",
+                    { gleba_id: glebaAtual.id },
+                    valores,
+                  );
+                  if (criou) atualizarSugestoes();
+                  return criou;
+                }}
+                aoExcluir={async (a) => {
+                  await excluirLinha(
                     `/producao/aplicacoes/${a.id}`,
                     `o lançamento de ${a.nome_comercial ?? "insumo"}`,
-                  )
-                }
-                aoColar={(matriz, coluna) =>
-                  colarBloco(
+                  );
+                  atualizarSugestoes();
+                }}
+                aoColar={async (matriz, coluna) => {
+                  await colarBloco(
                     matriz,
                     coluna,
                     colAplicacoes as unknown as Coluna<never>[],
                     "/producao/aplicacoes/lote",
                     { gleba_id: glebaAtual.id },
-                  )
-                }
+                  );
+                  atualizarSugestoes();
+                }}
                 vazio="Nenhum insumo nesta gleba. Digite na última linha ou cole o bloco da planilha."
                 sugerir={(chave, texto) => sugestoesPara(referencias, chave, texto)}
                 aoAceitarSugestao={(chave, valor) => {
-                  // Produto conhecido: ingrediente, unidade, fornecedor e preço do último uso
+                  // ingrediente, unidade, fornecedor e preço do último uso do produto;
+                  // produto nunca usado não propõe nada
                   if (chave !== "nome_comercial") return undefined;
                   const uso = referencias?.produtos[normalizar(valor)];
-                  return uso
-                    ? { valores: propostaDoProduto(uso), origem: uso.nome_comercial }
-                    : undefined;
+                  const preco = uso?.precos[0];
+                  return {
+                    origem: uso?.nome_comercial ?? valor,
+                    valores: propostaDoProduto(uso),
+                    ...(preco ? { detalhes: { preco: origemDoUso(preco) } } : null),
+                  };
                 }}
+                opcoesDaCelula={(chave, atuais) =>
+                  chave === "preco" ? opcoesDePreco(referencias, atuais) : []
+                }
+                dependente={vencimentoNaGrade(vencimentos, hojeISO())}
               />
               <AjudaGrade
                 sugestoes={!!referencias}
@@ -213,6 +272,9 @@ export function AbaOrcamentoPreparo({ fin }: { fin: Producao }) {
             safras={safras}
             safraAtualId={safraId}
             aoCopiar={copiarAplicacoes}
+            vencimentos={vencimentos}
+            erroVencimentos={erroSafraInteira as Error | undefined}
+            referencias={referencias}
           />
         )}
 

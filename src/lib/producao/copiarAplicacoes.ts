@@ -4,8 +4,11 @@
 // lote que já existe (`POST /producao/aplicacoes/lote`). A rota grava no fim da
 // gleba de destino e recalcula dose/alq, preço/ha e totais pela área DELA.
 
-/** Colunas copiadas da origem. Datas e vencimentos ficam de fora (em branco),
- *  para a pessoa conferir na gleba de destino. */
+import { ultimoPrecoDiferente, type PrecoUsado, type Referencias } from "./sugestoes";
+import { vencimentoParaCopiar, type UltimosVencimentos, type VencimentoUsado } from "./vencimentos";
+
+/** Colunas copiadas da origem. A data da aplicação fica de fora (em branco); o
+ *  vencimento não é copiado, e sim sugerido (ver `linhasDaPrevia`). */
 export const CAMPOS_COPIADOS = [
   "aplicacao",
   "ingrediente_ativo",
@@ -57,33 +60,95 @@ export function aplicacoesDaGleba<A extends AplicacaoOrigem>(
   return aplicacoes.filter((a) => a.gleba_id === glebaId);
 }
 
-/** Corpo da rota de lote: as aplicações marcadas, na ordem da origem, apontando
- *  para a gleba de destino. Sem data, sem vencimento, sem id e sem os campos
- *  calculados (a rota recalcula pela área do destino). */
-export function linhasParaCopiar(
+/** O que a pessoa mudou numa linha da prévia. Guarda o próprio valor escolhido:
+ *  uma sugestão nova que chegue depois não troca a escolha. */
+export interface EscolhaDaLinha {
+  /** o último preço, no lugar do preço da gleba de origem */
+  ultimoPreco?: PrecoUsado | undefined;
+  /** aaaa-mm-dd digitado, "" para deixar em branco, ou DATA_INCOMPLETA */
+  vencimento?: string | undefined;
+}
+
+/** Data pela metade no campo: não pode ir em branco sem a pessoa ver. */
+export const DATA_INCOMPLETA = "incompleta";
+
+/** Uma linha da prévia, já com as escolhas: é dela que saem o total e a gravação. */
+export interface LinhaDaCopia extends AplicacaoOrigem {
+  /** preço que vai ser copiado */
+  preco: string | number | null;
+  /** vencimento que vai ser copiado (aaaa-mm-dd) */
+  vencimento: string | null;
+  precoOrigem: string | number | null;
+  /** o último preço, quando é diferente do da origem */
+  ultimoPreco: PrecoUsado | null;
+  usaUltimoPreco: boolean;
+  /** de onde veio o vencimento, enquanto a pessoa não mexeu nele */
+  vencimentoSugerido: VencimentoUsado | null;
+  vencimentoInvalido: boolean;
+}
+
+/** Linhas da prévia: preço da origem e vencimento sugerido, com as escolhas da
+ *  pessoa por cima. */
+export function linhasDaPrevia(
   aplicacoes: AplicacaoOrigem[],
+  escolhas: Readonly<Record<string, EscolhaDaLinha | undefined>>,
+  contexto: {
+    ultimos: UltimosVencimentos | undefined;
+    mesmaSafra: boolean;
+    referencias: Referencias | undefined;
+  },
+): LinhaDaCopia[] {
+  return aplicacoes.map((a) => {
+    const { ultimoPreco, vencimento } = escolhas[a.id] ?? {};
+    const sugerido =
+      vencimento === undefined
+        ? vencimentoParaCopiar(a, contexto.ultimos, contexto.mesmaSafra)
+        : null;
+    // ano digitado pela metade (ex.: 0202) não é data
+    const digitadoOk = !!vencimento && vencimento >= "2000-01-01" && vencimento <= "2100-12-31";
+    return {
+      ...a,
+      preco: ultimoPreco ? ultimoPreco.preco : a.preco,
+      vencimento: sugerido?.vencimento ?? (digitadoOk ? vencimento : null),
+      precoOrigem: a.preco,
+      ultimoPreco: ultimoPreco ?? ultimoPrecoDiferente(a, contexto.referencias),
+      usaUltimoPreco: !!ultimoPreco,
+      vencimentoSugerido: sugerido,
+      vencimentoInvalido: !!vencimento && !digitadoOk,
+    };
+  });
+}
+
+/** Corpo da rota de lote: as linhas marcadas da prévia, na ordem da origem,
+ *  apontando para a gleba de destino. Sem data, sem id e sem os campos calculados
+ *  (a rota recalcula pela área do destino). */
+export function linhasParaCopiar(
+  linhas: LinhaDaCopia[],
   marcadas: ReadonlySet<string>,
   destinoId: string,
 ): Record<string, unknown>[] {
-  const linhas: Record<string, unknown>[] = [];
-  for (const a of aplicacoes) {
-    if (!marcadas.has(a.id)) continue;
-    if (a.gleba_id === destinoId) {
-      // copiar a gleba nela mesma só duplicaria os lançamentos
-      throw new Error("A gleba de origem é a mesma do destino.");
-    }
-    linhas.push({
-      gleba_id: destinoId,
-      aplicacao: a.aplicacao ?? null,
-      ingrediente_ativo: texto(a.ingrediente_ativo),
-      nome_comercial: texto(a.nome_comercial),
-      preco: n(a.preco),
-      unidade_medida: texto(a.unidade_medida),
-      dose_ha: n(a.dose_ha),
-      empresa: texto(a.empresa),
+  return linhas
+    .filter((a) => marcadas.has(a.id))
+    .map((a) => {
+      if (a.gleba_id === destinoId) {
+        // copiar a gleba nela mesma só duplicaria os lançamentos
+        throw new Error("A gleba de origem é a mesma do destino.");
+      }
+      if (a.vencimentoInvalido) {
+        throw new Error(`Complete ou limpe o vencimento de ${a.nome_comercial ?? "uma linha"}.`);
+      }
+      return {
+        gleba_id: destinoId,
+        aplicacao: a.aplicacao ?? null,
+        ingrediente_ativo: texto(a.ingrediente_ativo),
+        nome_comercial: texto(a.nome_comercial),
+        preco: n(a.preco),
+        unidade_medida: texto(a.unidade_medida),
+        dose_ha: n(a.dose_ha),
+        empresa: texto(a.empresa),
+        vencimento: a.vencimento,
+      };
     });
-  }
-  return linhas;
 }
 
 /** Total de uma aplicação na gleba de destino: preço × dose × área (a mesma
