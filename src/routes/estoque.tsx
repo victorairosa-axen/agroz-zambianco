@@ -17,10 +17,18 @@ import {
   Flame,
   PackageCheck,
   Plus,
+  ReceiptText,
+  ShoppingCart,
+  Sprout,
   TrendingUp,
 } from "lucide-react";
 import { ModalApropriacao } from "@/components/estoque/ModalApropriacao";
 import { InsumosCadastro } from "@/components/estoque/InsumosCadastro";
+import { usePainelCompras, type FiltroPainel } from "@/components/estoque/compras/comum";
+import { ComprasLoja } from "@/components/estoque/compras/ComprasLoja";
+import { EstoqueAgricola } from "@/components/estoque/compras/EstoqueAgricola";
+import { NotasManuais } from "@/components/estoque/compras/NotasManuais";
+import { TODOS_PRODUTORES } from "@/lib/producao/produtores";
 import type { Talhao } from "@/types";
 import { formatCurrency, formatDataBR } from "@/lib/utils";
 import {
@@ -97,7 +105,24 @@ export const Route = createFileRoute("/estoque")({
   component: EstoquePage,
 });
 
-const ABAS = ["estoque", "apropriados", "cadastro"] as const;
+const ABAS = ["estoque", "apropriados", "cadastro", "agricola", "loja", "notas"] as const;
+
+/** Abas feitas com as compras da CAPAL: têm filtro e números próprios. */
+const DAS_COMPRAS: Record<string, { titulo: string; apoio: string }> = {
+  agricola: {
+    titulo: "Estoque agrícola",
+    apoio: "Semente, adubo e defensivo: comprado, usado e saldo por produtor",
+  },
+  loja: { titulo: "Compras da loja", apoio: "Quanto se gasta por mês em cada categoria" },
+  notas: { titulo: "Notas manuais", apoio: "Compras feitas fora da CAPAL ou em outra unidade" },
+};
+
+function AbaDasCompras({ aba }: { aba: string }) {
+  const [filtro, setFiltro] = useState<FiltroPainel>({ produtor: TODOS_PRODUTORES, safra: "" });
+  const painel = usePainelCompras(aba === "agricola" ? filtro : { ...filtro, safra: "" });
+  const Tela = aba === "agricola" ? EstoqueAgricola : aba === "loja" ? ComprasLoja : NotasManuais;
+  return <Tela painel={painel} filtro={filtro} aoFiltrar={setFiltro} />;
+}
 
 function EstoquePage() {
   const { activeFazendaId } = useAppStore();
@@ -174,6 +199,7 @@ function EstoquePage() {
   const [modalApropriacao, setModalApropriacao] = useState(false);
   const navigate = useNavigate({ from: Route.fullPath });
   const aba = abaValida(Route.useSearch().aba, ABAS, "estoque");
+  const dasCompras = DAS_COMPRAS[aba];
   const setAba = (v: string) => void navigate({ search: { aba: v }, replace: true });
   const [visao, setVisao] = useState<Visao>("todos");
   const listaRef = useRef<HTMLDivElement | null>(null);
@@ -237,19 +263,23 @@ function EstoquePage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="font-display texto-subtitulo font-bold tracking-tight text-ink">
-            Controle de insumos
+            {dasCompras?.titulo ?? "Controle de insumos"}
           </h2>
-          <p className="texto-pequeno text-ink-3">Orçado, consumido e saldo por talhão</p>
+          <p className="texto-pequeno text-ink-3">
+            {dasCompras?.apoio ?? "Orçado, consumido e saldo por talhão"}
+          </p>
         </div>
-        <Button onClick={() => setModalApropriacao(true)} className="gap-2">
-          <Plus className="w-4 h-4" aria-hidden /> Apropriar insumo
-        </Button>
+        {dasCompras ? null : (
+          <Button onClick={() => setModalApropriacao(true)} className="gap-2">
+            <Plus className="w-4 h-4" aria-hidden /> Apropriar insumo
+          </Button>
+        )}
       </div>
 
-      <FiltrosFazenda filtros={filtros} onChange={handleFiltroChange} />
+      {dasCompras ? null : <FiltrosFazenda filtros={filtros} onChange={handleFiltroChange} />}
 
       {/* Faixa de aviso: leva direto aos itens que estouraram */}
-      {temAlertas && (
+      {temAlertas && !dasCompras && (
         <button
           type="button"
           onClick={verEstouros}
@@ -273,7 +303,7 @@ function EstoquePage() {
         </button>
       )}
 
-      {activeFazendaId ? (
+      {activeFazendaId && !dasCompras ? (
         <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-3">
           <KpiCartao
             rotulo="Itens"
@@ -327,6 +357,15 @@ function EstoquePage() {
           </TabsTrigger>
           <TabsTrigger value="cadastro">
             <Plus className="w-4 h-4" aria-hidden /> Cadastro de insumos
+          </TabsTrigger>
+          <TabsTrigger value="agricola">
+            <Sprout className="w-4 h-4" aria-hidden /> Estoque agrícola
+          </TabsTrigger>
+          <TabsTrigger value="loja">
+            <ShoppingCart className="w-4 h-4" aria-hidden /> Compras da loja
+          </TabsTrigger>
+          <TabsTrigger value="notas">
+            <ReceiptText className="w-4 h-4" aria-hidden /> Notas manuais
           </TabsTrigger>
         </TabsList>
 
@@ -565,6 +604,13 @@ function EstoquePage() {
         <TabsContent value="cadastro" className="outline-none">
           <InsumosCadastro />
         </TabsContent>
+
+        {/* ABAS DAS COMPRAS: uma só tela montada, para o filtro valer ao trocar de aba */}
+        {dasCompras ? (
+          <div role="tabpanel" aria-label={dasCompras.titulo} className="outline-none md:mt-4">
+            <AbaDasCompras aba={aba} />
+          </div>
+        ) : null}
       </Tabs>
 
       <ModalApropriacao
