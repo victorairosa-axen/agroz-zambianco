@@ -12,6 +12,7 @@ import {
   soVazios,
   sugestoesPara,
   trechoDestacado,
+  ultimoPrecoDiferente,
   type LinhaAplicacao,
   type ValorUsado,
 } from "./sugestoes";
@@ -104,6 +105,63 @@ describe("montarReferencias", () => {
 
   it("ignora valores vazios", () => {
     expect(ref.valores.empresa.map((v) => v.valor).sort()).toEqual(["AGRO SUL", "COOPERATIVA"]);
+  });
+});
+
+describe("último preço", () => {
+  // o caso contado pelo cliente: R$ 28 no mês passado, R$ 26 ontem
+  const mesPassado: LinhaAplicacao = {
+    nome_comercial: "INSETEX",
+    unidade_medida: "LITRO",
+    empresa: "COOPERATIVA",
+    preco: 28,
+    data_aplicacao: "2026-11-20",
+    created_at: "2026-11-20T10:00:00Z",
+  };
+  const ontem: LinhaAplicacao = {
+    ...mesPassado,
+    empresa: "REVENDA EXEMPLO",
+    preco: 26,
+    data_aplicacao: "2026-12-20",
+    created_at: "2026-12-20T10:00:00Z",
+  };
+  // copiada hoje de outra gleba: sem data e com o preço antigo da origem
+  const copiadaHoje: LinhaAplicacao = {
+    ...mesPassado,
+    data_aplicacao: null,
+    created_at: "2026-12-21T10:00:00Z",
+  };
+  const uso = (l: LinhaAplicacao[]) => montarReferencias(l).produtos["insetex"]!;
+
+  it("28 no mês passado e 26 ontem: sugere 26, em qualquer ordem", () => {
+    expect(uso([mesPassado, ontem])).toMatchObject({ preco: 26, data_preco: "2026-12-20" });
+    expect(uso([ontem, mesPassado])).toMatchObject({ preco: 26, data_preco: "2026-12-20" });
+  });
+
+  it("linha copiada depois, sem data e a 28, não passa na frente dos 26", () => {
+    expect(uso([copiadaHoje, mesPassado, ontem])).toMatchObject({
+      preco: 26,
+      empresa: "REVENDA EXEMPLO",
+    });
+  });
+
+  it("só linhas sem data: vale a lançada por último", () => {
+    const antiga = { ...copiadaHoje, preco: 30, created_at: "2026-10-01T10:00:00Z" };
+    expect(uso([antiga, copiadaHoje])).toMatchObject({ preco: 28, data_preco: "2026-12-21" });
+  });
+
+  it("ano digitado errado conta como sem data", () => {
+    const errada = { ...mesPassado, preco: 99, data_aplicacao: "0202-12-21" };
+    expect(uso([errada, ontem]).preco).toBe(26);
+  });
+
+  it("avisa na cópia quando o último preço é outro, na mesma unidade", () => {
+    const ref = montarReferencias([mesPassado, ontem]);
+    expect(ultimoPrecoDiferente(mesPassado, ref)).toEqual({ preco: 26, data: "2026-12-20" });
+    expect(ultimoPrecoDiferente({ ...mesPassado, unidade_medida: "LITROS" }, ref)).not.toBeNull();
+    expect(ultimoPrecoDiferente(ontem, ref)).toBeNull();
+    expect(ultimoPrecoDiferente({ ...mesPassado, unidade_medida: "KG" }, ref)).toBeNull();
+    expect(ultimoPrecoDiferente(mesPassado, undefined)).toBeNull();
   });
 });
 

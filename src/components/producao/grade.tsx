@@ -111,10 +111,12 @@ interface Props<T> {
    *  sem consulta por tecla (a referência já está carregada). */
   sugerir?: (chave: string, texto: string) => Sugestao[];
   /** Ao aceitar uma sugestão: valores para outras células da mesma linha
-   *  (ex.: o último uso do produto). A grade só preenche as que estão vazias. */
+   *  (ex.: o último uso do produto). A grade só preenche as que estão vazias.
+   *  `atuais` traz o que a linha já tem na tela (ex.: o fornecedor digitado). */
   aoAceitarSugestao?: (
     chave: string,
     valor: string,
+    atuais: Record<string, string>,
   ) => { valores: Record<string, string>; origem: string } | undefined;
 }
 
@@ -341,19 +343,18 @@ export function Grade<T>({
   /** Preenche as células vazias de uma linha gravada com o último uso do que
    *  foi aceito. O que a pessoa já digitou fica como está. */
   function preencherLinha(linha: T, li: number, chave: string, valor: string) {
-    const proposta = aoAceitarSugestao?.(chave, valor);
-    if (!proposta) return;
     const id = chaveLinha(linha);
     const atuais: Record<string, string> = {};
     const campos: Record<string, HTMLInputElement | undefined> = {};
     editaveis.forEach((c, ci) => {
-      if (!(c.chave in proposta.valores)) return;
       const campo = corpoRef.current?.querySelector<HTMLInputElement>(
         `input[data-l="${li}"][data-c="${ci}"]`,
       );
       campos[c.chave] = campo ?? undefined;
       atuais[c.chave] = campo ? campo.value : (c.editar?.(linha) ?? "");
     });
+    const proposta = aoAceitarSugestao?.(chave, valor, atuais);
+    if (!proposta) return;
     const fica = soVazios(atuais, proposta.valores, numericas);
     if (!Object.keys(fica).length) return;
     for (const [k, v] of Object.entries(fica)) {
@@ -384,7 +385,7 @@ export function Grade<T>({
   /** Linha vazia do rodapé: aceita o valor e preenche o que estiver vazio. */
   function preencherNova(chave: string, valor: string) {
     const prox = { ...nova, [chave]: valor };
-    const proposta = aoAceitarSugestao?.(chave, valor);
+    const proposta = aoAceitarSugestao?.(chave, valor, prox);
     const fica = proposta ? soVazios(prox, proposta.valores, numericas) : {};
     setNova({ ...prox, ...fica });
     setSugeridos((s) => {

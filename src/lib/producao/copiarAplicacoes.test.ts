@@ -11,6 +11,7 @@ import {
   totalNoDestino,
   type AplicacaoOrigem,
 } from "./copiarAplicacoes";
+import { ultimosVencimentos } from "./vencimentos";
 
 // dados de exemplo: produtos e glebas ilustrativos, não são lançamentos reais
 const origem: AplicacaoOrigem[] = [
@@ -51,6 +52,8 @@ const origem: AplicacaoOrigem[] = [
   },
 ];
 
+const semHistorico = { ultimos: ultimosVencimentos([]), mesmaSafra: true };
+
 describe("glebasDeOrigem", () => {
   it("tira a gleba de destino e as que não têm aplicação; ordena pelo código", () => {
     const glebas = [
@@ -70,8 +73,8 @@ describe("aplicacoesDaGleba", () => {
 });
 
 describe("linhasParaCopiar", () => {
-  it("leva só as marcadas, para a gleba de destino, sem data nem vencimento", () => {
-    const linhas = linhasParaCopiar(origem, new Set(["a1"]), "g9");
+  it("leva só as marcadas, para a gleba de destino, sem a data da aplicação", () => {
+    const linhas = linhasParaCopiar(origem, new Set(["a1"]), "g9", semHistorico);
     expect(linhas).toEqual([
       {
         gleba_id: "g9",
@@ -82,29 +85,57 @@ describe("linhasParaCopiar", () => {
         unidade_medida: "L",
         dose_ha: 3,
         empresa: "AGRO EXEMPLO",
+        vencimento: "2027-03-30",
       },
     ]);
     expect(linhas[0]).not.toHaveProperty("data_aplicacao");
-    expect(linhas[0]).not.toHaveProperty("vencimento");
+  });
+
+  it("leva o último vencimento do mesmo produto e fornecedor na safra de destino", () => {
+    const ultimos = ultimosVencimentos([
+      ...origem,
+      {
+        nome_comercial: "GLIFOX 480",
+        empresa: "Agro Exemplo",
+        data_aplicacao: "2026-11-10",
+        vencimento: "2027-04-30",
+      },
+    ]);
+    const linhas = linhasParaCopiar(origem, new Set(["a1", "a2"]), "g9", {
+      ultimos,
+      mesmaSafra: true,
+    });
+    // a2 não tem fornecedor nem vencimento: fica em branco
+    expect(linhas.map((l) => l["vencimento"])).toEqual(["2027-04-30", null]);
+  });
+
+  it("de outra safra, sem histórico no destino, o vencimento fica em branco", () => {
+    const [linha] = linhasParaCopiar(origem, new Set(["a1"]), "g9", {
+      ...semHistorico,
+      mesmaSafra: false,
+    });
+    expect(linha!["vencimento"]).toBeNull();
   });
 
   it("não leva id nem campos calculados (a rota recalcula pela área do destino)", () => {
-    const [linha] = linhasParaCopiar(origem, new Set(["a1"]), "g9");
-    expect(Object.keys(linha!).sort()).toEqual(["gleba_id", ...CAMPOS_COPIADOS].sort());
+    const [linha] = linhasParaCopiar(origem, new Set(["a1"]), "g9", semHistorico);
+    expect(Object.keys(linha!).sort()).toEqual(
+      ["gleba_id", "vencimento", ...CAMPOS_COPIADOS].sort(),
+    );
   });
 
   it("mantém a ordem da origem e limpa texto vazio e espaços", () => {
-    const linhas = linhasParaCopiar(origem, new Set(["a2", "a1"]), "g9");
+    const linhas = linhasParaCopiar(origem, new Set(["a2", "a1"]), "g9", semHistorico);
     expect(linhas.map((l) => l["nome_comercial"])).toEqual(["GLIFOX 480", "INSETEX"]);
     expect(linhas[1]).toMatchObject({ ingrediente_ativo: null, empresa: null, dose_ha: 0.3 });
   });
 
   it("nada marcado, nada copiado", () => {
-    expect(linhasParaCopiar(origem, new Set(), "g9")).toEqual([]);
+    expect(linhasParaCopiar(origem, new Set(), "g9", semHistorico)).toEqual([]);
   });
 
   it("recusa copiar a gleba nela mesma", () => {
-    expect(() => linhasParaCopiar(origem, new Set(["a1"]), "g1")).toThrow(/mesma/);
+    expect(() => linhasParaCopiar(origem, new Set(["a1"]), "g1", semHistorico)).toThrow(/mesma/);
   });
 });
 

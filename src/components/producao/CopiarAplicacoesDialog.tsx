@@ -23,13 +23,17 @@ import {
   somaNoDestino,
   totalNoDestino,
 } from "@/lib/producao/copiarAplicacoes";
-import { mono } from "./grade";
+import { ultimoPrecoDiferente, type Referencias } from "@/lib/producao/sugestoes";
+import { vencimentoParaCopiar, type UltimosVencimentos } from "@/lib/producao/vencimentos";
+import { hojeISO } from "@/lib/utils";
+import { C, mono } from "./grade";
 import {
   DadosProducao,
   Gleba,
   SELO_PADRAO,
   STATUS_SELO,
   SafraResumo,
+  dataBr,
   fmt,
   inputStyle,
   rotuloCampo,
@@ -43,8 +47,10 @@ const MS_FECHAR = 650;
  *
  *  Escolhe a safra e a gleba de origem, mostra a prévia com caixas para marcar
  *  e grava pela rota de lote que já existe: as linhas entram no fim da gleba de
- *  destino, com preço/ha e totais recalculados pela área dela. Datas e
- *  vencimentos ficam em branco. Nada é apagado. */
+ *  destino, com preço/ha e totais recalculados pela área dela. A data da
+ *  aplicação fica em branco; o vencimento vem do último lançamento do mesmo
+ *  produto e fornecedor na safra de destino e aparece na prévia. O preço é o da
+ *  origem, com aviso quando o último preço é outro. Nada é apagado. */
 export function CopiarAplicacoesDialog({
   aberto,
   aoFechar,
@@ -52,6 +58,9 @@ export function CopiarAplicacoesDialog({
   safras,
   safraAtualId,
   aoCopiar,
+  vencimentos,
+  erroVencimentos,
+  referencias,
 }: {
   aberto: boolean;
   aoFechar: () => void;
@@ -60,6 +69,10 @@ export function CopiarAplicacoesDialog({
   safraAtualId: string;
   /** grava as linhas (POST no lote) e recarrega; lança erro se falhar */
   aoCopiar: (linhas: Record<string, unknown>[]) => Promise<void>;
+  /** últimos vencimentos da safra aberta; vazio enquanto carrega */
+  vencimentos: UltimosVencimentos | undefined;
+  erroVencimentos?: Error | undefined;
+  referencias: Referencias | undefined;
 }) {
   const [safraOrigem, setSafraOrigem] = useState(safraAtualId);
   const [glebaOrigem, setGlebaOrigem] = useState("");
@@ -105,6 +118,8 @@ export function CopiarAplicacoesDialog({
   const algumaMarcada = aplicacoes.some((a) => marcadas.has(a.id));
   const qtd = aplicacoes.filter((a) => marcadas.has(a.id)).length;
   const soma = somaNoDestino(aplicacoes, marcadas, destino.area_ha);
+  const mesmaSafra = safraOrigem === safraAtualId;
+  const hoje = hojeISO();
 
   function escolherGleba(id: string) {
     setGlebaOrigem(id);
@@ -114,11 +129,16 @@ export function CopiarAplicacoesDialog({
   }
 
   async function copiar() {
-    if (enviando.current || concluido || qtd === 0) return;
+    if (enviando.current || concluido || qtd === 0 || !vencimentos) return;
     enviando.current = true;
     setErro(null);
     try {
-      await aoCopiar(linhasParaCopiar(aplicacoes, marcadas, destino.id));
+      await aoCopiar(
+        linhasParaCopiar(aplicacoes, marcadas, destino.id, {
+          ultimos: vencimentos,
+          mesmaSafra,
+        }),
+      );
       setConcluido(true);
       fechar.current = setTimeout(aoFechar, MS_FECHAR);
     } catch (e) {
@@ -193,6 +213,12 @@ export function CopiarAplicacoesDialog({
           </p>
         )}
 
+        {erroVencimentos && !vencimentos && (
+          <p role="alert" className="campo-erro">
+            Não foi possível carregar os vencimentos da safra: {erroVencimentos.message}
+          </p>
+        )}
+
         {glebaEscolhida && (
           <div className="rolagem-x rounded-xl border border-[var(--sup-linha)]">
             <table style={{ width: "100%", fontSize: 12.5, borderCollapse: "collapse" }}>
@@ -212,12 +238,16 @@ export function CopiarAplicacoesDialog({
                   <th style={{ ...th, textAlign: "right" }}>Preço</th>
                   <th style={th}>Un.</th>
                   <th style={th}>Fornecedor</th>
+                  <th style={th}>Vencimento</th>
                   <th style={{ ...th, textAlign: "right" }}>Total em {destino.codigo}</th>
                 </tr>
               </thead>
               <tbody>
                 {aplicacoes.map((a) => {
                   const marcada = marcadas.has(a.id);
+                  const vencimento = vencimentoParaCopiar(a, vencimentos, mesmaSafra);
+                  const vencido = !!vencimento && vencimento < hoje;
+                  const ultimo = ultimoPrecoDiferente(a, referencias);
                   return (
                     <tr
                       key={a.id}
@@ -241,9 +271,29 @@ export function CopiarAplicacoesDialog({
                         {a.ingrediente_ativo ?? "—"}
                       </td>
                       <td style={numero}>{fmt(a.dose_ha, 3)}</td>
-                      <td style={numero}>{fmt(a.preco)}</td>
+                      <td style={numero}>
+                        {fmt(a.preco)}
+                        {ultimo && (
+                          <span
+                            className="block texto-micro"
+                            style={{ color: C.ambar }}
+                            title="A cópia leva o preço da gleba de origem. Para usar o último, altere na grade."
+                          >
+                            último: {fmt(ultimo.preco)}
+                            {ultimo.data ? ` em ${dataBr(ultimo.data).slice(0, 5)}` : ""}
+                          </span>
+                        )}
+                      </td>
                       <td style={celula}>{a.unidade_medida ?? "—"}</td>
                       <td style={celula}>{a.empresa ?? "—"}</td>
+                      <td style={{ ...celula, fontFamily: mono }}>
+                        {vencimentos ? dataBr(vencimento) : "…"}
+                        {vencido && (
+                          <span className="block texto-micro" style={{ color: C.ambar }}>
+                            já passou
+                          </span>
+                        )}
+                      </td>
                       <td style={numero}>{fmt(totalNoDestino(a, destino.area_ha))}</td>
                     </tr>
                   );
@@ -256,7 +306,7 @@ export function CopiarAplicacoesDialog({
                     background: "var(--surface-sunk)",
                   }}
                 >
-                  <td colSpan={8} style={{ ...celula, fontWeight: 600 }}>
+                  <td colSpan={9} style={{ ...celula, fontWeight: 600 }}>
                     {qtd} de {aplicacoes.length} marcadas
                     {/* no celular o total fica fora da tela: repete aqui */}
                     <span className="sm:hidden"> · R$ {fmt(soma)}</span>
@@ -277,7 +327,8 @@ export function CopiarAplicacoesDialog({
               : destino.qtd_aplicacoes > 1
                 ? `, depois dos ${destino.qtd_aplicacoes} lançamentos que ela já tem (eles ficam como estão)`
                 : ""}
-            . Datas e vencimentos ficam em branco para você conferir. Nada é apagado.
+            . O vencimento é o último lançado nesta safra para o mesmo produto e fornecedor; confira
+            e altere na grade se precisar. A data da aplicação fica em branco. Nada é apagado.
           </p>
         </div>
 
@@ -291,7 +342,11 @@ export function CopiarAplicacoesDialog({
           <Button variant="outline" type="button" onClick={aoFechar}>
             Cancelar
           </Button>
-          <BotaoSalvar aoSalvar={copiar} disabled={concluido || qtd === 0} className="h-10 px-4">
+          <BotaoSalvar
+            aoSalvar={copiar}
+            disabled={concluido || qtd === 0 || !vencimentos}
+            className="h-10 px-4"
+          >
             {rotuloCopiar(qtd)}
           </BotaoSalvar>
         </DialogFooter>

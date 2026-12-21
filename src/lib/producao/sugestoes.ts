@@ -72,19 +72,38 @@ export function normalizar(texto: string | null | undefined): string {
 
 const limpo = (v: unknown) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim() : "");
 
-/** Data que ordena "mais recente": a da aplicação; sem ela, a do lançamento. */
-function quando(l: LinhaAplicacao): string {
-  const data = limpo(l.data_aplicacao).slice(0, 10);
-  const criado = limpo(l.created_at);
-  // a data do lançamento desempata aplicações do mesmo dia
-  return `${data || criado.slice(0, 10)}|${criado}`;
+/** aaaa-mm-dd de uma data que serve para comparar. Ano digitado errado (ex.: 0202)
+ *  conta como sem data. */
+export function dataUtil(v: unknown): string | null {
+  const data = limpo(v).slice(0, 10);
+  return data >= "2000-01-01" ? data : null;
+}
+
+type ComData = Pick<LinhaAplicacao, "data_aplicacao" | "created_at">;
+
+/** Data do uso: a da aplicação; sem ela, a do lançamento. */
+const dataDoUso = (l: ComData) => dataUtil(l.data_aplicacao) ?? dataUtil(l.created_at);
+
+/** Da mais recente para a mais antiga, pela data da aplicação; a do lançamento
+ *  desempata. Quem não tem data de aplicação vem depois de quem tem: a linha
+ *  copiada de outra gleba entra sem data e com o preço da origem, e não pode
+ *  passar na frente do preço da última aplicação. */
+export function maisRecentePrimeiro<T extends ComData>(linhas: T[]): T[] {
+  const chave = (l: T) => {
+    const data = dataUtil(l.data_aplicacao);
+    return `${data ? 1 : 0}|${data ?? ""}|${limpo(l.created_at)}`;
+  };
+  return linhas
+    .map((l) => ({ l, k: chave(l) }))
+    .sort((a, b) => (a.k < b.k ? 1 : a.k > b.k ? -1 : 0))
+    .map(({ l }) => l);
 }
 
 /** Resume as aplicações já lançadas em valores distintos por coluna e no
  *  último uso de cada produto. Roda no servidor; o navegador recebe só o resumo. */
 export function montarReferencias(linhas: LinhaAplicacao[]): Referencias {
   // da mais recente para a mais antiga: o primeiro visto é o último uso
-  const ordenadas = [...linhas].sort((a, b) => (quando(a) < quando(b) ? 1 : -1));
+  const ordenadas = maisRecentePrimeiro(linhas);
 
   const valores = {} as Record<ColunaSugerida, ValorUsado[]>;
   for (const coluna of COLUNAS_SUGERIDAS) {
@@ -96,7 +115,7 @@ export function montarReferencias(linhas: LinhaAplicacao[]): Referencias {
       const atual = porChave.get(chave);
       if (atual) atual.usos += 1;
       // a grafia mostrada é a do uso mais recente
-      else porChave.set(chave, { valor, usos: 1, ultimo: quando(l).split("|")[0] || null });
+      else porChave.set(chave, { valor, usos: 1, ultimo: dataDoUso(l) });
     }
     valores[coluna] = [...porChave.values()];
   }
@@ -121,7 +140,7 @@ export function montarReferencias(linhas: LinhaAplicacao[]): Referencias {
     const preco = Number(l.preco);
     if (uso.preco === null && Number.isFinite(preco) && preco > 0) {
       uso.preco = preco;
-      uso.data_preco = quando(l).split("|")[0] || null;
+      uso.data_preco = dataDoUso(l);
     }
   }
   return { valores, produtos };
@@ -230,6 +249,24 @@ export function propostaDoProduto(uso: UltimoUso | undefined): Record<string, st
   if (uso.empresa) p["empresa"] = uso.empresa;
   if (uso.preco !== null && uso.preco > 0) p["preco"] = precoBr(uso.preco);
   return p;
+}
+
+const unidade = (v: string | null | undefined) => normalizar(v).replace(/s$/, "");
+
+/** O último preço do produto, só quando é diferente do preço da linha: é o aviso
+ *  da prévia ao copiar (a cópia leva o preço da origem). Unidade diferente não se compara. */
+export function ultimoPrecoDiferente(
+  linha: Pick<LinhaAplicacao, "nome_comercial" | "preco" | "unidade_medida">,
+  ref: Referencias | undefined,
+): { preco: number; data: string | null } | null {
+  const uso = ref?.produtos[normalizar(linha.nome_comercial)];
+  if (!uso?.preco) return null;
+  const a = unidade(linha.unidade_medida);
+  const b = unidade(uso.unidade_medida);
+  if (a && b && a !== b) return null;
+  // compara no que a tela mostra (centavos)
+  if (Math.round(Number(linha.preco ?? 0) * 100) === Math.round(uso.preco * 100)) return null;
+  return { preco: uso.preco, data: uso.data_preco };
 }
 
 /** Lista pronta para a grade: valores filtrados e, no Produto, um detalhe do último uso. */

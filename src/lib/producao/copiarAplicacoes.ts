@@ -4,8 +4,10 @@
 // lote que já existe (`POST /producao/aplicacoes/lote`). A rota grava no fim da
 // gleba de destino e recalcula dose/alq, preço/ha e totais pela área DELA.
 
-/** Colunas copiadas da origem. Datas e vencimentos ficam de fora (em branco),
- *  para a pessoa conferir na gleba de destino. */
+import { vencimentoParaCopiar, type UltimosVencimentos } from "./vencimentos";
+
+/** Colunas copiadas da origem. A data da aplicação fica de fora (em branco); o
+ *  vencimento não é copiado, e sim sugerido (ver `vencimentoParaCopiar`). */
 export const CAMPOS_COPIADOS = [
   "aplicacao",
   "ingrediente_ativo",
@@ -58,12 +60,14 @@ export function aplicacoesDaGleba<A extends AplicacaoOrigem>(
 }
 
 /** Corpo da rota de lote: as aplicações marcadas, na ordem da origem, apontando
- *  para a gleba de destino. Sem data, sem vencimento, sem id e sem os campos
- *  calculados (a rota recalcula pela área do destino). */
+ *  para a gleba de destino. Sem data, sem id e sem os campos calculados (a rota
+ *  recalcula pela área do destino). O vencimento é o último do mesmo produto e
+ *  fornecedor na safra de destino, o mesmo que a prévia mostra. */
 export function linhasParaCopiar(
   aplicacoes: AplicacaoOrigem[],
   marcadas: ReadonlySet<string>,
   destinoId: string,
+  vencimentos: { ultimos: UltimosVencimentos | undefined; mesmaSafra: boolean },
 ): Record<string, unknown>[] {
   const linhas: Record<string, unknown>[] = [];
   for (const a of aplicacoes) {
@@ -81,6 +85,7 @@ export function linhasParaCopiar(
       unidade_medida: texto(a.unidade_medida),
       dose_ha: n(a.dose_ha),
       empresa: texto(a.empresa),
+      vencimento: vencimentoParaCopiar(a, vencimentos.ultimos, vencimentos.mesmaSafra),
     });
   }
   return linhas;
